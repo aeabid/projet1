@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ملخّصات وتمارين وكويز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root{
+    --ink:#1f1d2b; --muted:#5b5870; --line:#cfcbe0;
+    --c1:#6a3fb5; --c1s:#f1ebfb;   /* درس 1 */
+    --c2:#c2185b; --c2s:#fdeaf2;   /* درس 2 */
+    --c3:#1565c0; --c3s:#e8f1fc;   /* درس 3 */
+    --c4:#2e7d32; --c4s:#e9f5ea;   /* درس 4 */
+    --ok:#2e7d32; --bad:#c62828;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink)}
+  body{font-family:"Noto Naskh Arabic",serif;font-size:10.6pt;line-height:1.55}
+  .page{width:210mm;height:297mm;padding:9mm 11mm 8mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+  .page:last-child{page-break-after:auto;break-after:auto}
+  h1,h2,h3,h4,.cairo{font-family:"Cairo",sans-serif}
+  b,strong{font-weight:700}
+
+  /* رأس الصفحة */
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:4mm}
+  .tag{font-family:Cairo;font-weight:800;color:#fff;background:var(--acc);border-radius:10px;padding:2px 12px;font-size:11pt;white-space:nowrap}
+  .head h1{margin:0;font-size:19pt;color:var(--acc);line-height:1.2}
+  .head .rule{flex:1;height:3px;background:linear-gradient(to left,var(--acc),transparent);border-radius:3px}
+  .sec{font-family:Cairo;font-weight:700;font-size:11.5pt;color:var(--acc);margin:3mm 0 2mm;display:flex;align-items:center;gap:6px}
+  .sec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc)}
+
+  /* الخريطة الذهنية */
+  .mm{display:grid;grid-template-columns:1fr 34mm 1fr;grid-template-rows:auto auto;gap:4mm 7mm;position:relative}
+  .root{grid-column:2;grid-row:1 / span 2;align-self:center;background:var(--acc);color:#fff;border-radius:50%;
+        aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+        font-family:Cairo;font-weight:800;font-size:12.5pt;line-height:1.3;padding:3mm;box-shadow:0 0 0 4px var(--accs),0 0 0 6px var(--acc)}
+  .root small{display:block;font-weight:600;font-size:8.5pt;opacity:.95;margin-top:2px}
+  .br{background:var(--accs);border:1.5px solid var(--acc);border-radius:12px;padding:2.2mm 3mm;position:relative;font-size:9.8pt;line-height:1.5}
+  .br h4{margin:0 0 1mm;font-size:10.5pt;color:var(--acc);font-weight:800}
+  .br.r{grid-column:1}.br.l{grid-column:3}
+  .br.r::after,.br.l::after{content:"";position:absolute;top:50%;width:7mm;border-top:2px dashed var(--acc)}
+  .br.r::after{left:-7.4mm}.br.l::after{right:-7.4mm}
+  .br ul{margin:0;padding:0 4mm 0 0}
+  .br li{margin:0}
+  .tight .br,.tight .mm-bottom{font-size:9.3pt;line-height:1.45}
+  .tight .exo{padding:2mm 3.5mm}
+  .full{grid-column:1 / span 3;position:relative}
+  .mm-bottom{margin-top:3mm;background:#fff;border:1.5px dashed var(--acc);border-radius:12px;padding:2mm 3mm;font-size:9.8pt}
+  .mm-bottom h4{margin:0 0 1mm;color:var(--acc);font-size:10.5pt}
+  .hl{color:var(--acc);font-weight:700}
+  .ex{color:var(--muted)}
+  .ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+  .chip{display:inline-block;border:1px solid var(--acc);border-radius:20px;padding:0 6px;margin:1px 0;background:#fff;font-size:9.3pt}
+  table.mini{border-collapse:collapse;width:100%;font-size:9.3pt;margin-top:1mm}
+  table.mini td,table.mini th{border:1px solid var(--line);padding:1px 4px;text-align:center}
+  table.mini th{background:#fff;color:var(--acc);font-family:Cairo;font-weight:700}
+
+  /* التمارين */
+  .exo{border:1.5px solid var(--line);border-radius:12px;padding:2.5mm 3.5mm;margin-bottom:3mm;position:relative}
+  .exo .t{font-family:Cairo;font-weight:800;color:#fff;background:var(--acc);display:inline-block;border-radius:8px;padding:0 10px;font-size:10pt;margin-bottom:1.5mm}
+  .exo .t .stars{color:#ffd54f;margin-right:4px;letter-spacing:1px}
+  .exo p{margin:.5mm 0}
+  .text{background:var(--accs);border-radius:8px;padding:1.5mm 3mm;margin:1mm 0 1.5mm;line-height:1.85}
+  .dots{display:inline-block;min-width:38mm;border-bottom:1.2px dotted #8a86a0;height:1.1em;vertical-align:baseline}
+  .dots.w{min-width:70mm}.dots.s{min-width:24mm}
+  table.ans{border-collapse:collapse;width:100%;font-size:9.8pt;margin-top:1mm}
+  table.ans th,table.ans td{border:1px solid var(--line);padding:1.3mm 2mm;vertical-align:top}
+  table.ans th{background:var(--accs);color:var(--acc);font-family:Cairo;font-weight:700;font-size:9.5pt}
+  table.ans td.blank{height:9mm}
+  table.ans tr.big td{height:12mm}
+  .u{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px;color:var(--acc);font-weight:700}
+  ol.items{margin:.5mm 0;padding-right:5mm}
+  ol.items li{margin:.6mm 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}
+  .note{font-size:9pt;color:var(--muted)}
+
+  /* الكويز */
+  .quiz{--acc:#4a3a8c;--accs:#efecf9}
+  .qhead{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--acc);border-radius:12px;padding:2mm 4mm;margin-bottom:3mm;font-size:10pt}
+  .qhead span{white-space:nowrap}
+  .qcols{column-count:2;column-gap:7mm;column-rule:1px solid var(--line)}
+  .qsec{break-inside:avoid;font-family:Cairo;font-weight:800;font-size:10.5pt;color:#fff;background:var(--acc);border-radius:8px;padding:0 8px;margin:0 0 2mm;display:block}
+  .q{break-inside:avoid;margin:0 0 2.2mm;font-size:9.8pt;line-height:1.45}
+  .q .n{font-family:Cairo;font-weight:800;color:var(--acc);margin-left:3px}
+  .q .hard{color:#e65100;font-size:9pt}
+  .q .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 3mm;margin-top:.5mm;padding-right:4mm}
+  .q .opts span::before{content:"◯ ";color:var(--acc);font-size:8pt}
+  .q.long .opts{grid-template-columns:1fr}
+
+  /* التصحيح */
+  .key{--acc:#37474f;--accs:#eceff1;font-size:9.4pt;line-height:1.5}
+  .key h3{font-size:10.5pt;margin:2mm 0 1mm;color:var(--acc)}
+  .key .box{border:1px solid var(--line);border-radius:10px;padding:1.6mm 3mm;margin-bottom:2mm}
+  .grid50{display:grid;grid-template-columns:repeat(10,1fr);gap:1.2mm;margin-top:1mm}
+  .grid50 div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:.6mm 0;font-family:Cairo;font-weight:700;font-size:9.5pt}
+  .grid50 div i{font-style:normal;color:var(--muted);font-weight:600;font-size:8pt;margin-left:3px}
+  .foot{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:8pt;color:var(--muted);font-family:Cairo}
+</style>
+</head>
+<body>
+
+<!-- ======================= الدرس 1 ======================= -->
+<section class="page" style="--acc:var(--c1);--accs:var(--c1s)">
+  <div class="head"><span class="tag">الدّرس 1</span><h1>المعرفة بالإضافة</h1><div class="rule"></div></div>
+
+  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="mm">
+    <div class="root">المعرفة<br>بالإضافة<small>اسم نكرة + اسم معرفة مجرور</small></div>
+
+    <div class="br r" style="grid-row:1">
+      <h4>① تذكير: الاسم</h4>
+      <b>نكرة</b> = غير محدّد، تنتهي بالتّنوين: كاتبٌ – كاتبًا – كاتبٍ<br>
+      <span class="ex">المثنّى وجمع المذكّر السّالم: نون عوضًا عن التّنوين (رجلانِ – مجتهدونَ)</span><br>
+      <b>معرفة</b> = محدّد: بالألف واللّام <span class="ex">(القلم)</span> – اسم علم <span class="ex">(محمّدٌ: منوّن لكنّه معرفة)</span> – اسم إشارة <span class="ex">(هذا، تلك)</span> – <span class="hl">بالإضافة</span>
+    </div>
+    <div class="br l" style="grid-row:1">
+      <h4>② أنواعها: كتابُ ...</h4>
+      <span class="chip">إلى (ال)</span> كتابُ <b>اللّغةِ</b> – جامعُ الزّيتونةِ<br>
+      <span class="chip">إلى اسم علم</span> كتابُ <b>محمّدٍ</b> – سيّارةُ عليٍّ<br>
+      <span class="chip">إلى ضمير</span> كتابُ<b>هُ</b> – دُمْيَتِ<b>ي</b> – غرفتُ<b>كما</b>
+    </div>
+    <div class="br r" style="grid-row:2">
+      <h4>③ المركّب الإضافيّ = مضاف + مضاف إليه</h4>
+      • <b>المضاف</b> لا يُنوَّن أبدًا: قِطُّ الجدّةِ – صباحُ الخيرِ<br>
+      • <b>المضاف إليه</b> مجرور دائمًا: صديقُ الطّفولةِ<br>
+      • قد يكون المضاف إليه <b>نكرة</b>: منزلُ جارٍ ← <span class="bad">ليس معرفة</span>
+    </div>
+    <div class="br l" style="grid-row:2">
+      <h4>④ التّحويل من النّكرة إلى المعرفة</h4>
+      قلمٌ ← قلمُ الحبرِ / قلمُ محمّدٍ / قلمُكَ<br>
+      معلّمانِ ← معلّما العربيّةِ <span class="ex">(تُحذف النّون)</span><br>
+      معلّمونَ ← معلّمو العربيّةِ / معلّموهُ <span class="ex">(تُحذف النّون)</span>
+    </div>
+  </div>
+  <div class="mm-bottom">
+    <h4>⑤ شروط المعرفة بالإضافة (احذر الفخاخ!)</h4>
+    <b>الكلمة الأولى</b> = اسم (ليست فعلًا ولا حرفًا) غير منوّن • <b>الكلمة الثّانية</b> = مجرورة ومعرفة (ال – اسم علم – ضمير)<br>
+    <span class="ok">✔ احترامُها</span> &nbsp;|&nbsp; <span class="bad">✘ احترمْتُها</span> (فعل) &nbsp;|&nbsp; <span class="bad">✘ إنّكَ / منها</span> (حرف) &nbsp;|&nbsp; <span class="bad">✘ قلمُ حبرٍ</span> (المضاف إليه نكرة)
+  </div>
+
+  <div class="sec">تمرينان</div>
+  <div class="exo">
+    <span class="t">التّمرين 1 <span class="stars">★★</span></span>
+    <p>أقرأ النّصّ ثمّ أجيب:</p>
+    <div class="text">حينَ عادَ أخي من سفرِهِ، حملَ حقيبةَ سفرٍ ثقيلةً، فاستقبلَهُ أصدقاءُ سامي ومعلّمو المدرسةِ، وقالوا لهُ: إنّكَ رمزُ الاجتهادِ، واحترامُكَ واجبٌ علينا.</div>
+    <p>أ) أستخرج كلّ اسم معرفة بالإضافة وأصنّفه:</p>
+    <table class="ans"><tr><th>معرفة بالإضافة إلى ضمير</th><th>معرفة بالإضافة إلى (ال)</th><th>معرفة بالإضافة إلى اسم علم</th></tr>
+      <tr><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr></table>
+    <p style="margin-top:1.5mm">ب) أعلّل: لماذا لا تُعدّ هذه الكلمات معرفة بالإضافة؟ &nbsp;حقيبةَ سفرٍ: <span class="dots"></span> &nbsp;استقبلَهُ: <span class="dots"></span> &nbsp;إنّكَ: <span class="dots"></span></p>
+  </div>
+  <div class="exo">
+    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <p>أحوّل الكلمة الملوّنة إلى معرفة بالإضافة حسب المطلوب، وأعيد كتابة الجملة مع تغيير ما يجب تغييره:</p>
+    <ol class="items">
+      <li>كرّمَ المديرُ <span class="u">المعلّمينَ</span> (إضافة إلى اسم بالألف واللّام): <span class="dots w"></span></li>
+      <li>جاءَ <span class="u">مهندسونَ</span> (إضافة إلى اسم علم): <span class="dots w"></span></li>
+      <li>رأيتُ <span class="u">لاعبَيْنِ</span> (إضافة إلى ضمير الغائبين «هم»): <span class="dots w"></span></li>
+      <li>هذانِ <span class="u">حارسانِ</span> (إضافة إلى اسم بالألف واللّام): <span class="dots w"></span></li>
+      <li>كانَ المعلّمُ <span class="u">طويلًا</span> ... <span class="u">حسنًا</span> ... (إضافة إلى اسم بالألف واللّام): <span class="dots w"></span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================= الدرس 2 ======================= -->
+<section class="page" style="--acc:var(--c2);--accs:var(--c2s)">
+  <div class="head"><span class="tag">الدّرس 2</span><h1>ضمائر النّصب وضمائر الجرّ</h1><div class="rule"></div></div>
+
+  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="mm">
+    <div class="root">الضّمير<br>المتّصل<small>وظيفته ونوعه حسب الكلمة الّتي يتّصل بها</small></div>
+
+    <div class="br r" style="grid-row:1">
+      <h4>① يتّصل باسم ← ضمير جرّ</h4>
+      الوظيفة: <b>مضاف إليه</b><br>
+      كتابُ<b>كم</b> – طاولتُ<b>هُ</b> – أب<b>ي</b> – رفيقُ<b>ي</b>
+    </div>
+    <div class="br l" style="grid-row:1">
+      <h4>② يتّصل بحرف جرّ ← ضمير جرّ</h4>
+      الوظيفة: <b>اسم مجرور</b><br>
+      من<b>كَ</b> – إلي<b>هِ</b> – في<b>هنّ</b> – عن<b>ها</b> – ل<b>كَ</b>
+    </div>
+    <div class="br r" style="grid-row:2">
+      <h4>③ يتّصل بفعل ← ضمير نصب</h4>
+      الوظيفة: <b>مفعول به</b>: علّمْتُ<b>هُ</b> – كلّمَ<b>ني</b> – سابقْتُ<b>ها</b><br>
+      <span class="ex">⚠ قد يكون ضمير رفع (فاعل): خرجْ<b>تُ</b></span><br>
+      شكَرْ<b>نا</b> (ما قبله ساكن) = <span class="bad">رفع</span> | شكَرَ<b>نا</b> (مفتوح) = <span class="ok">نصب</span>
+    </div>
+    <div class="br l" style="grid-row:2">
+      <h4>④ يتّصل بناسخ حرفيّ ← ضمير نصب</h4>
+      الوظيفة: <b>اسم النّاسخ الحرفيّ</b>: إنّ<b>كَ</b> – لعلّ<b>هُ</b> – كأنّ<b>ها</b> – لكنّ<b>ي</b><br>
+      <span class="chip">إنّ/أنّ: التّأكيد</span> <span class="chip">ليت: التّمنّي</span> <span class="chip">لكنّ: الاستدراك</span> <span class="chip">لعلّ: التّرجّي</span> <span class="chip">كأنّ: التّشبيه</span>
+    </div>
+  </div>
+  <div class="mm-bottom">
+    <h4>⑤ تذكير وتنبيهات</h4>
+    • النّواسخ الحرفيّة: <b>اسمها منصوب وخبرها مرفوع</b> (إنّ الإناءَ فارغٌ) — النّواسخ الفعليّة (كان، أصبح، صار، ما زال، ظلّ، ليس): اسمها مرفوع وخبرها منصوب.<br>
+    • <b>تاء الضّمير متحرّكة</b>: أتممْتُ – احترمْتُها &nbsp;|&nbsp; <b>تاء التّأنيث ساكنة</b> (ليست ضميرًا): استعملَتْ – أكلَتِ الفتاةُ (كُسرت لالتقاء السّاكنين).<br>
+    • الضّمائر المتّصلة: ـي، ـنا، ـكَ، ـكِ، ـكما، ـكم، ـكنّ، ـهُ، ـها، ـهما، ـهم، ـهنّ.
+  </div>
+
+  <div class="sec">تمرينان</div>
+  <div class="exo">
+    <span class="t">التّمرين 1 <span class="stars">★★</span></span>
+    <p>أستخرج من النّصّ الضّمائر المتّصلة (ما عدا الواو في «تعلمون») وأذكر نوع كلّ ضمير ووظيفته:</p>
+    <div class="text">زارَتْنا جدّتي أمسِ، فاستقبلْناها بفرحٍ، وقدّمْنا لها هديّتَنا، فقالَتْ: لعلّكم تعلمونَ أنّي أحبُّكم، ثمّ ضمَّتْني إليها.</div>
+    <table class="ans">
+      <tr><th style="width:17%">الكلمة والضّمير</th><th style="width:16%">نوعه</th><th style="width:17%">وظيفته</th><th style="width:17%">الكلمة والضّمير</th><th style="width:16%">نوعه</th><th style="width:17%">وظيفته</th></tr>
+      <tr><td>زارَتْ<b>نا</b></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+    <p class="note">ثمّ أبيّن: التّاء في «زارَتْنا» و«قالَتْ»: <span class="dots w"></span></p>
+  </div>
+  <div class="exo">
+    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <p>أ) أحدّد نوع الضّمير الملوّن ووظيفته، وأعلّل إجابتي:</p>
+    <div class="two">
+      <p>1. شكَرْ<span class="u">نا</span> المعلّمَ: <span class="dots"></span></p>
+      <p>2. شكَرَ<span class="u">نا</span> المعلّمُ: <span class="dots"></span></p>
+      <p>3. احترامُ<span class="u">كَ</span> واجبٌ: <span class="dots"></span></p>
+      <p>4. احترمْتُ<span class="u">كَ</span> كثيرًا: <span class="dots"></span></p>
+      <p>5. كأنّ<span class="u">كِ</span> قمرٌ: <span class="dots"></span></p>
+      <p>6. رحّبْنا بِ<span class="u">كِ</span>: <span class="dots"></span></p>
+    </div>
+    <p>ب) أكتب ثلاث جمل يكون فيها الضّمير «هم» على التّوالي: مضافًا إليه، ثمّ اسمَ ناسخ حرفيّ، ثمّ مفعولًا به.</p>
+    <p><span class="dots w" style="min-width:100%"></span></p>
+  </div>
+</section>
+
+<!-- ======================= الدرس 3 ======================= -->
+<section class="page" style="--acc:var(--c3);--accs:var(--c3s)">
+  <div class="head"><span class="tag">الدّرس 3</span><h1>الفعل المضاعف</h1><div class="rule"></div></div>
+
+  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="mm">
+    <div class="root">الفعل<br>المضاعف<small>ما اتّفقت عينُه ولامُه<br>شدَّ (ش د د)</small></div>
+
+    <div class="br r" style="grid-row:1">
+      <h4>① التّعريف والتّنبيه</h4>
+      ليس كلّ فعل فيه شدّة مضاعفًا: أبحث عن <b>الحروف الأصليّة</b><br>
+      <span class="bad">✘</span> علَّمَ (ع ل م) – انتقلَ (ن ق ل)<br>
+      <span class="ok">✔</span> أعَدَّ (ع د د) – تردَّدَ (ر د د) – استَنَّ (س ن ن) – حَجَّ (ح ج ج)
+    </div>
+    <div class="br l" style="grid-row:1">
+      <h4>② في الماضي</h4>
+      <b>يُفَكّ الإدغام</b> مع كلّ الضّمائر <b>إلّا</b>: هو – هي – هما (مذ) – هما (مؤ) – هم<br>
+      شَدَدْتُ – شَدَدْنا – شَدَدْتِ – شَدَدْتُنَّ – شَدَدْنَ<br>
+      شَدَّ – شَدَّتْ – شَدّا – شَدَّتا – شَدّوا
+    </div>
+    <div class="br r" style="grid-row:2">
+      <h4>③ في المضارع</h4>
+      العين: شَدَّ ← يشُدُّ • وَدَّ ← يوَدُّ • أَنَّ ← يئِنُّ<br>
+      <b>يُفَكّ الإدغام</b> مع <b>أنتنّ وهنّ</b> فقط: تَشْدُدْنَ – يَشْدُدْنَ
+      <table class="mini">
+        <tr><th></th><th>رفع</th><th>نصب</th><th>جزم</th></tr>
+        <tr><td>أنا، نحن، أنتَ، هو، هي</td><td>الضّمّة<br>يشُدُّ</td><td>الفتحة<br>لن يشُدَّ</td><td>الفتحة النّائبة عن السّكون<br>لم يشُدَّ</td></tr>
+        <tr><td>أنتِ، أنتما، أنتم، هما، هم</td><td>ثبوت النّون</td><td colspan="2">حذف النّون: لن/لم يشُدّوا</td></tr>
+      </table>
+    </div>
+    <div class="br l" style="grid-row:2">
+      <h4>④ في الأمر وهمزته</h4>
+      يُصاغ من المضارع المجزوم: لم تشُدَّ ← <b>شُدَّ</b> – شُدّي – شُدّا – شُدّوا – اُشْدُدْنَ<br>
+      <span class="chip">شَدَّ (مجرّد)</span> الهمزة مع <b>أنتنّ فقط</b> مضمومة: <b>اُشْدُدْنَ</b><br>
+      <span class="chip">اِستعَدَّ</span> همزة وصل مع <b>جميع</b> الضّمائر: <b>اِستعِدَّ</b><br>
+      <span class="chip">أعَدَّ</span> همزة قطع مفتوحة مع الجميع: <b>أَعِدَّ – أَعْدِدْنَ</b><br>
+      <span class="chip">شَدَّدَ</span> لا همزة (الحرف الأوّل غير ساكن): <b>شَدِّدْ</b>
+    </div>
+  </div>
+  <div class="mm-bottom">
+    <h4>⑤ خطوات التّصريف</h4>
+    1. أحدّد <b>الضّمير</b> المطلوب &nbsp;←&nbsp; 2. أحدّد <b>الصّيغة</b>: النّفي بـ«ما» = الماضي • النّهي «لا» = المضارع المجزوم • النّفي في المستقبل «لن» = المنصوب • الجزم «لم» = المجزوم • مُرْ = الأمر &nbsp;←&nbsp; 3. أحدّد <b>نوع الفعل</b> وأطبّق قواعده.
+  </div>
+
+  <div class="sec">تمرينان</div>
+  <div class="exo">
+    <span class="t">التّمرين 1 <span class="stars">★★★</span></span>
+    <p>أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره:</p>
+    <table class="ans">
+      <tr><th style="width:24%">الجملة</th><th>المطلوب ①</th><th>المطلوب ②</th><th>المطلوب ③</th></tr>
+      <tr class="big"><td><b>يمُدُّ الفلّاحُ يدَهُ</b></td><td>الماضي مع أنتنّ:</td><td>المجزوم بـ«لم» مع هنّ:</td><td>الأمر مع أنتِ:</td></tr>
+      <tr class="big"><td><b>اِستعَدَّ التّلميذُ للامتحانِ</b></td><td>الماضي مع نحن:</td><td>النّفي في المستقبل مع أنتِ:</td><td>الأمر مع أنتنّ:</td></tr>
+      <tr class="big"><td><b>أعَدَّتِ الأمُّ الطّعامَ</b></td><td>الماضي مع أنا:</td><td>النّهي مع أنتم:</td><td>الأمر مع أنتنّ:</td></tr>
+    </table>
+  </div>
+  <div class="exo">
+    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <p>أ) أحيط بالأفعال المضاعفة فقط وأكتب جذرها: &nbsp;علّمَ – تردّدَ – استمرَّ – انتقلَ – أحبَّ – قدّمَ – حَجَّ</p>
+    <p>ب) أصحّح الخطأ إن وُجد، وأذكر القاعدة (إحدى الجمل صحيحة):</p>
+    <div class="two">
+      <p>1. هم شَدَدُوا الحبلَ. <span class="dots s"></span></p>
+      <p>2. أنتنّ لن تشُدَّنَ الحبلَ. <span class="dots s"></span></p>
+      <p>3. اِعِدّي الطّعامَ يا مريمُ. <span class="dots s"></span></p>
+      <p>4. هما (مؤنّث) اِستعَدَّتا للسّفرِ. <span class="dots s"></span></p>
+      <p>5. يا أولادُ، اُشُدّوا الحبلَ. <span class="dots s"></span></p>
+      <p>6. أنا مَرَّتُ بسرعةٍ. <span class="dots s"></span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= الدرس 4 ======================= -->
+<section class="page tight" style="--acc:var(--c4);--accs:var(--c4s)">
+  <div class="head"><span class="tag">الدّرس 4</span><h1>الفعل النّاقص</h1><div class="rule"></div></div>
+
+  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="mm">
+    <div class="root">الفعل<br>النّاقص<small>لامُه حرف علّة<br>(واو أو ياء)</small></div>
+
+    <div class="br r" style="grid-row:1">
+      <h4>① نوعه: واويّ أو يائيّ</h4>
+      <b>واويّ</b>: لام الفعل واو ← دعا – نما – سما<br>
+      <b>يائيّ</b>: لام الفعل ياء ← مشى – سعى – لقِيَ<br>
+      <b>الثّلاثيّ المجرّد</b>: أحوّله إلى المضارع أو المصدر: دعا ← يدعُو • سعى ← سعْيٌ<br>
+      <b>المزيد</b>: أعود إلى الجذر: اِستدعى (د ع و) ← واويّ
+    </div>
+    <div class="br l" style="grid-row:1">
+      <h4>② في الماضي</h4>
+      <b>دعا</b> (مفتوح العين): الفتحة مع الكلّ: دعَوْتُ – دعَتا – دعَوْا – دعَوْنَ<br>
+      <b>رمى</b> (مفتوح العين): الفتحة مع الكلّ: رمَيْتُ – رمَتا – رمَوْا – رمَيْنَ<br>
+      <b>رضِيَ</b> (مكسور العين): الكسرة إلّا مع <b>هم</b> ← رضُوا • هما (مؤ): رضِيَتا
+    </div>
+    <div class="br r" style="grid-row:2">
+      <h4>③ في المضارع</h4>
+      <b>يدعُو</b> (مضموم): الضّمّة إلّا <b>أنتِ</b> ← تدعِينَ<br>
+      <b>يسعَى</b> (مفتوح): الفتحة دائمًا ← تسعَيْنَ – تسعَوْنَ<br>
+      <b>يرمِي</b> (مكسور): الكسرة إلّا <b>أنتم وهم</b> ← ترمُونَ – يرمُونَ<br>
+      <span class="ex">أنتنّ وهنّ: تصريف واحد في الرّفع والنّصب والجزم (يدعُونَ) = مبنيّ لا يتغيّر</span>
+    </div>
+    <div class="br l" style="grid-row:2">
+      <h4>④ علامات الإعراب والأمر</h4>
+      <table class="mini">
+        <tr><th></th><th>أنا، نحن، أنتَ، هو، هي</th><th>أنتِ، أنتما، أنتم، هما، هم</th></tr>
+        <tr><td>رفع</td><td>ضمّة مقدّرة على و/ي/ى</td><td>ثبوت النّون</td></tr>
+        <tr><td>نصب</td><td>فتحة ظاهرة على و/ي – مقدّرة على ى</td><td>حذف النّون</td></tr>
+        <tr><td>جزم</td><td>حذف حرف العلّة</td><td>حذف النّون</td></tr>
+      </table>
+      همزة الأمر: <b>مضمومة</b> إذا كان الثّالث مضمومًا: اُدْعُ (واستثناء: اُدْعِي) • <b>مكسورة</b> إذا كان مفتوحًا أو مكسورًا: اِسْعَ – اِمْشِ (واستثناء: اِمْشُوا) • <b>قطع</b> لوزن أفْعَلَ: أَعْطِ – أَلْقِ
+    </div>
+  </div>
+  <div class="mm-bottom">
+    <h4>⑤ أخطاء شائعة</h4>
+    <span class="bad">✘</span> أنا دعِيتُ ← <span class="ok">دعَوْتُ</span> • <span class="bad">✘</span> هم رمُوا ← <span class="ok">رمَوْا</span> • <span class="bad">✘</span> هما رضَتا ← <span class="ok">رضِيَتا</span> • <span class="bad">✘</span> أنتِ تدعُوِينَ ← <span class="ok">تدعِينَ</span> • <span class="bad">✘</span> أنتم تسعُونَ ← <span class="ok">تسعَوْنَ</span> • <span class="bad">✘</span> أنتم ترمِيُونَ ← <span class="ok">ترمُونَ</span>
+  </div>
+
+  <div class="sec">تمرينان</div>
+  <div class="exo">
+    <span class="t">التّمرين 1 <span class="stars">★★★</span></span>
+    <p>أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره:</p>
+    <table class="ans">
+      <tr><th style="width:22%">الجملة</th><th>المطلوب ①</th><th>المطلوب ②</th><th>المطلوب ③</th></tr>
+      <tr class="big"><td><b>نسِيَ الطّفلُ كتابَهُ</b></td><td>الماضي مع هم:</td><td>الماضي مع هما (مؤنّث):</td><td>المجزوم بـ«لم» مع أنتِ:</td></tr>
+      <tr class="big"><td><b>يرجُو التّلميذُ النّجاحَ</b></td><td>المرفوع مع أنتِ:</td><td>المجزوم بـ«لم» مع هو:</td><td>الأمر مع أنتم:</td></tr>
+      <tr class="big"><td><b>يرمِي اللّاعبُ الكرةَ</b></td><td>المرفوع مع أنتم:</td><td>المنصوب بـ«لن» مع هنّ:</td><td>الماضي مع هما (مؤنّث):</td></tr>
+    </table>
+  </div>
+  <div class="exo">
+    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <p>أ) أصحّح الخطأ في كلّ جملة وأعلّل:</p>
+    <div class="two">
+      <p>1. هم رمُوا الكرةَ بعيدًا. <span class="dots s"></span></p>
+      <p>2. أنتنّ دعَيْتُنَّ صديقاتِكنّ. <span class="dots s"></span></p>
+      <p>3. الفتاتانِ رضَتا بالنّتيجةِ. <span class="dots s"></span></p>
+      <p>4. أنتم تسعُونَ إلى الخيرِ. <span class="dots s"></span></p>
+      <p>5. أنتِ تدعُوِينَ صديقتَكِ. <span class="dots s"></span></p>
+      <p>6. يا سامي، اِدْعُ أصدقاءَكَ. <span class="dots s"></span></p>
+    </div>
+    <p>ب) أذكر علامة إعراب الفعل: لن يدعُوَ: <span class="dots s"></span> لن يسعى: <span class="dots s"></span> لم يمشِ: <span class="dots s"></span> هما يسعَيانِ: <span class="dots s"></span> هنّ لم يسعَيْنَ: <span class="dots s"></span></p>
+  </div>
+</section>
+
+<!-- ======================= الكويز ======================= -->
+<section class="page quiz" style="--acc:#4a3a8c;--accs:#efecf9">
+  <div class="head"><span class="tag">كويز شامل</span><h1>50 سؤالًا في الدّروس الأربعة</h1><div class="rule"></div></div>
+  <div class="qhead"><span>الاسم واللّقب: ......................................</span><span>القسم: ..............</span><span>العدد: ....... / 50</span></div>
+  <p class="note" style="margin:0 0 2mm">أضع علامة ✘ في الدّائرة أمام الإجابة الصّحيحة (إجابة واحدة صحيحة لكلّ سؤال). الأسئلة المعلَّمة بـ <span style="color:#e65100">★</span> أسئلة دقيقة تتطلّب تركيزًا.</p>
+  <div class="qcols">
+    <span class="qsec">الدّرس 1: المعرفة بالإضافة</span>
+    <div class="q"><span class="n">1.</span> الاسم النّكرة هو الاسم:
+      <div class="opts"><span>أ) غير المحدَّد</span><span>ب) المحدَّد المعيَّن</span><span>ج) المعرّف بالألف واللّام</span><span>د) المضاف إلى ضمير</span></div></div>
+    <div class="q"><span class="n">2.</span> الكلمة المعرّفة بالألف واللّام هي:
+      <div class="opts"><span>أ) لُعبتانِ</span><span>ب) تلكَ</span><span>ج) يوسفُ</span><span>د) الرّسمُ</span></div></div>
+    <div class="q"><span class="n">3.</span> «محمّدٌ» اسم ينتهي بالتّنوين، لكنّه:
+      <div class="opts"><span>أ) نكرة</span><span>ب) معرفة بالإضافة</span><span>ج) اسم علم معرفة</span><span>د) اسم إشارة</span></div></div>
+    <div class="q"><span class="n">4.</span> المضافُ في المركّب الإضافيّ:
+      <div class="opts"><span>أ) يُنوَّن دائمًا</span><span>ب) معرّف بـ(ال)</span><span>ج) مجرور دائمًا</span><span>د) لا يُنوَّن أبدًا</span></div></div>
+    <div class="q"><span class="n">5.</span> المضافُ إليه يكون دائمًا:
+      <div class="opts"><span>أ) مرفوعًا</span><span>ب) منصوبًا</span><span>ج) مجرورًا</span><span>د) نكرة</span></div></div>
+    <div class="q"><span class="n">6.</span> نوع المعرفة في «كتابُ سلمى»:
+      <div class="opts"><span>أ) معرفة بالإضافة إلى اسم علم</span><span>ب) اسم علم</span><span>ج) معرفة بالإضافة إلى (ال)</span><span>د) معرفة بالإضافة إلى ضمير</span></div></div>
+    <div class="q"><span class="n">7.</span> <span class="hard">★</span> «قلمُ حبرٍ»:
+      <div class="opts"><span>أ) معرفة بالإضافة إلى (ال)</span><span>ب) معرفة بالإضافة إلى اسم علم</span><span>ج) معرفة بالإضافة إلى ضمير</span><span>د) مركّب إضافيّ نكرة</span></div></div>
+    <div class="q"><span class="n">8.</span> <span class="hard">★</span> المعرفة بالإضافة إلى ضمير هي:
+      <div class="opts"><span>أ) احترامُها</span><span>ب) إنّها</span><span>ج) احترمْتُها</span><span>د) منها</span></div></div>
+    <div class="q"><span class="n">9.</span> نحوّل «معلّمون» إلى معرفة بالإضافة إلى (ال):
+      <div class="opts"><span>أ) معلّمو العربيّةِ</span><span>ب) معلّمونَ العربيّةِ</span><span>ج) المعلّمونَ العربيّةَ</span><span>د) معلّمونُ العربيّةِ</span></div></div>
+    <div class="q"><span class="n">10.</span> <span class="hard">★</span> كرّمْنا (...........) النّظافةِ:
+      <div class="opts"><span>أ) عاملُو</span><span>ب) عاملِي</span><span>ج) عاملينَ</span><span>د) العاملينَ</span></div></div>
+    <div class="q"><span class="n">11.</span> <span class="hard">★</span> «أطلقَ حارسُ المدرسةِ الصّفّارةَ»، بتحويل «حارس» إلى المثنّى نكتب:
+      <div class="opts"><span>أ) حارسانِ المدرسةِ</span><span>ب) الحارسانِ المدرسةِ</span><span>ج) حارسا المدرسةِ</span><span>د) حارسَيْنِ المدرسةِ</span></div></div>
+    <div class="q"><span class="n">12.</span> <span class="hard">★</span> عدد المعارف بالإضافة في: «عادَتْ سيّارتُهُ إلى سكّةِ الانتصاراتِ بعدَ غيابٍ طويلٍ»:
+      <div class="opts"><span>أ) واحد</span><span>ب) ثلاثة</span><span>ج) اثنان</span><span>د) أربعة</span></div></div>
+
+    <span class="qsec" style="break-before:column">الدّرس 2: ضمائر النّصب والجرّ</span>
+    <div class="q"><span class="n">13.</span> الضّمير المتّصل باسم وظيفته:
+      <div class="opts"><span>أ) مفعول به</span><span>ب) اسم مجرور</span><span>ج) مضاف إليه</span><span>د) اسم النّاسخ</span></div></div>
+    <div class="q"><span class="n">14.</span> الضّمير المتّصل بحرف جرّ نوعه:
+      <div class="opts"><span>أ) ضمير جرّ</span><span>ب) ضمير نصب</span><span>ج) ضمير رفع</span><span>د) ضمير منفصل</span></div></div>
+    <div class="q"><span class="n">15.</span> وظيفة الكاف في «إنّكَ مجتهدٌ»:
+      <div class="opts"><span>أ) اسم النّاسخ الحرفيّ</span><span>ب) مفعول به</span><span>ج) مضاف إليه</span><span>د) اسم مجرور</span></div></div>
+    <div class="q"><span class="n">16.</span> أحد هذه نواسخ حرفيّة:
+      <div class="opts"><span>أ) ليس</span><span>ب) ظلَّ</span><span>ج) لعلَّ</span><span>د) صارَ</span></div></div>
+    <div class="q"><span class="n">17.</span> «لعلَّ» تفيد:
+      <div class="opts"><span>أ) التّأكيد</span><span>ب) التّمنّي</span><span>ج) التّشبيه</span><span>د) التّرجّي</span></div></div>
+    <div class="q"><span class="n">18.</span> اسم «إنّ» وأخواتها يكون:
+      <div class="opts"><span>أ) منصوبًا</span><span>ب) مرفوعًا</span><span>ج) مجرورًا</span><span>د) مجزومًا</span></div></div>
+    <div class="q"><span class="n">19.</span> <span class="hard">★</span> «نا» في «شكَرْنا المعلّمَ»:
+      <div class="opts"><span>أ) ضمير نصب (مفعول به)</span><span>ب) ضمير رفع (فاعل)</span><span>ج) ضمير جرّ</span><span>د) اسم ناسخ</span></div></div>
+    <div class="q"><span class="n">20.</span> <span class="hard">★</span> «نا» في «شكَرَنا المعلّمُ»:
+      <div class="opts"><span>أ) ضمير رفع (فاعل)</span><span>ب) مضاف إليه</span><span>ج) ضمير جرّ</span><span>د) ضمير نصب (مفعول به)</span></div></div>
+    <div class="q"><span class="n">21.</span> التّاء في «انطلقَتْ بسرعةٍ»:
+      <div class="opts"><span>أ) ضمير رفع</span><span>ب) ضمير نصب</span><span>ج) ضمير جرّ</span><span>د) تاء التّأنيث السّاكنة</span></div></div>
+    <div class="q long"><span class="n">22.</span> <span class="hard">★</span> كُسرت التّاء في «أكلَتِ الفتاةُ فطورَها» لأنّها:
+      <div class="opts"><span>أ) ضمير المخاطَبة</span><span>ب) ضمير المتكلّم</span><span>ج) تاء التّأنيث السّاكنة كُسرت لالتقاء السّاكنين</span><span>د) تاء متحرّكة وظيفتها فاعل</span></div></div>
+    <div class="q"><span class="n">23.</span> <span class="hard">★</span> عدد ضمائر النّصب في: «علّمَني جدّي اللّغةَ لكنّني لم أتميّزْ فيها»:
+      <div class="opts"><span>أ) واحد</span><span>ب) اثنان</span><span>ج) ثلاثة</span><span>د) أربعة</span></div></div>
+    <div class="q"><span class="n">24.</span> <span class="hard">★</span> الجملة الّتي فيها ضمير جرّ وظيفته مضاف إليه:
+      <div class="opts"><span>أ) رحّبْنا بِكِ</span><span>ب) أكرمْتُكِ</span><span>ج) كأنّكِ قمرٌ</span><span>د) احترامُكِ واجبٌ</span></div></div>
+
+  </div>
+</section>
+
+<section class="page quiz" style="--acc:#4a3a8c;--accs:#efecf9">
+  <div class="head"><span class="tag">كويز شامل</span><h1>تابع: الدّرسان 3 و4</h1><div class="rule"></div></div>
+  <div class="qcols">
+    <span class="qsec">الدّرس 3: الفعل المضاعف</span>
+    <div class="q"><span class="n">25.</span> الفعل المضاعف هو ما اتّفقت:
+      <div class="opts"><span>أ) فاؤه وعينه</span><span>ب) حروفه كلّها</span><span>ج) فاؤه ولامه</span><span>د) عينه ولامه</span></div></div>
+    <div class="q"><span class="n">26.</span> <span class="hard">★</span> الفعل الّذي <u>ليس</u> مضاعفًا:
+      <div class="opts"><span>أ) أعَدَّ</span><span>ب) تردَّدَ</span><span>ج) علَّمَ</span><span>د) اِستَنَّ</span></div></div>
+    <div class="q long"><span class="n">27.</span> يُفَكّ الإدغام في الماضي مع كلّ الضّمائر إلّا:
+      <div class="opts"><span>أ) أنا – نحن – أنتَ</span><span>ب) هو – هي – هما (مذ) – هما (مؤ) – هم</span><span>ج) أنتنّ – هنّ</span><span>د) أنتِ – أنتما – أنتم</span></div></div>
+    <div class="q"><span class="n">28.</span> هم (...........) الحبلَ (شَدَّ في الماضي):
+      <div class="opts"><span>أ) شَدَدُوا</span><span>ب) شَدُّوا</span><span>ج) شَدَدْنَ</span><span>د) شَدّا</span></div></div>
+    <div class="q"><span class="n">29.</span> أنتنّ (...........) بسرعةٍ (مَرَّ في الماضي):
+      <div class="opts"><span>أ) مَرَرْتُنَّ</span><span>ب) مَرَّتُنَّ</span><span>ج) مَرَرْنَ</span><span>د) مَرَرْتُم</span></div></div>
+    <div class="q"><span class="n">30.</span> هنّ (...........) الحبلَ (المضارع المرفوع من شَدَّ):
+      <div class="opts"><span>أ) يشُدَّنَ</span><span>ب) يَشْدُدْنَ</span><span>ج) يشُدُّونَ</span><span>د) يشُدْنَ</span></div></div>
+    <div class="q"><span class="n">31.</span> علامة جزم الفعل في «هو لم يشُدَّ»:
+      <div class="opts"><span>أ) الفتحة النّائبة عن السّكون</span><span>ب) السّكون</span><span>ج) حذف النّون</span><span>د) حذف حرف العلّة</span></div></div>
+    <div class="q"><span class="n">32.</span> الأمر من «شَدَّ» مع أنتنّ:
+      <div class="opts"><span>أ) شُدَّنَ</span><span>ب) أَشْدُدْنَ</span><span>ج) اِشْدِدْنَ</span><span>د) اُشْدُدْنَ</span></div></div>
+    <div class="q"><span class="n">33.</span> <span class="hard">★</span> الأمر من «أعَدَّ» مع أنتِ:
+      <div class="opts"><span>أ) أَعِدّي</span><span>ب) اِعِدّي</span><span>ج) أُعِدّي</span><span>د) عِدّي</span></div></div>
+    <div class="q long"><span class="n">34.</span> همزة الأمر في الفعل «اِستعَدَّ»:
+      <div class="opts"><span>أ) لا تظهر أبدًا</span><span>ب) تظهر مع أنتنّ فقط</span><span>ج) همزة وصل تظهر مع جميع الضّمائر</span><span>د) همزة قطع مفتوحة</span></div></div>
+    <div class="q"><span class="n">35.</span> <span class="hard">★</span> الأمر من «شَدَّدَ» مع أنتم:
+      <div class="opts"><span>أ) اُشَدِّدُوا</span><span>ب) اِشْدُدُوا</span><span>ج) أَشَدِّدُوا</span><span>د) شَدِّدُوا</span></div></div>
+    <div class="q"><span class="n">36.</span> <span class="hard">★</span> «أحتلُّ المرتبةَ الأولى» — نفي الفعل بـ«ما» مع المخاطَبة:
+      <div class="opts"><span>أ) ما احتلَّتِ</span><span>ب) ما احتلَلْتِ</span><span>ج) ما احتلَلْتَ</span><span>د) لم تحتلّي</span></div></div>
+    <div class="q"><span class="n">37.</span> <span class="hard">★</span> «يسألُني أنْ أكُفَّ» ← «يسألُكُنَّ أنْ ...........»:
+      <div class="opts"><span>أ) تكُفَّنَ</span><span>ب) تكُفّوا</span><span>ج) تَكْفُفْنَ</span><span>د) تكُفَفْنَ</span></div></div>
+
+    <span class="qsec" style="break-before:column">الدّرس 4: الفعل النّاقص</span>
+    <div class="q"><span class="n">38.</span> الفعل «سَما»:
+      <div class="opts"><span>أ) ناقص يائيّ</span><span>ب) ناقص واويّ</span><span>ج) مضاعف</span><span>د) صحيح</span></div></div>
+    <div class="q long"><span class="n">39.</span> لنعرف نوع الفعل النّاقص المزيد مثل «اِستدعى» نعود إلى:
+      <div class="opts"><span>أ) الجذر (الحروف الأصليّة)</span><span>ب) المضارع</span><span>ج) الأمر</span><span>د) الماضي مع أنا</span></div></div>
+    <div class="q"><span class="n">40.</span> أنا (...........) صديقي (دعا في الماضي):
+      <div class="opts"><span>أ) دعِيتُ</span><span>ب) دعَوْتُ</span><span>ج) دعَيْتُ</span><span>د) دعُوتُ</span></div></div>
+    <div class="q"><span class="n">41.</span> هم (...........) الكرةَ (رمى في الماضي):
+      <div class="opts"><span>أ) رمُوا</span><span>ب) رمَوْا</span><span>ج) رمَيُوا</span><span>د) رمِيُوا</span></div></div>
+    <div class="q"><span class="n">42.</span> <span class="hard">★</span> هما (مؤنّث) (...........) (رضِيَ في الماضي):
+      <div class="opts"><span>أ) رضَتا</span><span>ب) رضَيَتا</span><span>ج) رضِتا</span><span>د) رضِيَتا</span></div></div>
+    <div class="q"><span class="n">43.</span> أنتِ (...........) صديقتَكِ (المضارع المرفوع من دعا):
+      <div class="opts"><span>أ) تدعُوِينَ</span><span>ب) تدعَيْنَ</span><span>ج) تدعِينَ</span><span>د) تدعُونَ</span></div></div>
+    <div class="q"><span class="n">44.</span> أنتم (...........) الكرةَ (المضارع المرفوع من رمى):
+      <div class="opts"><span>أ) ترمِيُونَ</span><span>ب) ترمَوْنَ</span><span>ج) ترمُونَ</span><span>د) ترمِينَ</span></div></div>
+    <div class="q"><span class="n">45.</span> <span class="hard">★</span> أنتِ (...........) إلى المرتبةِ الأولى (يسعى):
+      <div class="opts"><span>أ) تسعَيْنَ</span><span>ب) تسعِينَ</span><span>ج) تسعَى</span><span>د) تسعُونَ</span></div></div>
+    <div class="q long"><span class="n">46.</span> علامة نصب الفعل في «لن يسعى»:
+      <div class="opts"><span>أ) الفتحة الظّاهرة</span><span>ب) حذف النّون</span><span>ج) حذف حرف العلّة</span><span>د) الفتحة المقدّرة على الألف</span></div></div>
+    <div class="q"><span class="n">47.</span> هو لم (...........) أصدقاءَهُ للحفلِ:
+      <div class="opts"><span>أ) يدعُو</span><span>ب) يدعُ</span><span>ج) يدعُوَ</span><span>د) يدعِي</span></div></div>
+    <div class="q"><span class="n">48.</span> الأمر من «دعا» مع أنتِ:
+      <div class="opts"><span>أ) اِدْعِي</span><span>ب) اُدْعِي</span><span>ج) أُدْعِي</span><span>د) اُدْعُ</span></div></div>
+    <div class="q long"><span class="n">49.</span> <span class="hard">★</span> الفعل في «هنّ لم يدعُونَ»:
+      <div class="opts"><span>أ) مجزوم بحذف النّون</span><span>ب) مبنيّ لا يتغيّر (نون النّسوة لا تُحذف)</span><span>ج) مجزوم بحذف حرف العلّة</span><span>د) مرفوع بثبوت النّون</span></div></div>
+    <div class="q"><span class="n">50.</span> <span class="hard">★</span> «بقِيَ على هذه الحال» — المضارع المجزوم بـ«لم» مع المخاطَبة:
+      <div class="opts"><span>أ) لم تبقَيْ</span><span>ب) لم تبقِي</span><span>ج) لم تبقِينَ</span><span>د) لم تبقَيْنَ</span></div></div>
+  </div>
+</section>
+
+<!-- ======================= الإصلاح ======================= -->
+<section class="page key">
+  <div class="head"><span class="tag">للأستاذ(ة)</span><h1>الإصلاح</h1><div class="rule"></div></div>
+
+  <div class="box" style="--acc:var(--c1)">
+    <h3 style="margin-top:0">الدّرس 1 — المعرفة بالإضافة</h3>
+    <b>ت1:</b> أ) إلى ضمير: أخي – سفرِهِ – احترامُكَ • إلى (ال): معلّمو المدرسةِ – رمزُ الاجتهادِ • إلى اسم علم: أصدقاءُ سامي.
+    ب) حقيبةَ سفرٍ: المضاف إليه نكرة • استقبلَهُ: الكلمة الأولى فعل • إنّكَ: الكلمة الأولى حرف.<br>
+    <b>ت2:</b> 1) كرّم المديرُ معلّمي المدرسةِ (تُحذف النّون، والياء لأنّه مفعول به) 2) جاء مهندسو سامي 3) رأيتُ لاعبَيْهم 4) هذانِ حارسا المدرسةِ 5) كان المعلّمُ طويلَ القامةِ حسنَ الأخلاقِ (تقبل إجابات مماثلة).
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">الدّرس 2 — ضمائر النّصب والجرّ</h3>
+    <b>ت1:</b> زارَتْنا: نا ضمير نصب/مفعول به • جدّتي: ي ضمير جرّ/مضاف إليه • استقبلْناها: نا ضمير رفع/فاعل، ها ضمير نصب/مفعول به • قدّمْنا: نا ضمير رفع/فاعل • لها: ضمير جرّ/اسم مجرور • هديّتَنا: ضمير جرّ/مضاف إليه • لعلّكم: ضمير نصب/اسم النّاسخ الحرفيّ • أنّي: ضمير نصب/اسم النّاسخ الحرفيّ • أحبُّكم: ضمير نصب/مفعول به • ضمَّتْني: ني ضمير نصب/مفعول به • إليها: ضمير جرّ/اسم مجرور. — التّاء في زارَتْ وقالَتْ: تاء التّأنيث السّاكنة (ليست ضميرًا).<br>
+    <b>ت2:</b> أ) 1) ضمير رفع/فاعل (ما قبله ساكن) 2) ضمير نصب/مفعول به (ما قبله مفتوح، والفاعل المعلّمُ) 3) ضمير جرّ/مضاف إليه (اتّصل باسم) 4) ضمير نصب/مفعول به (اتّصل بفعل) 5) ضمير نصب/اسم النّاسخ الحرفيّ 6) ضمير جرّ/اسم مجرور. ب) مثال: كتبُهم جديدةٌ – إنّهم مجتهدونَ – كافأَهم المعلّمُ.
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">الدّرس 3 — الفعل المضاعف</h3>
+    <b>ت1:</b> مدَدْتُنَّ أيديَكُنَّ – لم يَمْدُدْنَ أيديَهُنَّ – مُدِّي يدَكِ • اِستعدَدْنا للامتحان – لن تستعِدّي – اِستعدِدْنَ • أعدَدْتُ الطّعامَ – لا تُعِدّوا الطّعامَ – أَعْدِدْنَ الطّعامَ.<br>
+    <b>ت2:</b> أ) تردَّدَ (ر د د) – استمرَّ (م ر ر) – أحبَّ (ح ب ب) – حَجَّ (ح ج ج). ب) 1) شَدُّوا: لا يُفكّ الإدغام مع هم 2) تَشْدُدْنَ: يُفكّ مع أنتنّ في المضارع 3) أَعِدّي: همزة قطع مفتوحة 4) صحيحة 5) شُدّوا: لا تظهر همزة أمر «شدّ» إلّا مع أنتنّ 6) مَرَرْتُ: يُفكّ الإدغام مع أنا.
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">الدّرس 4 — الفعل النّاقص</h3>
+    <b>ت1:</b> نسُوا كتبَهم – نسِيَتا كتابَيْهما – لم تنسَيْ كتابَكِ • ترجِينَ النّجاحَ – لم يرجُ – اُرجُوا النّجاحَ • ترمُونَ الكرةَ – لن يرمِينَ – رمَتا الكرةَ.<br>
+    <b>ت2:</b> أ) 1) رمَوْا (رمى مفتوح العين: نحافظ على الفتحة) 2) دعَوْتُنَّ (واويّ: نحافظ على الواو) 3) رضِيَتا (مكسور العين: نحافظ على الكسرة) 4) تسعَوْنَ (يسعى: الفتحة مع كلّ الضّمائر) 5) تدعِينَ 6) اُدْعُ (الحرف الثّالث مضموم ← همزة مضمومة).
+    ب) الفتحة الظّاهرة – الفتحة المقدّرة على الألف – حذف حرف العلّة – ثبوت النّون – مبنيّ لا يتغيّر.
+  </div>
+
+  <h3>إجابات الكويز</h3>
+  <div class="grid50">
+    <div><i>1</i>أ</div><div><i>2</i>د</div><div><i>3</i>ج</div><div><i>4</i>د</div><div><i>5</i>ج</div><div><i>6</i>أ</div><div><i>7</i>د</div><div><i>8</i>أ</div><div><i>9</i>أ</div><div><i>10</i>ب</div>
+    <div><i>11</i>ج</div><div><i>12</i>ج</div><div><i>13</i>ج</div><div><i>14</i>أ</div><div><i>15</i>أ</div><div><i>16</i>ج</div><div><i>17</i>د</div><div><i>18</i>أ</div><div><i>19</i>ب</div><div><i>20</i>د</div>
+    <div><i>21</i>د</div><div><i>22</i>ج</div><div><i>23</i>ب</div><div><i>24</i>د</div><div><i>25</i>د</div><div><i>26</i>ج</div><div><i>27</i>ب</div><div><i>28</i>ب</div><div><i>29</i>أ</div><div><i>30</i>ب</div>
+    <div><i>31</i>أ</div><div><i>32</i>د</div><div><i>33</i>أ</div><div><i>34</i>ج</div><div><i>35</i>د</div><div><i>36</i>ب</div><div><i>37</i>ج</div><div><i>38</i>ب</div><div><i>39</i>أ</div><div><i>40</i>ب</div>
+    <div><i>41</i>ب</div><div><i>42</i>د</div><div><i>43</i>ج</div><div><i>44</i>ج</div><div><i>45</i>أ</div><div><i>46</i>د</div><div><i>47</i>ب</div><div><i>48</i>ب</div><div><i>49</i>ب</div><div><i>50</i>أ</div>
+  </div>
+</section>
+
+</body>
+</html>
