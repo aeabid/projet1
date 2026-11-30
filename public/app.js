@@ -13,6 +13,9 @@ const statusBadge = (st) => `<span class="badge status-${esc(st)}">${STATUS_LABE
 
 // ---------- أدوات ----------
 const $ = (sel, root = document) => root.querySelector(sel);
+// عدّادات الرسائل والتنبيهات: لمن جُلبت، ومتى (انظر refreshCounters)
+let countersFor = null;
+let countersAt = 0;
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -937,6 +940,7 @@ function renderTopbar() {
     bar.hidden = true;
     $('#tabbar').hidden = true;
     document.body.classList.remove('shell');
+    countersFor = null; // الدخول من جديد: تُجلب العدّادات مرّة أخرى
     return;
   }
   bar.hidden = false;
@@ -1013,10 +1017,26 @@ function renderTopbar() {
     : state.user.role === 'parent' ? !featureOff('parent.game')
     : state.user.role === 'teacher' && (state.user.subjects || []).length > 0 && !featureOff('teacher.game'));
   $('#bell').hidden = state.user.role !== 'admin' || !can('school');
-  if (state.user.role === 'admin' && can('school')) refreshBell();
-  refreshMail();
+  // العدّادات (الرسائل والجرس): مرّة واحدة عند فتح الصفحة، لا عند كل تنقّل داخل التطبيقة
+  if (countersFor !== state.user.id) {
+    countersFor = state.user.id;
+    refreshCounters();
+  }
   fitNav();
 }
+
+// 🔕 لا تحديث دوري: عدد الرسائل والتنبيهات يُجلب عند فتح الصفحة، وعند عودة المستخدم إلى التبويب فقط،
+// ولا شيء والتبويب مخفي (حتى لا تبقى قاعدة البيانات مستيقظة بلا داعٍ)
+function refreshCounters() {
+  if (!state.user || document.hidden) return;
+  countersAt = Date.now();
+  if (state.user.role === 'admin' && can('school')) refreshBell(true);
+  refreshMail(true);
+}
+document.addEventListener('visibilitychange', () => {
+  // عودة إلى التبويب: نجلب العدّادات (مرّة كل 30 ثانية على الأكثر، لمن يتنقّل بين التبويبات بسرعة)
+  if (!document.hidden && state.user && Date.now() - countersAt > 30000) refreshCounters();
+});
 
 // الضغط على الجرس أو الرسائل: يختفي العدد فورًا
 document.addEventListener('click', (e) => {
@@ -1029,10 +1049,10 @@ document.addEventListener('click', (e) => {
   api('POST', bell ? '/api/alerts/seen' : '/api/threads/badge-seen').catch(() => {});
 });
 
-// جرس التنبيهات (الإدارة): يُحدَّث كل دقيقتين على الأكثر
+// جرس التنبيهات (الإدارة): عند فتح الصفحة أو العودة إلى التبويب فقط (انظر refreshCounters)
 let bellAt = 0;
 async function refreshBell(force = false) {
-  if (!force && Date.now() - bellAt < 120000) return;
+  if (document.hidden || (!force && Date.now() - bellAt < 120000)) return;
   bellAt = Date.now();
   try {
     const { count } = await api('GET', '/api/alerts');
