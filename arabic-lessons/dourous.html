@@ -109,51 +109,124 @@
   .grid50{display:grid;grid-template-columns:repeat(10,1fr);gap:1.2mm;margin-top:1mm}
   .grid50 div{border:1.2px solid var(--purbar);border-radius:2mm;text-align:center;padding:.6mm 0;font-family:Rubik;font-weight:700;font-size:9.5pt;color:var(--pur)}
   .grid50 div i{font-style:normal;color:var(--muted);font-weight:500;font-size:8pt;margin-left:3px}
+  /* ملخّصات الكتاب (الصفحات الأفقيّة) */
+  .ptitle.qt::before,.ptitle.qt::after{content:"❞";color:var(--pink);font-size:18pt;vertical-align:8pt;margin:0 2mm}
+  .ptitle.qt::before{content:"❝"}
+  .sum{font-size:9.6pt;line-height:1.55}
+  .navy{color:var(--navy)} .pk{color:var(--pink)} .bl{color:var(--blue)} .or{color:var(--orange)} .pu{color:var(--pur)}
+  .fix{color:#d32f2f}
+  /* درس 1 */
+  .k-root{display:block;width:max-content;margin:0 auto;background:var(--orange);color:#fff;border-radius:4mm;padding:.5mm 9mm;font-size:20pt;font-weight:500;box-shadow:0 1mm 0 #e39a1f}
+  .k-arrows{display:block;width:100%;height:11mm;margin-top:-6mm}
+  .k-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm;margin-top:-1mm}
+  .k-col .hd{background:var(--navy);color:#fff;font-family:Rubik;font-weight:600;font-size:10pt;text-align:center;border-radius:3mm;padding:1mm;position:relative;z-index:2}
+  .k-col .bd{border:1px dotted var(--orange);border-top:0;border-radius:0 0 4mm 4mm;margin:-2mm 3mm 0;padding:3.5mm 2mm 1.5mm;text-align:center;font-weight:700;line-height:1.8}
+  .t-wrap{border:1.5px dashed var(--pink);border-radius:5mm;padding:6mm 3mm 2mm;margin-top:5mm;position:relative}
+  .t-pill{position:absolute;top:-3.6mm;right:50%;transform:translateX(50%);background:var(--pink);color:#fff;font-family:Rubik;font-weight:600;border-radius:4mm;padding:.5mm 12mm;white-space:nowrap}
+  .t-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .t-cols .hd{border:1px dotted var(--orange);border-radius:3mm;color:var(--orange);font-family:Rubik;font-weight:600;font-size:9pt;text-align:center;padding:.6mm;margin-bottom:1.5mm}
+  .t-row{display:grid;grid-template-columns:1fr 9mm 1.6fr;align-items:center;font-weight:700;line-height:1.7}
+  .t-row .ar{border-top:1.3px solid var(--orange);position:relative;height:0}
+  .t-row .ar::after{content:"";position:absolute;left:-1px;top:-3.2px;border:3px solid transparent;border-right:5px solid var(--orange)}
+  /* درس 2 */
+  .w-grid{display:grid;justify-content:center;grid-template-columns:24mm 30mm 8mm 13mm 8mm 40mm 6mm 30mm;align-items:center;row-gap:2.5mm;column-gap:0}
+  .w-h{background:var(--orange);color:#fff;border-radius:3mm;font-family:Rubik;font-weight:600;font-size:9.4pt;text-align:center;padding:.6mm 0;margin-bottom:1mm}
+  .w-lab{background:var(--pink);color:#fff;border-radius:3mm;text-align:center;font-family:Rubik;font-weight:600;padding:.6mm 0;margin-left:3mm}
+  .w-box{border:1px dotted var(--pur);border-radius:5mm;text-align:center;padding:.4mm 0}
+  .w-ln{border-top:1.6px solid var(--pur);position:relative}
+  .w-ln::after{content:"";position:absolute;left:-1px;top:-4.3px;border:3.5px solid transparent;border-right:6px solid var(--pur)}
+  .w-pr{background:var(--navy);color:#fff;text-align:center;font-weight:700;padding:.6mm 0;align-self:stretch;display:flex;align-items:center;justify-content:center}
+  .w-pr.first{border-radius:5mm 5mm 0 0}.w-pr.last{border-radius:0 0 5mm 5mm}
+  .w-br{align-self:stretch;border:1.6px solid var(--pur);border-right:0;border-radius:3mm 0 0 3mm;margin:2.5mm 0}
+  .w-type{background:var(--pink);color:#fff;border-radius:3mm;text-align:center;font-family:Rubik;font-weight:600;padding:.6mm 0}
+  .w-note{border:1.5px dashed var(--pur);border-radius:5mm;padding:2mm 4mm;margin-top:4mm;display:grid;grid-template-columns:auto 1fr;gap:1mm 4mm;align-items:center}
+  .w-note .bulb{width:7mm;height:7mm;border-radius:50%;background:#ffd54f;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:Rubik}
+  /* درس 3 و4: مربّعات القواعد */
+  .rb{border-radius:5mm;padding:2mm 4mm}
+  .rb h4{margin:0 0 1mm;text-align:center;font-size:11.5pt;font-weight:700}
+  .rb.blue{background:var(--bluebg)} .rb.blue h4{color:var(--navy)}
+  .rb.peach{background:var(--orangebg)} .rb.peach h4{color:var(--orange)}
+  .rb.pink{background:var(--pinkbg)} .rb.pink h4{color:var(--pink)}
+  .rb.lav{background:var(--purbg)} .rb.lav h4{color:var(--pur)}
+  .rgrid{display:grid;gap:3mm;margin-bottom:3mm}
+  .rb p{margin:.3mm 0}
+  .rb .n{color:var(--pink);font-weight:700}
+  .rb ul{margin:0;padding:0 4mm 0 0;list-style:none}
+  .rb li::before{content:"✔";color:#fff;background:var(--pur);border-radius:50%;font-size:6pt;padding:0 1.1mm;margin-left:1.5mm;vertical-align:1px}
+  .rb .exl{color:var(--navy);padding-right:10mm}
+  .ain{display:grid;grid-template-columns:1fr 1fr 1fr;border:1.3px solid var(--pink);border-radius:3mm;overflow:hidden;background:#fff;text-align:center;font-size:9.2pt;line-height:1.55}
+  .ain > div{padding:1mm 1.5mm;border-left:1px solid var(--pink)}
+  .ain > div:nth-child(3n){border-left:0}
+  .ain .h{background:var(--pinkbg);color:var(--navy);font-family:Rubik;font-weight:600;border-bottom:1px solid var(--pink)}
+  .ain.o{border-color:var(--orange)} .ain.o > div{border-left-color:var(--orange)} .ain.o .h{background:var(--orangebg);border-bottom-color:var(--orange)}
+  .irab{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.4mm 5mm;font-size:9.1pt}
+  .irab .h{color:#fff;border-radius:4mm;text-align:center;font-family:Rubik;font-weight:600;padding:.4mm}
+  .irab .c{border:1px dotted var(--pur);border-radius:4mm;text-align:center;padding:.2mm 1mm;font-weight:600;position:relative}
+  .irab .c:not(:nth-child(3n))::after{content:"";position:absolute;left:-5.3mm;top:50%;width:5mm;border-top:1.4px solid var(--pur)}
+  .irab .f{border-radius:3mm;padding:1mm 2mm;text-align:center;font-size:8.6pt;line-height:1.5}
+
+  .s1 .sum{font-size:10.6pt}
+  .s1 .k-col .bd{font-size:11pt;padding:4mm 2mm 2mm}
+  .s1 .t-row{font-size:10.6pt;line-height:1.9}
+  .s2 .w-grid{row-gap:3.5mm;font-size:10.4pt}
+  .s3 .sum{font-size:10.1pt;line-height:1.65}
+  .tight .sum .rb{padding:1.4mm 3mm}
+  .tight .irab{gap:1mm 5mm;font-size:8.7pt}
+  .tight .ain{font-size:8.8pt;line-height:1.45}
+  .tight .rb.blue{font-size:8.5pt !important;line-height:1.42 !important}
+  .tight .rgrid{margin-bottom:2mm}
+  .tight table.ans tr.big td{height:9mm}
+  .tight .stitle{margin:1.5mm 0 1mm}
+  .tight .ptitle{margin:2mm 0 2mm}
+
+  .s1 table.ans td.blank{height:24mm}
+  .s1 ol.items li{margin:3mm 0}
+  .s1 .exo p{margin:1.5mm 0}
+  .s2 table.ans td{height:9.5mm}
+  .s2 .two p{margin:2mm 0}
+  .s2 .exo p{margin:1.5mm 0}
+  .s3 table.ans tr.big td{height:16mm}
+  .s3 .two p{margin:2.2mm 0}
+  .s3 .exo p{margin:1.5mm 0}
 </style>
 </head>
 <body>
 
 <!-- ======================= الدرس 1 ======================= -->
-<section class="page">
+<section class="page s1">
   <div class="ltab"><span>الدّرس</span><b>1</b></div>
-  <h1 class="ptitle">المعرفة بالإضافة</h1>
+  <h1 class="ptitle qt">المعرفة بالإضافة</h1>
 
-  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
-  <div class="panel">
-  <div class="mm">
-    <div class="root">المعرفة<br>بالإضافة<small>اسم نكرة + اسم معرفة مجرور</small></div>
-
-    <div class="br r" style="grid-row:1">
-      <h4>① تذكير: الاسم</h4>
-      <b>نكرة</b> = غير محدّد، تنتهي بالتّنوين: كاتبٌ – كاتبًا – كاتبٍ<br>
-      <span class="ex">المثنّى وجمع المذكّر السّالم: نون عوضًا عن التّنوين (رجلانِ – مجتهدونَ)</span><br>
-      <b>معرفة</b> = محدّد: بالألف واللّام <span class="ex">(القلم)</span> – اسم علم <span class="ex">(محمّدٌ: منوّن لكنّه معرفة)</span> – اسم إشارة <span class="ex">(هذا، تلك)</span> – <span class="hl">بالإضافة</span>
+  <div class="sum">
+    <div class="k-root">كتــابُ</div>
+    <svg class="k-arrows" viewBox="0 0 700 44" preserveAspectRatio="none">
+      <path d="M260 8 C150 4 80 10 55 40" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M440 8 C550 4 620 10 645 40" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M350 22 L350 40" stroke="#f6ab2f" stroke-width="1.5"/>
+      <path d="M45 30 L55 44 L66 32" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M634 32 L645 44 L655 30" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+    </svg>
+    <div class="k-cols">
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى (ال)</div><div class="bd">كتابُ <span class="navy">اللّغةِ</span><br>كتابُ <span class="navy">العلمِ</span></div></div>
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى اسم علم</div><div class="bd">كتابُ <span class="navy">محمّدٍ</span><br>كتابُ <span class="navy">سلمى</span></div></div>
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى ضمير</div><div class="bd">كتابُ<span class="navy">هُ</span><br>كتابُ<span class="navy">ها</span></div></div>
     </div>
-    <div class="br l" style="grid-row:1">
-      <h4>② أنواعها: كتابُ ...</h4>
-      <span class="chip">إلى (ال)</span> كتابُ <b>اللّغةِ</b> – جامعُ الزّيتونةِ<br>
-      <span class="chip">إلى اسم علم</span> كتابُ <b>محمّدٍ</b> – سيّارةُ عليٍّ<br>
-      <span class="chip">إلى ضمير</span> كتابُ<b>هُ</b> – دُمْيَتِ<b>ي</b> – غرفتُ<b>كما</b>
+    <div class="t-wrap"><span class="t-pill">التّحويل من النّكرة إلى المعرفة</span>
+      <div class="t-cols">
+        <div><div class="hd">"الإضافة إلى اسم معرّف بـ"ال"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ <span class="bl">الحبرِ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ <span class="bl">الحبرِ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ <span class="bl">الحبرِ</span></span></div></div>
+        <div><div class="hd">"الإضافة إلى اسم علم"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ <span class="bl">محمّدٍ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ <span class="bl">محمّدٍ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ <span class="bl">محمّدٍ</span></span></div></div>
+        <div><div class="hd">"الإضافة إلى ضمير"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ<span class="pk">كَ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ<span class="pk">كَ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ<span class="pk">كَ</span></span></div></div>
+      </div>
     </div>
-    <div class="br r" style="grid-row:2">
-      <h4>③ المركّب الإضافيّ = مضاف + مضاف إليه</h4>
-      • <b>المضاف</b> لا يُنوَّن أبدًا: قِطُّ الجدّةِ – صباحُ الخيرِ<br>
-      • <b>المضاف إليه</b> مجرور دائمًا: صديقُ الطّفولةِ<br>
-      • قد يكون المضاف إليه <b>نكرة</b>: منزلُ جارٍ ← <span class="bad">ليس معرفة</span>
-    </div>
-    <div class="br l" style="grid-row:2">
-      <h4>④ التّحويل من النّكرة إلى المعرفة</h4>
-      قلمٌ ← قلمُ الحبرِ / قلمُ محمّدٍ / قلمُكَ<br>
-      معلّمانِ ← معلّما العربيّةِ <span class="ex">(تُحذف النّون)</span><br>
-      معلّمونَ ← معلّمو العربيّةِ / معلّموهُ <span class="ex">(تُحذف النّون)</span>
-    </div>
-  </div>
-  <div class="mm-bottom">
-    <h4>⑤ شروط المعرفة بالإضافة (احذر الفخاخ!)</h4>
-    <b>الكلمة الأولى</b> = اسم (ليست فعلًا ولا حرفًا) غير منوّن • <b>الكلمة الثّانية</b> = مجرورة ومعرفة (ال – اسم علم – ضمير)<br>
-    <span class="ok">✔ احترامُها</span> &nbsp;|&nbsp; <span class="bad">✘ احترمْتُها</span> (فعل) &nbsp;|&nbsp; <span class="bad">✘ إنّكَ / منها</span> (حرف) &nbsp;|&nbsp; <span class="bad">✘ قلمُ حبرٍ</span> (المضاف إليه نكرة)
-  </div>
-
   </div>
 
   <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
@@ -179,44 +252,28 @@
 </section>
 
 <!-- ======================= الدرس 2 ======================= -->
-<section class="page">
+<section class="page s2">
   <div class="ltab"><span>الدّرس</span><b>2</b></div>
-  <h1 class="ptitle">ضمائر النّصب وضمائر الجرّ</h1>
+  <h1 class="ptitle qt">ضمائر النّصب وضمائر الجرّ</h1>
 
-  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
-  <div class="panel">
-  <div class="mm">
-    <div class="root">الضّمير<br>المتّصل<small>وظيفته ونوعه حسب الكلمة الّتي يتّصل بها</small></div>
+  <div class="sum">
+    <div class="w-grid">
+      <span></span><div class="w-h">ما قبل الضّمير</div><span></span><div class="w-h">الضّمير</div><span></span><div class="w-h">الوظيفة</div><span></span><div class="w-h">النّوع</div>
 
-    <div class="br r" style="grid-row:1">
-      <h4>① يتّصل باسم ← ضمير جرّ</h4>
-      الوظيفة: <b>مضاف إليه</b><br>
-      كتابُ<b>كم</b> – طاولتُ<b>هُ</b> – أب<b>ي</b> – رفيقُ<b>ي</b>
-    </div>
-    <div class="br l" style="grid-row:1">
-      <h4>② يتّصل بحرف جرّ ← ضمير جرّ</h4>
-      الوظيفة: <b>اسم مجرور</b><br>
-      من<b>كَ</b> – إلي<b>هِ</b> – في<b>هنّ</b> – عن<b>ها</b> – ل<b>كَ</b>
-    </div>
-    <div class="br r" style="grid-row:2">
-      <h4>③ يتّصل بفعل ← ضمير نصب</h4>
-      الوظيفة: <b>مفعول به</b>: علّمْتُ<b>هُ</b> – كلّمَ<b>ني</b> – سابقْتُ<b>ها</b><br>
-      <span class="ex">⚠ قد يكون ضمير رفع (فاعل): خرجْ<b>تُ</b></span><br>
-      شكَرْ<b>نا</b> (ما قبله ساكن) = <span class="bad">رفع</span> | شكَرَ<b>نا</b> (مفتوح) = <span class="ok">نصب</span>
-    </div>
-    <div class="br l" style="grid-row:2">
-      <h4>④ يتّصل بناسخ حرفيّ ← ضمير نصب</h4>
-      الوظيفة: <b>اسم النّاسخ الحرفيّ</b>: إنّ<b>كَ</b> – لعلّ<b>هُ</b> – كأنّ<b>ها</b> – لكنّ<b>ي</b><br>
-      <span class="chip">إنّ/أنّ: التّأكيد</span> <span class="chip">ليت: التّمنّي</span> <span class="chip">لكنّ: الاستدراك</span> <span class="chip">لعلّ: التّرجّي</span> <span class="chip">كأنّ: التّشبيه</span>
-    </div>
-  </div>
-  <div class="mm-bottom">
-    <h4>⑤ تذكير وتنبيهات</h4>
-    • النّواسخ الحرفيّة: <b>اسمها منصوب وخبرها مرفوع</b> (إنّ الإناءَ فارغٌ) — النّواسخ الفعليّة (كان، أصبح، صار، ما زال، ظلّ، ليس): اسمها مرفوع وخبرها منصوب.<br>
-    • <b>تاء الضّمير متحرّكة</b>: أتممْتُ – احترمْتُها &nbsp;|&nbsp; <b>تاء التّأنيث ساكنة</b> (ليست ضميرًا): استعملَتْ – أكلَتِ الفتاةُ (كُسرت لالتقاء السّاكنين).<br>
-    • الضّمائر المتّصلة: ـي، ـنا، ـكَ، ـكِ، ـكما، ـكم، ـكنّ، ـهُ، ـها، ـهما، ـهم، ـهنّ.
-  </div>
+      <div class="w-lab">اسم</div><div class="w-box">كتابُ</div><div class="w-ln"></div><div class="w-pr first">كُم</div><div class="w-ln"></div><div class="w-box">مضاف إليه</div>
+      <div class="w-br" style="grid-row:span 2"></div><div class="w-type" style="grid-row:span 2">ضمير جرّ</div>
+      <div class="w-lab">حرف جرّ</div><div class="w-box">في</div><div class="w-ln"></div><div class="w-pr">هنّ</div><div class="w-ln"></div><div class="w-box">اسم مجرور</div>
 
+      <div class="w-lab">فعل</div><div class="w-box">كَتَبَ</div><div class="w-ln"></div><div class="w-pr">ها</div><div class="w-ln"></div><div class="w-box">مفعول به</div>
+      <div class="w-br" style="grid-row:span 2"></div><div class="w-type" style="grid-row:span 2">ضمير نصب</div>
+      <div class="w-lab">ناسخ حرفيّ</div><div class="w-box">إنّ</div><div class="w-ln"></div><div class="w-pr last">كَ</div><div class="w-ln"></div><div class="w-box">اسم النّاسخ الحرفيّ</div>
+    </div>
+    <div class="w-note">
+      <span class="bulb">!</span>
+      <div><b class="navy">ملاحظة:</b> <b>إذا اتّصل الضّمير بالفعل فعلَى التّلميذ أن ينتبه. الضّمير له حالتان:</b><br>
+      <span class="pk"><b>ضمير نصب</b></span> ⟵ مثل: علِمَ<span class="bl">ها</span> (<span class="bl">ها</span> مفعول به)<br>
+      <span class="pk"><b>ضمير رفع</b></span> <span class="note">(خارج البرنامج)</span> ⟵ مثل: خرجْ<span class="bl">تُ</span> (<span class="bl">تُ</span> فاعل)</div>
+    </div>
   </div>
 
   <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
@@ -252,51 +309,50 @@
 </section>
 
 <!-- ======================= الدرس 3 ======================= -->
-<section class="page">
+<section class="page s3">
   <div class="ltab"><span>الدّرس</span><b>3</b></div>
-  <h1 class="ptitle">الفعل المضاعف</h1>
+  <h1 class="ptitle qt">الفعل المضاعف</h1>
 
-  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
-  <div class="panel">
-  <div class="mm">
-    <div class="root">الفعل<br>المضاعف<small>ما اتّفقت عينُه ولامُه<br>شدَّ (ش د د)</small></div>
-
-    <div class="br r" style="grid-row:1">
-      <h4>① التّعريف والتّنبيه</h4>
-      ليس كلّ فعل فيه شدّة مضاعفًا: أبحث عن <b>الحروف الأصليّة</b><br>
-      <span class="bad">✘</span> علَّمَ (ع ل م) – انتقلَ (ن ق ل)<br>
-      <span class="ok">✔</span> أعَدَّ (ع د د) – تردَّدَ (ر د د) – استَنَّ (س ن ن) – حَجَّ (ح ج ج)
+  <div class="sum">
+    <div class="rgrid" style="grid-template-columns:1fr 2fr">
+      <div class="rb blue"><h4>قواعد الماضي</h4>
+        <p>يُفَكُّ الإدغام مع كلّ الضّمائر سوى <span class="pk">(هو - هي - هما مذكّر - هما مؤنّث - هم)</span></p>
+        <p class="navy"><b>أمثلة:</b></p>
+        <p>أعَدَّ: نحن أعدَ<span class="pk">دْ</span>نا - هي أعدَّتْ</p>
+        <p>اِحْتَلَّ: أنا احتلَ<span class="pk">لْ</span>تُ - هو احتلَّ</p>
+        <p>اِمْتَدَّ: أنتِ امتدَ<span class="pk">دْ</span>تِ - هي امتدَّتْ</p>
+        <p>اِسْتَقَلَّ: أنا استقلَ<span class="pk">لْ</span>تُ - هم استقلُّوا</p>
+      </div>
+      <div class="rb peach"><h4>قواعد رسم همزة الأمر</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm">
+          <div><p class="n">1. الفعل المجرّد شَدَّ:</p><p>تظهر الهمزة فقط مع <b>أنتنّ</b> وتكون مضمومة: <span class="navy">اُشْدُدْنَ</span></p></div>
+          <div><p class="n">2. الفعل المزيد اِسْتَعَدَّ:</p><p>تظهر همزة الوصل مع جميع الضّمائر: <span class="navy">اِسْتَعِدَّ - اِسْتَعِدُّوا</span></p></div>
+          <div><p class="n">3. الفعل المزيد أَعَدَّ:</p><p>تظهر همزة القطع مفتوحة مع جميع الضّمائر: <span class="navy">أَعِدَّ - أَعْدِدْنَ</span></p></div>
+          <div><p class="n">4. الفعل المزيد شَدَّدَ:</p><p>لا نضع همزة لأنّ الحرف الأوّل غير ساكن: <span class="navy">شَدِّدْ - شَدِّدُوا</span></p></div>
+        </div>
+      </div>
     </div>
-    <div class="br l" style="grid-row:1">
-      <h4>② في الماضي</h4>
-      <b>يُفَكّ الإدغام</b> مع كلّ الضّمائر <b>إلّا</b>: هو – هي – هما (مذ) – هما (مؤ) – هم<br>
-      شَدَدْتُ – شَدَدْنا – شَدَدْتِ – شَدَدْتُنَّ – شَدَدْنَ<br>
-      شَدَّ – شَدَّتْ – شَدّا – شَدَّتا – شَدّوا
+    <div class="rgrid" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+      <div class="rb pink"><h4>قواعد وسط الفعل المضارع</h4>
+        <p>يُفَكُّ الإدغام مع الضّميرَيْنِ <span class="pk">أنتنّ - هنّ</span></p>
+        <p><span class="navy">أمثلة:</span> أنتنّ تَسْتَعْدِ<span class="pk">دْ</span>نَ - هنّ لم يَحْتَلِ<span class="pk">لْ</span>نَ</p>
+        <ul>
+          <li>شَدَّ - صَدَّ ⟵ يَشُدُّ - يَصُدُّ ⟵ يَفْعُلُ</li>
+          <li>وَدَّ - مَلَّ ⟵ يَوَدُّ - يَمَلُّ ⟵ يَفْعَلُ</li>
+          <li>أَنَّ - حَنَّ ⟵ يَئِنُّ - يَحِنُّ ⟵ يَفْعِلُ</li>
+        </ul>
+      </div>
+      <div class="rb lav"><h4>قواعد آخر الفعل المضارع</h4>
+        <ul>
+          <li>المضارع المرفوع يرفع <span class="pk">بالضّمّة</span> أو <span class="pk">ثبوت النّون</span></li>
+          <li class="exl" style="list-style:none">⟵ أنا أحْتَلُّ - هم يَحْتَلُّونَ</li>
+          <li>المضارع المنصوب ينصب <span class="pk">بالفتحة</span> أو <span class="pk">حذف النّون</span></li>
+          <li class="exl">⟵ أنا لن أحْتَلَّ - هم لن يَحْتَلُّوا</li>
+          <li>المضارع المجزوم يجزم <span class="pk">بالفتحة النّائبة عن السّكون</span> (غالبًا) أو <span class="pk">بحذف النّون</span></li>
+          <li class="exl">⟵ أنا لم أحْتَلَّ - هم لم يَحْتَلُّوا</li>
+        </ul>
+      </div>
     </div>
-    <div class="br r" style="grid-row:2">
-      <h4>③ في المضارع</h4>
-      العين: شَدَّ ← يشُدُّ • وَدَّ ← يوَدُّ • أَنَّ ← يئِنُّ<br>
-      <b>يُفَكّ الإدغام</b> مع <b>أنتنّ وهنّ</b> فقط: تَشْدُدْنَ – يَشْدُدْنَ
-      <table class="mini">
-        <tr><th></th><th>رفع</th><th>نصب</th><th>جزم</th></tr>
-        <tr><td>أنا، نحن، أنتَ، هو، هي</td><td>الضّمّة<br>يشُدُّ</td><td>الفتحة<br>لن يشُدَّ</td><td>الفتحة النّائبة عن السّكون<br>لم يشُدَّ</td></tr>
-        <tr><td>أنتِ، أنتما، أنتم، هما، هم</td><td>ثبوت النّون</td><td colspan="2">حذف النّون: لن/لم يشُدّوا</td></tr>
-      </table>
-    </div>
-    <div class="br l" style="grid-row:2">
-      <h4>④ في الأمر وهمزته</h4>
-      يُصاغ من المضارع المجزوم: لم تشُدَّ ← <b>شُدَّ</b> – شُدّي – شُدّا – شُدّوا – اُشْدُدْنَ<br>
-      <span class="chip">شَدَّ (مجرّد)</span> الهمزة مع <b>أنتنّ فقط</b> مضمومة: <b>اُشْدُدْنَ</b><br>
-      <span class="chip">اِستعَدَّ</span> همزة وصل مع <b>جميع</b> الضّمائر: <b>اِستعِدَّ</b><br>
-      <span class="chip">أعَدَّ</span> همزة قطع مفتوحة مع الجميع: <b>أَعِدَّ – أَعْدِدْنَ</b><br>
-      <span class="chip">شَدَّدَ</span> لا همزة (الحرف الأوّل غير ساكن): <b>شَدِّدْ</b>
-    </div>
-  </div>
-  <div class="mm-bottom">
-    <h4>⑤ خطوات التّصريف</h4>
-    1. أحدّد <b>الضّمير</b> المطلوب &nbsp;←&nbsp; 2. أحدّد <b>الصّيغة</b>: النّفي بـ«ما» = الماضي • النّهي «لا» = المضارع المجزوم • النّفي في المستقبل «لن» = المنصوب • الجزم «لم» = المجزوم • مُرْ = الأمر &nbsp;←&nbsp; 3. أحدّد <b>نوع الفعل</b> وأطبّق قواعده.
-  </div>
-
   </div>
 
   <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
@@ -328,49 +384,48 @@
 <!-- ======================= الدرس 4 ======================= -->
 <section class="page tight">
   <div class="ltab"><span>الدّرس</span><b>4</b></div>
-  <h1 class="ptitle">الفعل النّاقص</h1>
+  <h1 class="ptitle qt">الفعل النّاقص</h1>
 
-  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
-  <div class="panel">
-  <div class="mm">
-    <div class="root">الفعل<br>النّاقص<small>لامُه حرف علّة<br>(واو أو ياء)</small></div>
-
-    <div class="br r" style="grid-row:1">
-      <h4>① نوعه: واويّ أو يائيّ</h4>
-      <b>واويّ</b>: لام الفعل واو ← دعا – نما – سما<br>
-      <b>يائيّ</b>: لام الفعل ياء ← مشى – سعى – لقِيَ<br>
-      <b>الثّلاثيّ المجرّد</b>: أحوّله إلى المضارع أو المصدر: دعا ← يدعُو • سعى ← سعْيٌ<br>
-      <b>المزيد</b>: أعود إلى الجذر: اِستدعى (د ع و) ← واويّ
+  <div class="sum">
+    <div class="rgrid" style="grid-template-columns:2fr 1fr">
+      <div style="display:grid;gap:2.5mm">
+        <div class="rb pink"><h4>كيف أتعامل مع عين الفعل (صيغة الماضي)</h4>
+          <div class="ain">
+            <div class="h">ناقص واويّ<br>مفتوح العين: دَعَا</div><div class="h">ناقص يائيّ<br>مفتوح العين: رَمَى</div><div class="h">ناقص يائيّ<br>مكسور العين: رَضِيَ</div>
+            <div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الكسرة مع كلّ الضّمائر إلّا مع <b class="pk">هُمْ</b> تتحوّل الكسرة إلى <b>ضمّة</b></div>
+          </div>
+        </div>
+        <div class="rb peach"><h4>كيف أتعامل مع عين الفعل (صيغة المضارع)</h4>
+          <div class="ain o">
+            <div class="h">ناقص واويّ<br>(مضموم العين): يدعُو</div><div class="h">ناقص يائيّ<br>(مفتوح العين): يسعَى</div><div class="h">ناقص يائيّ<br>(مكسور العين): يرمِي</div>
+            <div>أحافظ على الضّمّة مع كلّ الضّمائر إلّا <b>أنتِ</b> (تَدْعِينَ)</div><div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الكسرة مع كلّ الضّمائر إلّا مع <b>أنتم</b> و<b>هم</b> تصبح ضمّة</div>
+          </div>
+        </div>
+      </div>
+      <div class="rb blue" style="font-size:8.9pt;line-height:1.5"><h4>قواعد همزة الأمر</h4>
+        <p class="navy"><b>تكون الهمزة في صيغة الأمر:</b></p>
+        <p><b class="navy">1-</b> <b class="pk">همزة وصل مضمومة</b> إذا كان الحرف الثّالث مضمومًا: <span class="pk">اُدْعُ - اُسْمُ</span></p>
+        <p><b class="navy">استثناء:</b> أنتِ اُدْعِي (عين الفعل مكسورة لكن تبقى الهمزة مضمومة)</p>
+        <p><b class="navy">2-</b> <b class="pk">همزة وصل مكسورة</b> إذا كان الحرف الثّالث مفتوحًا أو مكسورًا: <span class="pk">اِمْشِ / اِسْعَ</span></p>
+        <p><b class="navy">استثناء:</b> أنتم اِمْشُوا (عين الفعل مضمومة لكن تبقى الهمزة مكسورة)</p>
+        <p><b class="navy">ملاحظة:</b> الحالتان الأولى والثّانية وسط الكلام ترسم ا: وَاسْعَ وَامْشِ وَادْعُ</p>
+        <p><b class="navy">3-</b> <b class="pk">همزة قطع</b> سواء وسط الكلام أو أوّله: إذا كان الفعل على وزن أَفْعَلَ: <span class="pk">أَعْطِ / أَلْقِ</span></p>
+      </div>
     </div>
-    <div class="br l" style="grid-row:1">
-      <h4>② في الماضي</h4>
-      <b>دعا</b> (مفتوح العين): الفتحة مع الكلّ: دعَوْتُ – دعَتا – دعَوْا – دعَوْنَ<br>
-      <b>رمى</b> (مفتوح العين): الفتحة مع الكلّ: رمَيْتُ – رمَتا – رمَوْا – رمَيْنَ<br>
-      <b>رضِيَ</b> (مكسور العين): الكسرة إلّا مع <b>هم</b> ← رضُوا • هما (مؤ): رضِيَتا
+    <div class="rb lav" style="padding:1.5mm 3mm"><h4 style="font-size:10.5pt">جدول إعراب الفعل المضارع</h4>
+      <div class="irab">
+        <div class="h" style="background:var(--orange)">المضارع المرفوع</div><div class="h" style="background:var(--purbar)">المضارع المنصوب</div><div class="h" style="background:var(--pink)">المضارع المجزوم</div>
+        <div class="c">هو يخرُجُ: الضّمّة الظّاهرة</div><div class="c">لن يخرُجَ: الفتحة الظّاهرة</div><div class="c">لم يخرُجْ: السّكون</div>
+        <div class="c">هو يشُدُّ: الضّمّة الظّاهرة</div><div class="c">لن يشُدَّ: الفتحة الظّاهرة</div><div class="c">لم يشُدَّ: الفتحة النّائبة عن السّكون</div>
+        <div class="c">هو يمشِي: الضّمّة المقدّرة</div><div class="c">لن يمشِيَ: الفتحة الظّاهرة</div><div class="c">لم يمشِ: حذف حرف العلّة</div>
+        <div class="c">هو يلهُو: الضّمّة المقدّرة</div><div class="c">لن يلهُوَ: الفتحة الظّاهرة</div><div class="c">لم يلهُ: حذف حرف العلّة</div>
+        <div class="c">هو يسعَى: الضّمّة المقدّرة</div><div class="c">لن يسعَى: الفتحة المقدّرة</div><div class="c">لم يسعَ: حذف حرف العلّة</div>
+        <div class="c">هما يسعَيانِ: ثبوت النّون</div><div class="c">لن يخرُجا: حذف النّون</div><div class="c">لم يخرُجا: حذف النّون</div>
+        <div class="f" style="background:var(--orangebg)"><b class="navy">علامات الرّفع:</b> الضّمّة - ثبوت النّون<br><b class="navy">المضارع المرفوع:</b> لا يُسبق بأدوات نصب ولا جزم</div>
+        <div class="f" style="background:#fff"><b class="pk">علامات النّصب:</b> الفتحة - حذف النّون<br><b class="pk">أدوات النّصب:</b> أنْ - لنْ - كيْ - حتّى - لِـ</div>
+        <div class="f" style="background:var(--pinkbg)"><b class="or">علامات الجزم:</b> السّكون - حذف النّون - حذف حرف العلّة<br><b class="or">أدوات الجزم:</b> لمْ - لا النّاهية</div>
+      </div>
     </div>
-    <div class="br r" style="grid-row:2">
-      <h4>③ في المضارع</h4>
-      <b>يدعُو</b> (مضموم): الضّمّة إلّا <b>أنتِ</b> ← تدعِينَ<br>
-      <b>يسعَى</b> (مفتوح): الفتحة دائمًا ← تسعَيْنَ – تسعَوْنَ<br>
-      <b>يرمِي</b> (مكسور): الكسرة إلّا <b>أنتم وهم</b> ← ترمُونَ – يرمُونَ<br>
-      <span class="ex">أنتنّ وهنّ: تصريف واحد في الرّفع والنّصب والجزم (يدعُونَ) = مبنيّ لا يتغيّر</span>
-    </div>
-    <div class="br l" style="grid-row:2">
-      <h4>④ علامات الإعراب والأمر</h4>
-      <table class="mini">
-        <tr><th></th><th>أنا، نحن، أنتَ، هو، هي</th><th>أنتِ، أنتما، أنتم، هما، هم</th></tr>
-        <tr><td>رفع</td><td>ضمّة مقدّرة على و/ي/ى</td><td>ثبوت النّون</td></tr>
-        <tr><td>نصب</td><td>فتحة ظاهرة على و/ي – مقدّرة على ى</td><td>حذف النّون</td></tr>
-        <tr><td>جزم</td><td>حذف حرف العلّة</td><td>حذف النّون</td></tr>
-      </table>
-      همزة الأمر: <b>مضمومة</b> إذا كان الثّالث مضمومًا: اُدْعُ (واستثناء: اُدْعِي) • <b>مكسورة</b> إذا كان مفتوحًا أو مكسورًا: اِسْعَ – اِمْشِ (واستثناء: اِمْشُوا) • <b>قطع</b> لوزن أفْعَلَ: أَعْطِ – أَلْقِ
-    </div>
-  </div>
-  <div class="mm-bottom">
-    <h4>⑤ أخطاء شائعة</h4>
-    <span class="bad">✘</span> أنا دعِيتُ ← <span class="ok">دعَوْتُ</span> • <span class="bad">✘</span> هم رمُوا ← <span class="ok">رمَوْا</span> • <span class="bad">✘</span> هما رضَتا ← <span class="ok">رضِيَتا</span> • <span class="bad">✘</span> أنتِ تدعُوِينَ ← <span class="ok">تدعِينَ</span> • <span class="bad">✘</span> أنتم تسعُونَ ← <span class="ok">تسعَوْنَ</span> • <span class="bad">✘</span> أنتم ترمِيُونَ ← <span class="ok">ترمُونَ</span>
-  </div>
-
   </div>
 
   <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
