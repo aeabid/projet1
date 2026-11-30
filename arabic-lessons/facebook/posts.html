@@ -1,0 +1,452 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+
+<meta charset="utf-8">
+<title>منشورات المراجعة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  /* هويّة الكتاب: بنفسجيّ + ورديّ + برتقاليّ + أزرق */
+  :root{
+    --ink:#2b2540; --muted:#6b6680; --line:#b9a9d6;
+    --pur:#6c4ba3; --purbar:#7a5aad; --purbg:#f3f0f9;
+    --pink:#e6337a; --pinkbg:#fdeff4;
+    --orange:#f6ab2f; --orangebg:#fff4e6;
+    --blue:#4fa3df; --bluebg:#edf5fc; --navy:#2b4c9b;
+    --ok:#27a843; --bad:#e6337a;
+    --acc:var(--pur); --accs:var(--purbg);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink)}
+  body{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:10.2pt;line-height:1.6}
+  .page{width:210mm;height:297mm;padding:7mm 11mm 12mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+  .page:last-child{page-break-after:auto;break-after:auto}
+  h1,h2,h3,h4{font-family:"Rubik",sans-serif}
+  b,strong{font-weight:700}
+
+  /* زخرفة جانبيّة خفيفة كما في الكتاب */
+  .page::before{content:"ع";position:absolute;top:-14mm;left:-6mm;font-family:Rubik;font-weight:800;font-size:150pt;color:#ece7f5;line-height:1;z-index:0;transform:rotate(-12deg)}
+  .page > *{position:relative;z-index:1}
+
+  /* لسان الدرس + العنوان */
+  .ltab{position:absolute !important;top:0;right:11mm;width:19mm;padding:3mm 0 2.5mm;background:var(--orangebg);border-radius:0 0 10mm 10mm;text-align:center;font-family:Rubik;line-height:1.15}
+  .ltab span{display:block;color:var(--pur);font-weight:700;font-size:10pt}
+  .ltab b{display:block;color:var(--pink);font-weight:800;font-size:13pt}
+  .ptitle{margin:3mm 0 3mm;text-align:center;font-size:21pt;font-weight:800;color:var(--pur);line-height:1.25}
+  .stitle{margin:2.5mm 0 2mm;text-align:center;font-size:16pt;font-weight:800;color:var(--pur)}
+  .pnum{position:absolute !important;bottom:0;left:0;width:13mm;height:11mm;background:var(--purbar);color:#fff;border-radius:0 3mm 0 0;font-family:Rubik;font-weight:700;font-size:12pt;display:flex;align-items:center;justify-content:center}
+  .pillrow{text-align:center;margin:0 0 -3.2mm;position:relative;z-index:2}
+  .pill{display:inline-block;font-family:Rubik;font-weight:700;color:#fff;border-radius:7px;padding:.6mm 10mm;font-size:10.5pt;border:1.5px dashed rgba(255,255,255,.7);outline:1.5px solid currentColor}
+  .pill.orange{background:var(--orange);outline-color:var(--orange)}
+  .pill.pink{background:var(--pink);outline-color:var(--pink)}
+  .pill.blue{background:var(--blue);outline-color:var(--blue)}
+  .pill.purple{background:var(--purbar);outline-color:var(--purbar)}
+
+  /* الخريطة الذهنية */
+  .panel{background:var(--purbg);border-radius:6mm;padding:6mm 4mm 3.5mm}
+  .mm{display:grid;grid-template-columns:1fr 34mm 1fr;grid-template-rows:auto auto;gap:3.5mm 7mm;position:relative}
+  .root{grid-column:2;grid-row:1 / span 2;align-self:center;background:var(--orange);color:#fff;border-radius:3mm;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+        font-family:Rubik;font-weight:800;font-size:13pt;line-height:1.3;padding:4mm 2mm;outline:1.5px dashed #fff;outline-offset:-2mm}
+  .root small{display:block;font-weight:600;font-size:8.3pt;margin-top:2px}
+  .br{background:#fff;border:1.5px dotted var(--orange);border-radius:4mm;padding:2mm 3mm;position:relative;font-size:9.6pt;line-height:1.55}
+  .br h4{margin:0 0 1mm;font-size:10.4pt;color:var(--pink);font-weight:700}
+  .br.r{grid-column:1}.br.l{grid-column:3}
+  .br.r::after,.br.l::after{content:"";position:absolute;top:50%;width:7mm;border-top:1.8px solid var(--pur)}
+  .br.r::after{left:-7.4mm}.br.l::after{right:-7.4mm}
+  .br.r::before,.br.l::before{content:"";position:absolute;top:calc(50% - 1.2mm);width:2.4mm;height:2.4mm;border-radius:50%;background:var(--pink);z-index:2}
+  .br.r::before{left:-1.4mm}.br.l::before{right:-1.4mm}
+  .tight .br,.tight .mm-bottom{font-size:9.1pt;line-height:1.45}
+  .tight .exo{padding:1.5mm 1mm}
+  .mm-bottom{margin-top:3mm;background:var(--pinkbg);border:1.5px dashed var(--pink);border-radius:4mm;padding:1.8mm 3mm;font-size:9.6pt}
+  .mm-bottom h4{margin:0 0 .5mm;color:var(--pink);font-size:10.4pt}
+  .hl{color:var(--pink);font-weight:700}
+  .ex{color:var(--muted)}
+  .ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+  .chip{display:inline-block;border:1px solid var(--blue);color:var(--navy);border-radius:20px;padding:0 6px;margin:1px 0;background:var(--bluebg);font-size:9pt;font-weight:600}
+  table.mini{border-collapse:separate;border-spacing:0;width:100%;font-size:9pt;margin-top:1mm;border:1px solid var(--pink);border-radius:2mm;overflow:hidden}
+  table.mini td,table.mini th{border-bottom:1px solid #f3c2d6;border-left:1px solid #f3c2d6;padding:1px 4px;text-align:center}
+  table.mini th{background:var(--pinkbg);color:var(--pink);font-family:Rubik;font-weight:600}
+
+  /* سلسلة التّمارين */
+  .exo{margin-bottom:2.5mm;padding:0 1mm}
+  .exbar{background:var(--purbar);color:#fff;font-family:Rubik;font-weight:600;font-size:10.2pt;border-radius:2mm;padding:.8mm 4mm;margin-bottom:1.5mm;border:1px dashed rgba(255,255,255,.55);outline:1px solid var(--purbar)}
+  .exbar .lvl{color:var(--orange);font-weight:700}
+  .exo p{margin:.5mm 0}
+  .text{background:var(--purbg);border-radius:3mm;padding:1.5mm 3mm;margin:1mm 0 1.5mm;line-height:1.9}
+  .dots{display:inline-block;min-width:38mm;border-bottom:1.2px dotted #8a7fae;height:1.1em;vertical-align:baseline}
+  .dots.w{min-width:70mm}.dots.s{min-width:24mm}
+  table.ans{border-collapse:separate;border-spacing:0;width:100%;font-size:9.6pt;margin-top:1mm;border:1.4px solid var(--purbar);border-radius:3mm;overflow:hidden}
+  table.ans th,table.ans td{border-left:1.2px solid var(--purbar);border-bottom:1.2px solid var(--purbar);padding:1.2mm 2mm;vertical-align:top}
+  table.ans tr > :last-child{border-left:0}
+  table.ans tr:last-child td{border-bottom:0}
+  table.ans th{background:var(--purbg);color:var(--pur);font-family:Rubik;font-weight:600;font-size:9.4pt;text-align:center}
+  table.ans td.blank{height:9mm}
+  table.ans tr.big td{height:12mm}
+  .u{color:var(--pink);font-weight:700}
+  ol.items{margin:.5mm 0;padding-right:5mm}
+  ol.items li{margin:.6mm 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}
+  .note{font-size:9pt;color:var(--muted)}
+
+  /* الكويز */
+  .qhead{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--purbar);background:var(--purbg);border-radius:3mm;padding:1.5mm 4mm;margin-bottom:2mm;font-size:10pt}
+  .qhead span{white-space:nowrap}
+  .qcols{column-count:2;column-gap:7mm;column-rule:1px dashed var(--line)}
+  .qsec{break-inside:avoid;font-family:Rubik;font-weight:700;font-size:10.2pt;color:#fff;background:var(--purbar);border-radius:2mm;padding:.3mm 8px;margin:0 0 2mm;display:block}
+  .q{break-inside:avoid;margin:0 0 2mm;font-size:9.6pt;line-height:1.45}
+  .q .n{font-family:Rubik;font-weight:700;color:var(--pink);margin-left:3px}
+  .q .hard{color:var(--orange)}
+  .q .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 3mm;margin-top:.5mm;padding-right:4mm}
+  .q .opts span::before{content:"";display:inline-block;width:2.6mm;height:2.6mm;border:1.3px solid var(--purbar);border-radius:.8mm;margin-left:1.5mm;vertical-align:-.3mm}
+  .q.long .opts{grid-template-columns:1fr}
+
+  /* الإصلاح */
+  .key{font-size:9.3pt;line-height:1.5}
+  .key h3{font-size:10.4pt;margin:2mm 0 1mm;color:var(--pink)}
+  .key .box{background:var(--purbg);border-radius:3mm;padding:1.5mm 3mm;margin-bottom:2mm}
+  .grid50{display:grid;grid-template-columns:repeat(10,1fr);gap:1.2mm;margin-top:1mm}
+  .grid50 div{border:1.2px solid var(--purbar);border-radius:2mm;text-align:center;padding:.6mm 0;font-family:Rubik;font-weight:700;font-size:9.5pt;color:var(--pur)}
+  .grid50 div i{font-style:normal;color:var(--muted);font-weight:500;font-size:8pt;margin-left:3px}
+  /* ملخّصات الكتاب (الصفحات الأفقيّة) */
+  .ptitle.qt::before,.ptitle.qt::after{content:"❞";color:var(--pink);font-size:18pt;vertical-align:8pt;margin:0 2mm}
+  .ptitle.qt::before{content:"❝"}
+  .sum{font-size:9.6pt;line-height:1.55}
+  .navy{color:var(--navy)} .pk{color:var(--pink)} .bl{color:var(--blue)} .or{color:var(--orange)} .pu{color:var(--pur)}
+  .fix{color:#d32f2f}
+  /* درس 1 */
+  .k-root{display:block;width:max-content;margin:0 auto;background:var(--orange);color:#fff;border-radius:4mm;padding:.5mm 9mm;font-size:20pt;font-weight:500;box-shadow:0 1mm 0 #e39a1f}
+  .k-arrows{display:block;width:100%;height:11mm;margin-top:-6mm}
+  .k-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm;margin-top:-1mm}
+  .k-col .hd{background:var(--navy);color:#fff;font-family:Rubik;font-weight:600;font-size:10pt;text-align:center;border-radius:3mm;padding:1mm;position:relative;z-index:2}
+  .k-col .bd{border:1px dotted var(--orange);border-top:0;border-radius:0 0 4mm 4mm;margin:-2mm 3mm 0;padding:3.5mm 2mm 1.5mm;text-align:center;font-weight:700;line-height:1.8}
+  .t-wrap{border:1.5px dashed var(--pink);border-radius:5mm;padding:6mm 3mm 2mm;margin-top:5mm;position:relative}
+  .t-pill{position:absolute;top:-3.6mm;right:50%;transform:translateX(50%);background:var(--pink);color:#fff;font-family:Rubik;font-weight:600;border-radius:4mm;padding:.5mm 12mm;white-space:nowrap}
+  .t-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .t-cols .hd{border:1px dotted var(--orange);border-radius:3mm;color:var(--orange);font-family:Rubik;font-weight:600;font-size:9pt;text-align:center;padding:.6mm;margin-bottom:1.5mm}
+  .t-row{display:grid;grid-template-columns:1fr 9mm 1.6fr;align-items:center;font-weight:700;line-height:1.7}
+  .t-row .ar{border-top:1.3px solid var(--orange);position:relative;height:0}
+  .t-row .ar::after{content:"";position:absolute;left:-1px;top:-3.2px;border:3px solid transparent;border-right:5px solid var(--orange)}
+  /* درس 2 */
+  .w-grid{display:grid;justify-content:center;grid-template-columns:24mm 30mm 8mm 13mm 8mm 40mm 6mm 30mm;align-items:center;row-gap:2.5mm;column-gap:0}
+  .w-h{background:var(--orange);color:#fff;border-radius:3mm;font-family:Rubik;font-weight:600;font-size:9.4pt;text-align:center;padding:.6mm 0;margin-bottom:1mm}
+  .w-lab{background:var(--pink);color:#fff;border-radius:3mm;text-align:center;font-family:Rubik;font-weight:600;padding:.6mm 0;margin-left:3mm}
+  .w-box{border:1px dotted var(--pur);border-radius:5mm;text-align:center;padding:.4mm 0}
+  .w-ln{border-top:1.6px solid var(--pur);position:relative}
+  .w-ln::after{content:"";position:absolute;left:-1px;top:-4.3px;border:3.5px solid transparent;border-right:6px solid var(--pur)}
+  .w-pr{background:var(--navy);color:#fff;text-align:center;font-weight:700;padding:.6mm 0;align-self:stretch;display:flex;align-items:center;justify-content:center}
+  .w-pr.first{border-radius:5mm 5mm 0 0}.w-pr.last{border-radius:0 0 5mm 5mm}
+  .w-br{align-self:stretch;border:1.6px solid var(--pur);border-right:0;border-radius:3mm 0 0 3mm;margin:2.5mm 0}
+  .w-type{background:var(--pink);color:#fff;border-radius:3mm;text-align:center;font-family:Rubik;font-weight:600;padding:.6mm 0}
+  .w-note{border:1.5px dashed var(--pur);border-radius:5mm;padding:2mm 4mm;margin-top:4mm;display:grid;grid-template-columns:auto 1fr;gap:1mm 4mm;align-items:center}
+  .w-note .bulb{width:7mm;height:7mm;border-radius:50%;background:#ffd54f;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:Rubik}
+  /* درس 3 و4: مربّعات القواعد */
+  .rb{border-radius:5mm;padding:2mm 4mm}
+  .rb h4{margin:0 0 1mm;text-align:center;font-size:11.5pt;font-weight:700}
+  .rb.blue{background:var(--bluebg)} .rb.blue h4{color:var(--navy)}
+  .rb.peach{background:var(--orangebg)} .rb.peach h4{color:var(--orange)}
+  .rb.pink{background:var(--pinkbg)} .rb.pink h4{color:var(--pink)}
+  .rb.lav{background:var(--purbg)} .rb.lav h4{color:var(--pur)}
+  .rgrid{display:grid;gap:3mm;margin-bottom:3mm}
+  .rb p{margin:.3mm 0}
+  .rb .n{color:var(--pink);font-weight:700}
+  .rb ul{margin:0;padding:0 4mm 0 0;list-style:none}
+  .rb li::before{content:"✔";color:#fff;background:var(--pur);border-radius:50%;font-size:6pt;padding:0 1.1mm;margin-left:1.5mm;vertical-align:1px}
+  .rb .exl{color:var(--navy);padding-right:10mm}
+  .ain{display:grid;grid-template-columns:1fr 1fr 1fr;border:1.3px solid var(--pink);border-radius:3mm;overflow:hidden;background:#fff;text-align:center;font-size:9.2pt;line-height:1.55}
+  .ain > div{padding:1mm 1.5mm;border-left:1px solid var(--pink)}
+  .ain > div:nth-child(3n){border-left:0}
+  .ain .h{background:var(--pinkbg);color:var(--navy);font-family:Rubik;font-weight:600;border-bottom:1px solid var(--pink)}
+  .ain.o{border-color:var(--orange)} .ain.o > div{border-left-color:var(--orange)} .ain.o .h{background:var(--orangebg);border-bottom-color:var(--orange)}
+  .irab{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.4mm 5mm;font-size:9.1pt}
+  .irab .h{color:#fff;border-radius:4mm;text-align:center;font-family:Rubik;font-weight:600;padding:.4mm}
+  .irab .c{border:1px dotted var(--pur);border-radius:4mm;text-align:center;padding:.2mm 1mm;font-weight:600;position:relative}
+  .irab .c:not(:nth-child(3n))::after{content:"";position:absolute;left:-5.3mm;top:50%;width:5mm;border-top:1.4px solid var(--pur)}
+  .irab .f{border-radius:3mm;padding:1mm 2mm;text-align:center;font-size:8.6pt;line-height:1.5}
+
+  .s1 .sum{font-size:10.6pt}
+  .s1 .k-col .bd{font-size:11pt;padding:4mm 2mm 2mm}
+  .s1 .t-row{font-size:10.6pt;line-height:1.9}
+  .s2 .w-grid{row-gap:3.5mm;font-size:10.4pt}
+  .s3 .sum{font-size:10.1pt;line-height:1.65}
+  .tight .sum .rb{padding:1.4mm 3mm}
+  .tight .irab{gap:1mm 5mm;font-size:8.7pt}
+  .tight .ain{font-size:8.8pt;line-height:1.45}
+  .tight .rb.blue{font-size:8.5pt !important;line-height:1.42 !important}
+  .tight .rgrid{margin-bottom:2mm}
+  .tight table.ans tr.big td{height:9mm}
+  .tight .stitle{margin:1.5mm 0 1mm}
+  .tight .ptitle{margin:2mm 0 2mm}
+
+  .s1 table.ans td.blank{height:24mm}
+  .s1 ol.items li{margin:3mm 0}
+  .s1 .exo p{margin:1.5mm 0}
+  .s2 table.ans td{height:9.5mm}
+  .s2 .two p{margin:2mm 0}
+  .s2 .exo p{margin:1.5mm 0}
+  .s3 table.ans tr.big td{height:16mm}
+  .s3 .two p{margin:2.2mm 0}
+  .s3 .exo p{margin:1.5mm 0}
+</style>
+
+<style>
+  body{background:#ddd}
+  .post{width:760px;height:950px;background:#fff;position:relative;overflow:hidden;margin:0 0 20px;padding:22px 26px 70px;display:flex;flex-direction:column}
+  .post::before{content:"ع";position:absolute;top:-60px;left:-30px;font-family:Rubik;font-weight:800;font-size:220pt;color:#ece7f5;line-height:1;transform:rotate(-12deg)}
+  .post > *{position:relative;z-index:1}
+  .post .ltab{right:26px}
+  .post .ptitle{margin:18px 0 14px;font-size:27pt}
+  .post .body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden;padding-bottom:6px}
+  .pfoot{position:absolute !important;bottom:0;left:0;right:0;height:52px;background:var(--purbar);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-family:Rubik;font-weight:600;font-size:13pt}
+  .pfoot .cnt{background:#fff;color:var(--pur);border-radius:8px;padding:0 10px;font-size:12pt}
+  .post .sumz .sum{font-size:12pt;line-height:1.6}
+  .post .sumz .rb h4{font-size:14pt;margin-bottom:2mm}
+  .post .sumz .rb{padding:3mm 4mm}
+  .post .sumz .ain{font-size:11.3pt}
+  .post .sumz .irab{font-size:11pt;gap:2.6mm 5mm}
+  .post .sumz .irab .h{font-size:12pt}
+  .post .sumz .irab .f{font-size:10.4pt}
+  .post .sumz .rb.blue{font-size:11.4pt !important;line-height:1.55 !important}
+  .post .sumz .k-col .bd{font-size:14pt;padding:6mm 2mm 3mm}
+  .post .sumz .k-col .hd{font-size:11.5pt}
+  .post .sumz .k-root{font-size:26pt}
+  .post .sumz .t-row{font-size:13pt;line-height:2.1}
+  .post .sumz .t-cols .hd{font-size:10.5pt}
+  .post .sumz .t-pill{font-size:12pt}
+  .post .sumz .t-wrap{margin-top:10mm;padding-top:9mm}
+  .post .sumz .w-grid{font-size:12.5pt;row-gap:7mm;grid-template-columns:24mm 31mm 7mm 14mm 7mm 42mm 6mm 30mm}
+  .post .sumz .w-h,.post .sumz .w-lab,.post .sumz .w-type{font-size:11.5pt}
+  .post .sumz .w-note{font-size:12pt;margin-top:10mm;padding:4mm 5mm}
+  .post .sumz .rgrid{gap:4mm;margin-bottom:4mm}
+  .post .sumz .rgrid[style*="2fr 1fr"]{grid-template-columns:1.45fr 1fr !important}
+  .post .q{font-size:12.6pt;margin:0 0 13px;line-height:1.5}
+  .post .q .opts{gap:2px 14px;padding-right:20px}
+  .post .q .opts span::before{width:13px;height:13px}
+  .post .qsec{font-size:13pt;margin:0 0 12px}
+  .badge{display:inline-block;background:var(--orange);color:#fff;font-family:Rubik;font-weight:700;border-radius:10px;padding:4px 16px;font-size:13pt}
+  .hint{text-align:center;color:var(--pink);font-family:Rubik;font-weight:600;font-size:12.5pt;margin-top:6px}
+  /* الغلاف */
+  .cover .big{font-family:Rubik;font-weight:800;color:var(--pur);font-size:40pt;text-align:center;line-height:1.3}
+  .cover .sub{text-align:center;color:var(--pink);font-family:Rubik;font-weight:700;font-size:19pt;margin:8px 0 28px}
+  .cover .list{display:grid;gap:14px;margin:0 30px}
+  .cover .item{display:flex;align-items:center;gap:16px;background:var(--purbg);border-radius:18px;padding:14px 18px;font-family:Rubik;font-weight:700;font-size:18pt;color:var(--pur)}
+  .cover .item b{background:var(--pink);color:#fff;border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:17pt}
+  .cover .item.q b{background:var(--orange)}
+  .ans{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:0 6px}
+  .ans div{border:2px solid var(--purbar);border-radius:10px;text-align:center;font-family:Rubik;font-weight:700;font-size:13.5pt;color:var(--pur);padding:2px 0}
+  .ans div i{font-style:normal;color:var(--muted);font-weight:500;font-size:11pt;margin-left:6px}
+  .ansh{font-family:Rubik;font-weight:700;color:#fff;background:var(--pink);border-radius:10px;padding:3px 14px;margin:9px 6px 6px;font-size:12pt;display:inline-block}
+</style>
+</head><body>
+<section class="post cover"><div class="ltab"><span>مراجعة</span><b>✓</b></div><div class="body"><div class="fit"><div class="big">مراجعة<br>قواعد اللّغة العربيّة</div>
+<div class="sub">ملخّصات + كويز من 50 سؤالًا</div>
+<div class="list">
+  <div class="item"><b>1</b>المعرفة بالإضافة</div>
+  <div class="item"><b>2</b>ضمائر النّصب وضمائر الجرّ</div>
+  <div class="item"><b>3</b>الفعل المضاعف</div>
+  <div class="item"><b>4</b>الفعل النّاقص</div>
+  <div class="item q"><b>؟</b>كويز: 50 سؤالًا لتختبر نفسك</div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">1 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الدّرس</span><b>1</b></div><h1 class="ptitle qt">المعرفة بالإضافة</h1><div class="body"><div class="fit"><div class="sumz s1">  <div class="sum">
+    <div class="k-root">كتــابُ</div>
+    <svg class="k-arrows" viewBox="0 0 700 44" preserveAspectRatio="none">
+      <path d="M260 8 C150 4 80 10 55 40" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M440 8 C550 4 620 10 645 40" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M350 22 L350 40" stroke="#f6ab2f" stroke-width="1.5"/>
+      <path d="M45 30 L55 44 L66 32" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+      <path d="M634 32 L645 44 L655 30" fill="none" stroke="#f6ab2f" stroke-width="4"/>
+    </svg>
+    <div class="k-cols">
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى (ال)</div><div class="bd">كتابُ <span class="navy">اللّغةِ</span><br>كتابُ <span class="navy">العلمِ</span></div></div>
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى اسم علم</div><div class="bd">كتابُ <span class="navy">محمّدٍ</span><br>كتابُ <span class="navy">سلمى</span></div></div>
+      <div class="k-col"><div class="hd">معرفة بالإضافة إلى ضمير</div><div class="bd">كتابُ<span class="navy">هُ</span><br>كتابُ<span class="navy">ها</span></div></div>
+    </div>
+    <div class="t-wrap"><span class="t-pill">التّحويل من النّكرة إلى المعرفة</span>
+      <div class="t-cols">
+        <div><div class="hd">"الإضافة إلى اسم معرّف بـ"ال"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ <span class="bl">الحبرِ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ <span class="bl">الحبرِ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ <span class="bl">الحبرِ</span></span></div></div>
+        <div><div class="hd">"الإضافة إلى اسم علم"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ <span class="bl">محمّدٍ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ <span class="bl">محمّدٍ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ <span class="bl">محمّدٍ</span></span></div></div>
+        <div><div class="hd">"الإضافة إلى ضمير"</div>
+          <div class="t-row"><span>قلمٌ</span><span class="ar"></span><span>قلمُ<span class="pk">كَ</span></span></div>
+          <div class="t-row"><span>قلمًا</span><span class="ar"></span><span>قلمَ<span class="pk">كَ</span></span></div>
+          <div class="t-row"><span>قلمٍ</span><span class="ar"></span><span>قلمِ<span class="pk">كَ</span></span></div></div>
+      </div>
+    </div>
+  </div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">2 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الدّرس</span><b>2</b></div><h1 class="ptitle qt">ضمائر النّصب وضمائر الجرّ</h1><div class="body"><div class="fit"><div class="sumz s2">  <div class="sum">
+    <div class="w-grid">
+      <span></span><div class="w-h">ما قبل الضّمير</div><span></span><div class="w-h">الضّمير</div><span></span><div class="w-h">الوظيفة</div><span></span><div class="w-h">النّوع</div>
+
+      <div class="w-lab">اسم</div><div class="w-box">كتابُ</div><div class="w-ln"></div><div class="w-pr first">كُم</div><div class="w-ln"></div><div class="w-box">مضاف إليه</div>
+      <div class="w-br" style="grid-row:span 2"></div><div class="w-type" style="grid-row:span 2">ضمير جرّ</div>
+      <div class="w-lab">حرف جرّ</div><div class="w-box">في</div><div class="w-ln"></div><div class="w-pr">هنّ</div><div class="w-ln"></div><div class="w-box">اسم مجرور</div>
+
+      <div class="w-lab">فعل</div><div class="w-box">كَتَبَ</div><div class="w-ln"></div><div class="w-pr">ها</div><div class="w-ln"></div><div class="w-box">مفعول به</div>
+      <div class="w-br" style="grid-row:span 2"></div><div class="w-type" style="grid-row:span 2">ضمير نصب</div>
+      <div class="w-lab">ناسخ حرفيّ</div><div class="w-box">إنّ</div><div class="w-ln"></div><div class="w-pr last">كَ</div><div class="w-ln"></div><div class="w-box">اسم النّاسخ الحرفيّ</div>
+    </div>
+    <div class="w-note">
+      <span class="bulb">!</span>
+      <div><b class="navy">ملاحظة:</b> <b>إذا اتّصل الضّمير بالفعل فعلَى التّلميذ أن ينتبه. الضّمير له حالتان:</b><br>
+      <span class="pk"><b>ضمير نصب</b></span> ⟵ مثل: علِمَ<span class="bl">ها</span> (<span class="bl">ها</span> مفعول به)<br>
+      <span class="pk"><b>ضمير رفع</b></span> <span class="note">(خارج البرنامج)</span> ⟵ مثل: خرجْ<span class="bl">تُ</span> (<span class="bl">تُ</span> فاعل)</div>
+    </div>
+  </div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">3 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الدّرس</span><b>3</b></div><h1 class="ptitle qt">الفعل المضاعف</h1><div class="body"><div class="fit"><div class="sumz s3">  <div class="sum">
+    <div class="rgrid" style="grid-template-columns:1fr 2fr">
+      <div class="rb blue"><h4>قواعد الماضي</h4>
+        <p>يُفَكُّ الإدغام مع كلّ الضّمائر سوى <span class="pk">(هو - هي - هما مذكّر - هما مؤنّث - هم)</span></p>
+        <p class="navy"><b>أمثلة:</b></p>
+        <p>أعَدَّ: نحن أعدَ<span class="pk">دْ</span>نا - هي أعدَّتْ</p>
+        <p>اِحْتَلَّ: أنا احتلَ<span class="pk">لْ</span>تُ - هو احتلَّ</p>
+        <p>اِمْتَدَّ: أنتِ امتدَ<span class="pk">دْ</span>تِ - هي امتدَّتْ</p>
+        <p>اِسْتَقَلَّ: أنا استقلَ<span class="pk">لْ</span>تُ - هم استقلُّوا</p>
+      </div>
+      <div class="rb peach"><h4>قواعد رسم همزة الأمر</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm 6mm">
+          <div><p class="n">1. الفعل المجرّد شَدَّ:</p><p>تظهر الهمزة فقط مع <b>أنتنّ</b> وتكون مضمومة: <span class="navy">اُشْدُدْنَ</span></p></div>
+          <div><p class="n">2. الفعل المزيد اِسْتَعَدَّ:</p><p>تظهر همزة الوصل مع جميع الضّمائر: <span class="navy">اِسْتَعِدَّ - اِسْتَعِدُّوا</span></p></div>
+          <div><p class="n">3. الفعل المزيد أَعَدَّ:</p><p>تظهر همزة القطع مفتوحة مع جميع الضّمائر: <span class="navy">أَعِدَّ - أَعْدِدْنَ</span></p></div>
+          <div><p class="n">4. الفعل المزيد شَدَّدَ:</p><p>لا نضع همزة لأنّ الحرف الأوّل غير ساكن: <span class="navy">شَدِّدْ - شَدِّدُوا</span></p></div>
+        </div>
+      </div>
+    </div>
+    <div class="rgrid" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+      <div class="rb pink"><h4>قواعد وسط الفعل المضارع</h4>
+        <p>يُفَكُّ الإدغام مع الضّميرَيْنِ <span class="pk">أنتنّ - هنّ</span></p>
+        <p><span class="navy">أمثلة:</span> أنتنّ تَسْتَعْدِ<span class="pk">دْ</span>نَ - هنّ لم يَحْتَلِ<span class="pk">لْ</span>نَ</p>
+        <ul>
+          <li>شَدَّ - صَدَّ ⟵ يَشُدُّ - يَصُدُّ ⟵ يَفْعُلُ</li>
+          <li>وَدَّ - مَلَّ ⟵ يَوَدُّ - يَمَلُّ ⟵ يَفْعَلُ</li>
+          <li>أَنَّ - حَنَّ ⟵ يَئِنُّ - يَحِنُّ ⟵ يَفْعِلُ</li>
+        </ul>
+      </div>
+      <div class="rb lav"><h4>قواعد آخر الفعل المضارع</h4>
+        <ul>
+          <li>المضارع المرفوع يرفع <span class="pk">بالضّمّة</span> أو <span class="pk">ثبوت النّون</span></li>
+          <li class="exl" style="list-style:none">⟵ أنا أحْتَلُّ - هم يَحْتَلُّونَ</li>
+          <li>المضارع المنصوب ينصب <span class="pk">بالفتحة</span> أو <span class="pk">حذف النّون</span></li>
+          <li class="exl">⟵ أنا لن أحْتَلَّ - هم لن يَحْتَلُّوا</li>
+          <li>المضارع المجزوم يجزم <span class="pk">بالفتحة النّائبة عن السّكون</span> (غالبًا) أو <span class="pk">بحذف النّون</span></li>
+          <li class="exl">⟵ أنا لم أحْتَلَّ - هم لم يَحْتَلُّوا</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">4 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الدّرس</span><b>4</b></div><h1 class="ptitle qt">الفعل النّاقص (1/2)</h1><div class="body"><div class="fit"><div class="sumz s4">  <div class="sum">
+    <div class="rgrid" style="grid-template-columns:2fr 1fr">
+      <div style="display:grid;gap:2.5mm">
+        <div class="rb pink"><h4>كيف أتعامل مع عين الفعل (صيغة الماضي)</h4>
+          <div class="ain">
+            <div class="h">ناقص واويّ<br>مفتوح العين: دَعَا</div><div class="h">ناقص يائيّ<br>مفتوح العين: رَمَى</div><div class="h">ناقص يائيّ<br>مكسور العين: رَضِيَ</div>
+            <div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الكسرة مع كلّ الضّمائر إلّا مع <b class="pk">هُمْ</b> تتحوّل الكسرة إلى <b>ضمّة</b></div>
+          </div>
+        </div>
+        <div class="rb peach"><h4>كيف أتعامل مع عين الفعل (صيغة المضارع)</h4>
+          <div class="ain o">
+            <div class="h">ناقص واويّ<br>(مضموم العين): يدعُو</div><div class="h">ناقص يائيّ<br>(مفتوح العين): يسعَى</div><div class="h">ناقص يائيّ<br>(مكسور العين): يرمِي</div>
+            <div>أحافظ على الضّمّة مع كلّ الضّمائر إلّا <b>أنتِ</b> (تَدْعِينَ)</div><div>أحافظ على الفتحة مع كلّ الضّمائر</div><div>أحافظ على الكسرة مع كلّ الضّمائر إلّا مع <b>أنتم</b> و<b>هم</b> تصبح ضمّة</div>
+          </div>
+        </div>
+      </div>
+      <div class="rb blue" style="font-size:8.9pt;line-height:1.5"><h4>قواعد همزة الأمر</h4>
+        <p class="navy"><b>تكون الهمزة في صيغة الأمر:</b></p>
+        <p><b class="navy">1-</b> <b class="pk">همزة وصل مضمومة</b> إذا كان الحرف الثّالث مضمومًا: <span class="pk">اُدْعُ - اُسْمُ</span></p>
+        <p><b class="navy">استثناء:</b> أنتِ اُدْعِي (عين الفعل مكسورة لكن تبقى الهمزة مضمومة)</p>
+        <p><b class="navy">2-</b> <b class="pk">همزة وصل مكسورة</b> إذا كان الحرف الثّالث مفتوحًا أو مكسورًا: <span class="pk">اِمْشِ / اِسْعَ</span></p>
+        <p><b class="navy">استثناء:</b> أنتم اِمْشُوا (عين الفعل مضمومة لكن تبقى الهمزة مكسورة)</p>
+        <p><b class="navy">ملاحظة:</b> الحالتان الأولى والثّانية وسط الكلام ترسم ا: وَاسْعَ وَامْشِ وَادْعُ</p>
+        <p><b class="navy">3-</b> <b class="pk">همزة قطع</b> سواء وسط الكلام أو أوّله: إذا كان الفعل على وزن أَفْعَلَ: <span class="pk">أَعْطِ / أَلْقِ</span></p>
+      </div>
+    </div>
+  </div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">5 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الدّرس</span><b>4</b></div><h1 class="ptitle qt">الفعل النّاقص (2/2)</h1><div class="body"><div class="fit"><div class="sumz s4">  <div class="sum">
+    <div class="rb lav" style="padding:1.5mm 3mm"><h4 style="font-size:10.5pt">جدول إعراب الفعل المضارع</h4>
+      <div class="irab">
+        <div class="h" style="background:var(--orange)">المضارع المرفوع</div><div class="h" style="background:var(--purbar)">المضارع المنصوب</div><div class="h" style="background:var(--pink)">المضارع المجزوم</div>
+        <div class="c">هو يخرُجُ: الضّمّة الظّاهرة</div><div class="c">لن يخرُجَ: الفتحة الظّاهرة</div><div class="c">لم يخرُجْ: السّكون</div>
+        <div class="c">هو يشُدُّ: الضّمّة الظّاهرة</div><div class="c">لن يشُدَّ: الفتحة الظّاهرة</div><div class="c">لم يشُدَّ: الفتحة النّائبة عن السّكون</div>
+        <div class="c">هو يمشِي: الضّمّة المقدّرة</div><div class="c">لن يمشِيَ: الفتحة الظّاهرة</div><div class="c">لم يمشِ: حذف حرف العلّة</div>
+        <div class="c">هو يلهُو: الضّمّة المقدّرة</div><div class="c">لن يلهُوَ: الفتحة الظّاهرة</div><div class="c">لم يلهُ: حذف حرف العلّة</div>
+        <div class="c">هو يسعَى: الضّمّة المقدّرة</div><div class="c">لن يسعَى: الفتحة المقدّرة</div><div class="c">لم يسعَ: حذف حرف العلّة</div>
+        <div class="c">هما يسعَيانِ: ثبوت النّون</div><div class="c">لن يخرُجا: حذف النّون</div><div class="c">لم يخرُجا: حذف النّون</div>
+        <div class="f" style="background:var(--orangebg)"><b class="navy">علامات الرّفع:</b> الضّمّة - ثبوت النّون<br><b class="navy">المضارع المرفوع:</b> لا يُسبق بأدوات نصب ولا جزم</div>
+        <div class="f" style="background:#fff"><b class="pk">علامات النّصب:</b> الفتحة - حذف النّون<br><b class="pk">أدوات النّصب:</b> أنْ - لنْ - كيْ - حتّى - لِـ</div>
+        <div class="f" style="background:var(--pinkbg)"><b class="or">علامات الجزم:</b> السّكون - حذف النّون - حذف حرف العلّة<br><b class="or">أدوات الجزم:</b> لمْ - لا النّاهية</div>
+      </div>
+    </div>
+  </div>
+</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">6 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>1–5</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 1 إلى 5</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 1: المعرفة بالإضافة</span><div class="q"><span class="n">1.</span> الاسم النّكرة هو الاسم:
+      <div class="opts"><span>أ) غير المحدَّد</span><span>ب) المحدَّد المعيَّن</span><span>ج) المعرّف بالألف واللّام</span><span>د) المضاف إلى ضمير</span></div></div><div class="q"><span class="n">2.</span> الكلمة المعرّفة بالألف واللّام هي:
+      <div class="opts"><span>أ) لُعبتانِ</span><span>ب) تلكَ</span><span>ج) يوسفُ</span><span>د) الرّسمُ</span></div></div><div class="q"><span class="n">3.</span> «محمّدٌ» اسم ينتهي بالتّنوين، لكنّه:
+      <div class="opts"><span>أ) نكرة</span><span>ب) معرفة بالإضافة</span><span>ج) اسم علم معرفة</span><span>د) اسم إشارة</span></div></div><div class="q"><span class="n">4.</span> المضافُ في المركّب الإضافيّ:
+      <div class="opts"><span>أ) يُنوَّن دائمًا</span><span>ب) معرّف بـ(ال)</span><span>ج) مجرور دائمًا</span><span>د) لا يُنوَّن أبدًا</span></div></div><div class="q"><span class="n">5.</span> المضافُ إليه يكون دائمًا:
+      <div class="opts"><span>أ) مرفوعًا</span><span>ب) منصوبًا</span><span>ج) مجرورًا</span><span>د) نكرة</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">7 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>6–9</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 6 إلى 9</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 1: المعرفة بالإضافة</span><div class="q"><span class="n">6.</span> نوع المعرفة في «كتابُ سلمى»:
+      <div class="opts"><span>أ) معرفة بالإضافة إلى اسم علم</span><span>ب) اسم علم</span><span>ج) معرفة بالإضافة إلى (ال)</span><span>د) معرفة بالإضافة إلى ضمير</span></div></div><div class="q"><span class="n">7.</span> <span class="hard">★</span> «قلمُ حبرٍ»:
+      <div class="opts"><span>أ) معرفة بالإضافة إلى (ال)</span><span>ب) معرفة بالإضافة إلى اسم علم</span><span>ج) معرفة بالإضافة إلى ضمير</span><span>د) مركّب إضافيّ نكرة</span></div></div><div class="q"><span class="n">8.</span> <span class="hard">★</span> المعرفة بالإضافة إلى ضمير هي:
+      <div class="opts"><span>أ) احترامُها</span><span>ب) إنّها</span><span>ج) احترمْتُها</span><span>د) منها</span></div></div><div class="q"><span class="n">9.</span> نحوّل «معلّمون» إلى معرفة بالإضافة إلى (ال):
+      <div class="opts"><span>أ) معلّمو العربيّةِ</span><span>ب) معلّمونَ العربيّةِ</span><span>ج) المعلّمونَ العربيّةَ</span><span>د) معلّمونُ العربيّةِ</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">8 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>10–12</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 10 إلى 12</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 1: المعرفة بالإضافة</span><div class="q"><span class="n">10.</span> <span class="hard">★</span> كرّمْنا (...........) النّظافةِ:
+      <div class="opts"><span>أ) عاملُو</span><span>ب) عاملِي</span><span>ج) عاملينَ</span><span>د) العاملينَ</span></div></div><div class="q"><span class="n">11.</span> <span class="hard">★</span> «أطلقَ حارسُ المدرسةِ الصّفّارةَ»، بتحويل «حارس» إلى المثنّى نكتب:
+      <div class="opts"><span>أ) حارسانِ المدرسةِ</span><span>ب) الحارسانِ المدرسةِ</span><span>ج) حارسا المدرسةِ</span><span>د) حارسَيْنِ المدرسةِ</span></div></div><div class="q"><span class="n">12.</span> <span class="hard">★</span> عدد المعارف بالإضافة في: «عادَتْ سيّارتُهُ إلى سكّةِ الانتصاراتِ بعدَ غيابٍ طويلٍ»:
+      <div class="opts"><span>أ) واحد</span><span>ب) ثلاثة</span><span>ج) اثنان</span><span>د) أربعة</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">9 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>13–17</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 13 إلى 17</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 2: ضمائر النّصب وضمائر الجرّ</span><div class="q"><span class="n">13.</span> الضّمير المتّصل باسم وظيفته:
+      <div class="opts"><span>أ) مفعول به</span><span>ب) اسم مجرور</span><span>ج) مضاف إليه</span><span>د) اسم النّاسخ</span></div></div><div class="q"><span class="n">14.</span> الضّمير المتّصل بحرف جرّ نوعه:
+      <div class="opts"><span>أ) ضمير جرّ</span><span>ب) ضمير نصب</span><span>ج) ضمير رفع</span><span>د) ضمير منفصل</span></div></div><div class="q"><span class="n">15.</span> وظيفة الكاف في «إنّكَ مجتهدٌ»:
+      <div class="opts"><span>أ) اسم النّاسخ الحرفيّ</span><span>ب) مفعول به</span><span>ج) مضاف إليه</span><span>د) اسم مجرور</span></div></div><div class="q"><span class="n">16.</span> أحد هذه نواسخ حرفيّة:
+      <div class="opts"><span>أ) ليس</span><span>ب) ظلَّ</span><span>ج) لعلَّ</span><span>د) صارَ</span></div></div><div class="q"><span class="n">17.</span> «لعلَّ» تفيد:
+      <div class="opts"><span>أ) التّأكيد</span><span>ب) التّمنّي</span><span>ج) التّشبيه</span><span>د) التّرجّي</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">10 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>18–21</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 18 إلى 21</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 2: ضمائر النّصب وضمائر الجرّ</span><div class="q"><span class="n">18.</span> اسم «إنّ» وأخواتها يكون:
+      <div class="opts"><span>أ) منصوبًا</span><span>ب) مرفوعًا</span><span>ج) مجرورًا</span><span>د) مجزومًا</span></div></div><div class="q"><span class="n">19.</span> <span class="hard">★</span> «نا» في «شكَرْنا المعلّمَ»:
+      <div class="opts"><span>أ) ضمير نصب (مفعول به)</span><span>ب) ضمير رفع (فاعل)</span><span>ج) ضمير جرّ</span><span>د) اسم ناسخ</span></div></div><div class="q"><span class="n">20.</span> <span class="hard">★</span> «نا» في «شكَرَنا المعلّمُ»:
+      <div class="opts"><span>أ) ضمير رفع (فاعل)</span><span>ب) مضاف إليه</span><span>ج) ضمير جرّ</span><span>د) ضمير نصب (مفعول به)</span></div></div><div class="q"><span class="n">21.</span> التّاء في «انطلقَتْ بسرعةٍ»:
+      <div class="opts"><span>أ) ضمير رفع</span><span>ب) ضمير نصب</span><span>ج) ضمير جرّ</span><span>د) تاء التّأنيث السّاكنة</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">11 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>22–24</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 22 إلى 24</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 2: ضمائر النّصب وضمائر الجرّ</span><div class="q long"><span class="n">22.</span> <span class="hard">★</span> كُسرت التّاء في «أكلَتِ الفتاةُ فطورَها» لأنّها:
+      <div class="opts"><span>أ) ضمير المخاطَبة</span><span>ب) ضمير المتكلّم</span><span>ج) تاء التّأنيث السّاكنة كُسرت لالتقاء السّاكنين</span><span>د) تاء متحرّكة وظيفتها فاعل</span></div></div><div class="q"><span class="n">23.</span> <span class="hard">★</span> عدد ضمائر النّصب في: «علّمَني جدّي اللّغةَ لكنّني لم أتميّزْ فيها»:
+      <div class="opts"><span>أ) واحد</span><span>ب) اثنان</span><span>ج) ثلاثة</span><span>د) أربعة</span></div></div><div class="q"><span class="n">24.</span> <span class="hard">★</span> الجملة الّتي فيها ضمير جرّ وظيفته مضاف إليه:
+      <div class="opts"><span>أ) رحّبْنا بِكِ</span><span>ب) أكرمْتُكِ</span><span>ج) كأنّكِ قمرٌ</span><span>د) احترامُكِ واجبٌ</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">12 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>25–29</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 25 إلى 29</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 3: الفعل المضاعف</span><div class="q"><span class="n">25.</span> الفعل المضاعف هو ما اتّفقت:
+      <div class="opts"><span>أ) فاؤه وعينه</span><span>ب) حروفه كلّها</span><span>ج) فاؤه ولامه</span><span>د) عينه ولامه</span></div></div><div class="q"><span class="n">26.</span> <span class="hard">★</span> الفعل الّذي <u>ليس</u> مضاعفًا:
+      <div class="opts"><span>أ) أعَدَّ</span><span>ب) تردَّدَ</span><span>ج) علَّمَ</span><span>د) اِستَنَّ</span></div></div><div class="q long"><span class="n">27.</span> يُفَكّ الإدغام في الماضي مع كلّ الضّمائر إلّا:
+      <div class="opts"><span>أ) أنا – نحن – أنتَ</span><span>ب) هو – هي – هما (مذ) – هما (مؤ) – هم</span><span>ج) أنتنّ – هنّ</span><span>د) أنتِ – أنتما – أنتم</span></div></div><div class="q"><span class="n">28.</span> هم (...........) الحبلَ (شَدَّ في الماضي):
+      <div class="opts"><span>أ) شَدَدُوا</span><span>ب) شَدُّوا</span><span>ج) شَدَدْنَ</span><span>د) شَدّا</span></div></div><div class="q"><span class="n">29.</span> أنتنّ (...........) بسرعةٍ (مَرَّ في الماضي):
+      <div class="opts"><span>أ) مَرَرْتُنَّ</span><span>ب) مَرَّتُنَّ</span><span>ج) مَرَرْنَ</span><span>د) مَرَرْتُم</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">13 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>30–34</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 30 إلى 34</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 3: الفعل المضاعف</span><div class="q"><span class="n">30.</span> هنّ (...........) الحبلَ (المضارع المرفوع من شَدَّ):
+      <div class="opts"><span>أ) يشُدَّنَ</span><span>ب) يَشْدُدْنَ</span><span>ج) يشُدُّونَ</span><span>د) يشُدْنَ</span></div></div><div class="q"><span class="n">31.</span> علامة جزم الفعل في «هو لم يشُدَّ»:
+      <div class="opts"><span>أ) الفتحة النّائبة عن السّكون</span><span>ب) السّكون</span><span>ج) حذف النّون</span><span>د) حذف حرف العلّة</span></div></div><div class="q"><span class="n">32.</span> الأمر من «شَدَّ» مع أنتنّ:
+      <div class="opts"><span>أ) شُدَّنَ</span><span>ب) أَشْدُدْنَ</span><span>ج) اِشْدِدْنَ</span><span>د) اُشْدُدْنَ</span></div></div><div class="q"><span class="n">33.</span> <span class="hard">★</span> الأمر من «أعَدَّ» مع أنتِ:
+      <div class="opts"><span>أ) أَعِدّي</span><span>ب) اِعِدّي</span><span>ج) أُعِدّي</span><span>د) عِدّي</span></div></div><div class="q long"><span class="n">34.</span> همزة الأمر في الفعل «اِستعَدَّ»:
+      <div class="opts"><span>أ) لا تظهر أبدًا</span><span>ب) تظهر مع أنتنّ فقط</span><span>ج) همزة وصل تظهر مع جميع الضّمائر</span><span>د) همزة قطع مفتوحة</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">14 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>35–37</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 35 إلى 37</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 3: الفعل المضاعف</span><div class="q"><span class="n">35.</span> <span class="hard">★</span> الأمر من «شَدَّدَ» مع أنتم:
+      <div class="opts"><span>أ) اُشَدِّدُوا</span><span>ب) اِشْدُدُوا</span><span>ج) أَشَدِّدُوا</span><span>د) شَدِّدُوا</span></div></div><div class="q"><span class="n">36.</span> <span class="hard">★</span> «أحتلُّ المرتبةَ الأولى» — نفي الفعل بـ«ما» مع المخاطَبة:
+      <div class="opts"><span>أ) ما احتلَّتِ</span><span>ب) ما احتلَلْتِ</span><span>ج) ما احتلَلْتَ</span><span>د) لم تحتلّي</span></div></div><div class="q"><span class="n">37.</span> <span class="hard">★</span> «يسألُني أنْ أكُفَّ» ← «يسألُكُنَّ أنْ ...........»:
+      <div class="opts"><span>أ) تكُفَّنَ</span><span>ب) تكُفّوا</span><span>ج) تَكْفُفْنَ</span><span>د) تكُفَفْنَ</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">15 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>38–42</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 38 إلى 42</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 4: الفعل النّاقص</span><div class="q"><span class="n">38.</span> الفعل «سَما»:
+      <div class="opts"><span>أ) ناقص يائيّ</span><span>ب) ناقص واويّ</span><span>ج) مضاعف</span><span>د) صحيح</span></div></div><div class="q long"><span class="n">39.</span> لنعرف نوع الفعل النّاقص المزيد مثل «اِستدعى» نعود إلى:
+      <div class="opts"><span>أ) الجذر (الحروف الأصليّة)</span><span>ب) المضارع</span><span>ج) الأمر</span><span>د) الماضي مع أنا</span></div></div><div class="q"><span class="n">40.</span> أنا (...........) صديقي (دعا في الماضي):
+      <div class="opts"><span>أ) دعِيتُ</span><span>ب) دعَوْتُ</span><span>ج) دعَيْتُ</span><span>د) دعُوتُ</span></div></div><div class="q"><span class="n">41.</span> هم (...........) الكرةَ (رمى في الماضي):
+      <div class="opts"><span>أ) رمُوا</span><span>ب) رمَوْا</span><span>ج) رمَيُوا</span><span>د) رمِيُوا</span></div></div><div class="q"><span class="n">42.</span> <span class="hard">★</span> هما (مؤنّث) (...........) (رضِيَ في الماضي):
+      <div class="opts"><span>أ) رضَتا</span><span>ب) رضَيَتا</span><span>ج) رضِتا</span><span>د) رضِيَتا</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">16 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>43–47</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 43 إلى 47</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 4: الفعل النّاقص</span><div class="q"><span class="n">43.</span> أنتِ (...........) صديقتَكِ (المضارع المرفوع من دعا):
+      <div class="opts"><span>أ) تدعُوِينَ</span><span>ب) تدعَيْنَ</span><span>ج) تدعِينَ</span><span>د) تدعُونَ</span></div></div><div class="q"><span class="n">44.</span> أنتم (...........) الكرةَ (المضارع المرفوع من رمى):
+      <div class="opts"><span>أ) ترمِيُونَ</span><span>ب) ترمَوْنَ</span><span>ج) ترمُونَ</span><span>د) ترمِينَ</span></div></div><div class="q"><span class="n">45.</span> <span class="hard">★</span> أنتِ (...........) إلى المرتبةِ الأولى (يسعى):
+      <div class="opts"><span>أ) تسعَيْنَ</span><span>ب) تسعِينَ</span><span>ج) تسعَى</span><span>د) تسعُونَ</span></div></div><div class="q long"><span class="n">46.</span> علامة نصب الفعل في «لن يسعى»:
+      <div class="opts"><span>أ) الفتحة الظّاهرة</span><span>ب) حذف النّون</span><span>ج) حذف حرف العلّة</span><span>د) الفتحة المقدّرة على الألف</span></div></div><div class="q"><span class="n">47.</span> هو لم (...........) أصدقاءَهُ للحفلِ:
+      <div class="opts"><span>أ) يدعُو</span><span>ب) يدعُ</span><span>ج) يدعُوَ</span><span>د) يدعِي</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">17 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>كويز</span><b>48–50</b></div><h1 class="ptitle qt">اختبر نفسك: الأسئلة 48 إلى 50</h1><div class="body"><div class="fit"><span class="qsec">الدّرس 4: الفعل النّاقص</span><div class="q"><span class="n">48.</span> الأمر من «دعا» مع أنتِ:
+      <div class="opts"><span>أ) اِدْعِي</span><span>ب) اُدْعِي</span><span>ج) أُدْعِي</span><span>د) اُدْعُ</span></div></div><div class="q long"><span class="n">49.</span> <span class="hard">★</span> الفعل في «هنّ لم يدعُونَ»:
+      <div class="opts"><span>أ) مجزوم بحذف النّون</span><span>ب) مبنيّ لا يتغيّر (نون النّسوة لا تُحذف)</span><span>ج) مجزوم بحذف حرف العلّة</span><span>د) مرفوع بثبوت النّون</span></div></div><div class="q"><span class="n">50.</span> <span class="hard">★</span> «بقِيَ على هذه الحال» — المضارع المجزوم بـ«لم» مع المخاطَبة:
+      <div class="opts"><span>أ) لم تبقَيْ</span><span>ب) لم تبقِي</span><span>ج) لم تبقِينَ</span><span>د) لم تبقَيْنَ</span></div></div><div class="hint">اكتب إجاباتك في التّعليقات ✍ — الإصلاح في آخر منشور</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">18 / 19</span></div></section>
+<section class="post "><div class="ltab"><span>الإصلاح</span><b>✓</b></div><h1 class="ptitle qt">إصلاح الكويز</h1><div class="body"><div class="fit"><span class="ansh">الدّرس 1</span><div class="ans"><div><i>1</i>أ</div><div><i>2</i>د</div><div><i>3</i>ج</div><div><i>4</i>د</div><div><i>5</i>ج</div><div><i>6</i>أ</div><div><i>7</i>د</div><div><i>8</i>أ</div><div><i>9</i>أ</div><div><i>10</i>ب</div><div><i>11</i>ج</div><div><i>12</i>ج</div></div><span class="ansh">الدّرس 2</span><div class="ans"><div><i>13</i>ج</div><div><i>14</i>أ</div><div><i>15</i>أ</div><div><i>16</i>ج</div><div><i>17</i>د</div><div><i>18</i>أ</div><div><i>19</i>ب</div><div><i>20</i>د</div><div><i>21</i>د</div><div><i>22</i>ج</div><div><i>23</i>ب</div><div><i>24</i>د</div></div><span class="ansh">الدّرس 3</span><div class="ans"><div><i>25</i>د</div><div><i>26</i>ج</div><div><i>27</i>ب</div><div><i>28</i>ب</div><div><i>29</i>أ</div><div><i>30</i>ب</div><div><i>31</i>أ</div><div><i>32</i>د</div><div><i>33</i>أ</div><div><i>34</i>ج</div><div><i>35</i>د</div><div><i>36</i>ب</div><div><i>37</i>ج</div></div><span class="ansh">الدّرس 4</span><div class="ans"><div><i>38</i>ب</div><div><i>39</i>أ</div><div><i>40</i>ب</div><div><i>41</i>ب</div><div><i>42</i>د</div><div><i>43</i>ج</div><div><i>44</i>ج</div><div><i>45</i>أ</div><div><i>46</i>د</div><div><i>47</i>ب</div><div><i>48</i>ب</div><div><i>49</i>ب</div><div><i>50</i>أ</div></div><div class="hint" style="margin-top:16px">احسب عدد إجاباتك الصّحيحة من 50 وشاركنا نتيجتك!</div></div></div><div class="pfoot"><span>#مراجعة_اللّغة_العربيّة</span><span class="cnt">19 / 19</span></div></section>
+</body></html>
