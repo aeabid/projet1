@@ -4,108 +4,122 @@
 <meta charset="utf-8">
 <title>ملخّصات وتمارين وكويز</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   @page { size: A4; margin: 0; }
+  /* هويّة الكتاب: بنفسجيّ + ورديّ + برتقاليّ + أزرق */
   :root{
-    --ink:#1f1d2b; --muted:#5b5870; --line:#cfcbe0;
-    --c1:#6a3fb5; --c1s:#f1ebfb;   /* درس 1 */
-    --c2:#c2185b; --c2s:#fdeaf2;   /* درس 2 */
-    --c3:#1565c0; --c3s:#e8f1fc;   /* درس 3 */
-    --c4:#2e7d32; --c4s:#e9f5ea;   /* درس 4 */
-    --ok:#2e7d32; --bad:#c62828;
+    --ink:#2b2540; --muted:#6b6680; --line:#b9a9d6;
+    --pur:#6c4ba3; --purbar:#7a5aad; --purbg:#f3f0f9;
+    --pink:#e6337a; --pinkbg:#fdeff4;
+    --orange:#f6ab2f; --orangebg:#fff4e6;
+    --blue:#4fa3df; --bluebg:#edf5fc; --navy:#2b4c9b;
+    --ok:#27a843; --bad:#e6337a;
+    --acc:var(--pur); --accs:var(--purbg);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:#fff;color:var(--ink)}
-  body{font-family:"Noto Naskh Arabic",serif;font-size:10.6pt;line-height:1.55}
-  .page{width:210mm;height:297mm;padding:9mm 11mm 8mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+  body{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:10.2pt;line-height:1.6}
+  .page{width:210mm;height:297mm;padding:7mm 11mm 12mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
   .page:last-child{page-break-after:auto;break-after:auto}
-  h1,h2,h3,h4,.cairo{font-family:"Cairo",sans-serif}
+  h1,h2,h3,h4{font-family:"Rubik",sans-serif}
   b,strong{font-weight:700}
 
-  /* رأس الصفحة */
-  .head{display:flex;align-items:center;gap:10px;margin-bottom:4mm}
-  .tag{font-family:Cairo;font-weight:800;color:#fff;background:var(--acc);border-radius:10px;padding:2px 12px;font-size:11pt;white-space:nowrap}
-  .head h1{margin:0;font-size:19pt;color:var(--acc);line-height:1.2}
-  .head .rule{flex:1;height:3px;background:linear-gradient(to left,var(--acc),transparent);border-radius:3px}
-  .sec{font-family:Cairo;font-weight:700;font-size:11.5pt;color:var(--acc);margin:3mm 0 2mm;display:flex;align-items:center;gap:6px}
-  .sec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc)}
+  /* زخرفة جانبيّة خفيفة كما في الكتاب */
+  .page::before{content:"ع";position:absolute;top:-14mm;left:-6mm;font-family:Rubik;font-weight:800;font-size:150pt;color:#ece7f5;line-height:1;z-index:0;transform:rotate(-12deg)}
+  .page > *{position:relative;z-index:1}
+
+  /* لسان الدرس + العنوان */
+  .ltab{position:absolute !important;top:0;right:11mm;width:19mm;padding:3mm 0 2.5mm;background:var(--orangebg);border-radius:0 0 10mm 10mm;text-align:center;font-family:Rubik;line-height:1.15}
+  .ltab span{display:block;color:var(--pur);font-weight:700;font-size:10pt}
+  .ltab b{display:block;color:var(--pink);font-weight:800;font-size:13pt}
+  .ptitle{margin:3mm 0 3mm;text-align:center;font-size:21pt;font-weight:800;color:var(--pur);line-height:1.25}
+  .stitle{margin:2.5mm 0 2mm;text-align:center;font-size:16pt;font-weight:800;color:var(--pur)}
+  .pnum{position:absolute !important;bottom:0;left:0;width:13mm;height:11mm;background:var(--purbar);color:#fff;border-radius:0 3mm 0 0;font-family:Rubik;font-weight:700;font-size:12pt;display:flex;align-items:center;justify-content:center}
+  .pillrow{text-align:center;margin:0 0 -3.2mm;position:relative;z-index:2}
+  .pill{display:inline-block;font-family:Rubik;font-weight:700;color:#fff;border-radius:7px;padding:.6mm 10mm;font-size:10.5pt;border:1.5px dashed rgba(255,255,255,.7);outline:1.5px solid currentColor}
+  .pill.orange{background:var(--orange);outline-color:var(--orange)}
+  .pill.pink{background:var(--pink);outline-color:var(--pink)}
+  .pill.blue{background:var(--blue);outline-color:var(--blue)}
+  .pill.purple{background:var(--purbar);outline-color:var(--purbar)}
 
   /* الخريطة الذهنية */
-  .mm{display:grid;grid-template-columns:1fr 34mm 1fr;grid-template-rows:auto auto;gap:4mm 7mm;position:relative}
-  .root{grid-column:2;grid-row:1 / span 2;align-self:center;background:var(--acc);color:#fff;border-radius:50%;
-        aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-        font-family:Cairo;font-weight:800;font-size:12.5pt;line-height:1.3;padding:3mm;box-shadow:0 0 0 4px var(--accs),0 0 0 6px var(--acc)}
-  .root small{display:block;font-weight:600;font-size:8.5pt;opacity:.95;margin-top:2px}
-  .br{background:var(--accs);border:1.5px solid var(--acc);border-radius:12px;padding:2.2mm 3mm;position:relative;font-size:9.8pt;line-height:1.5}
-  .br h4{margin:0 0 1mm;font-size:10.5pt;color:var(--acc);font-weight:800}
+  .panel{background:var(--purbg);border-radius:6mm;padding:6mm 4mm 3.5mm}
+  .mm{display:grid;grid-template-columns:1fr 34mm 1fr;grid-template-rows:auto auto;gap:3.5mm 7mm;position:relative}
+  .root{grid-column:2;grid-row:1 / span 2;align-self:center;background:var(--orange);color:#fff;border-radius:3mm;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+        font-family:Rubik;font-weight:800;font-size:13pt;line-height:1.3;padding:4mm 2mm;outline:1.5px dashed #fff;outline-offset:-2mm}
+  .root small{display:block;font-weight:600;font-size:8.3pt;margin-top:2px}
+  .br{background:#fff;border:1.5px dotted var(--orange);border-radius:4mm;padding:2mm 3mm;position:relative;font-size:9.6pt;line-height:1.55}
+  .br h4{margin:0 0 1mm;font-size:10.4pt;color:var(--pink);font-weight:700}
   .br.r{grid-column:1}.br.l{grid-column:3}
-  .br.r::after,.br.l::after{content:"";position:absolute;top:50%;width:7mm;border-top:2px dashed var(--acc)}
+  .br.r::after,.br.l::after{content:"";position:absolute;top:50%;width:7mm;border-top:1.8px solid var(--pur)}
   .br.r::after{left:-7.4mm}.br.l::after{right:-7.4mm}
-  .br ul{margin:0;padding:0 4mm 0 0}
-  .br li{margin:0}
-  .tight .br,.tight .mm-bottom{font-size:9.3pt;line-height:1.45}
-  .tight .exo{padding:2mm 3.5mm}
-  .full{grid-column:1 / span 3;position:relative}
-  .mm-bottom{margin-top:3mm;background:#fff;border:1.5px dashed var(--acc);border-radius:12px;padding:2mm 3mm;font-size:9.8pt}
-  .mm-bottom h4{margin:0 0 1mm;color:var(--acc);font-size:10.5pt}
-  .hl{color:var(--acc);font-weight:700}
+  .br.r::before,.br.l::before{content:"";position:absolute;top:calc(50% - 1.2mm);width:2.4mm;height:2.4mm;border-radius:50%;background:var(--pink);z-index:2}
+  .br.r::before{left:-1.4mm}.br.l::before{right:-1.4mm}
+  .tight .br,.tight .mm-bottom{font-size:9.1pt;line-height:1.45}
+  .tight .exo{padding:1.5mm 1mm}
+  .mm-bottom{margin-top:3mm;background:var(--pinkbg);border:1.5px dashed var(--pink);border-radius:4mm;padding:1.8mm 3mm;font-size:9.6pt}
+  .mm-bottom h4{margin:0 0 .5mm;color:var(--pink);font-size:10.4pt}
+  .hl{color:var(--pink);font-weight:700}
   .ex{color:var(--muted)}
   .ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
-  .chip{display:inline-block;border:1px solid var(--acc);border-radius:20px;padding:0 6px;margin:1px 0;background:#fff;font-size:9.3pt}
-  table.mini{border-collapse:collapse;width:100%;font-size:9.3pt;margin-top:1mm}
-  table.mini td,table.mini th{border:1px solid var(--line);padding:1px 4px;text-align:center}
-  table.mini th{background:#fff;color:var(--acc);font-family:Cairo;font-weight:700}
+  .chip{display:inline-block;border:1px solid var(--blue);color:var(--navy);border-radius:20px;padding:0 6px;margin:1px 0;background:var(--bluebg);font-size:9pt;font-weight:600}
+  table.mini{border-collapse:separate;border-spacing:0;width:100%;font-size:9pt;margin-top:1mm;border:1px solid var(--pink);border-radius:2mm;overflow:hidden}
+  table.mini td,table.mini th{border-bottom:1px solid #f3c2d6;border-left:1px solid #f3c2d6;padding:1px 4px;text-align:center}
+  table.mini th{background:var(--pinkbg);color:var(--pink);font-family:Rubik;font-weight:600}
 
-  /* التمارين */
-  .exo{border:1.5px solid var(--line);border-radius:12px;padding:2.5mm 3.5mm;margin-bottom:3mm;position:relative}
-  .exo .t{font-family:Cairo;font-weight:800;color:#fff;background:var(--acc);display:inline-block;border-radius:8px;padding:0 10px;font-size:10pt;margin-bottom:1.5mm}
-  .exo .t .stars{color:#ffd54f;margin-right:4px;letter-spacing:1px}
+  /* سلسلة التّمارين */
+  .exo{margin-bottom:2.5mm;padding:0 1mm}
+  .exbar{background:var(--purbar);color:#fff;font-family:Rubik;font-weight:600;font-size:10.2pt;border-radius:2mm;padding:.8mm 4mm;margin-bottom:1.5mm;border:1px dashed rgba(255,255,255,.55);outline:1px solid var(--purbar)}
+  .exbar .lvl{color:var(--orange);font-weight:700}
   .exo p{margin:.5mm 0}
-  .text{background:var(--accs);border-radius:8px;padding:1.5mm 3mm;margin:1mm 0 1.5mm;line-height:1.85}
-  .dots{display:inline-block;min-width:38mm;border-bottom:1.2px dotted #8a86a0;height:1.1em;vertical-align:baseline}
+  .text{background:var(--purbg);border-radius:3mm;padding:1.5mm 3mm;margin:1mm 0 1.5mm;line-height:1.9}
+  .dots{display:inline-block;min-width:38mm;border-bottom:1.2px dotted #8a7fae;height:1.1em;vertical-align:baseline}
   .dots.w{min-width:70mm}.dots.s{min-width:24mm}
-  table.ans{border-collapse:collapse;width:100%;font-size:9.8pt;margin-top:1mm}
-  table.ans th,table.ans td{border:1px solid var(--line);padding:1.3mm 2mm;vertical-align:top}
-  table.ans th{background:var(--accs);color:var(--acc);font-family:Cairo;font-weight:700;font-size:9.5pt}
+  table.ans{border-collapse:separate;border-spacing:0;width:100%;font-size:9.6pt;margin-top:1mm;border:1.4px solid var(--purbar);border-radius:3mm;overflow:hidden}
+  table.ans th,table.ans td{border-left:1.2px solid var(--purbar);border-bottom:1.2px solid var(--purbar);padding:1.2mm 2mm;vertical-align:top}
+  table.ans tr > :last-child{border-left:0}
+  table.ans tr:last-child td{border-bottom:0}
+  table.ans th{background:var(--purbg);color:var(--pur);font-family:Rubik;font-weight:600;font-size:9.4pt;text-align:center}
   table.ans td.blank{height:9mm}
   table.ans tr.big td{height:12mm}
-  .u{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px;color:var(--acc);font-weight:700}
+  .u{color:var(--pink);font-weight:700}
   ol.items{margin:.5mm 0;padding-right:5mm}
   ol.items li{margin:.6mm 0}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}
   .note{font-size:9pt;color:var(--muted)}
 
   /* الكويز */
-  .quiz{--acc:#4a3a8c;--accs:#efecf9}
-  .qhead{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--acc);border-radius:12px;padding:2mm 4mm;margin-bottom:3mm;font-size:10pt}
+  .qhead{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--purbar);background:var(--purbg);border-radius:3mm;padding:1.5mm 4mm;margin-bottom:2mm;font-size:10pt}
   .qhead span{white-space:nowrap}
-  .qcols{column-count:2;column-gap:7mm;column-rule:1px solid var(--line)}
-  .qsec{break-inside:avoid;font-family:Cairo;font-weight:800;font-size:10.5pt;color:#fff;background:var(--acc);border-radius:8px;padding:0 8px;margin:0 0 2mm;display:block}
-  .q{break-inside:avoid;margin:0 0 2.2mm;font-size:9.8pt;line-height:1.45}
-  .q .n{font-family:Cairo;font-weight:800;color:var(--acc);margin-left:3px}
-  .q .hard{color:#e65100;font-size:9pt}
+  .qcols{column-count:2;column-gap:7mm;column-rule:1px dashed var(--line)}
+  .qsec{break-inside:avoid;font-family:Rubik;font-weight:700;font-size:10.2pt;color:#fff;background:var(--purbar);border-radius:2mm;padding:.3mm 8px;margin:0 0 2mm;display:block}
+  .q{break-inside:avoid;margin:0 0 2mm;font-size:9.6pt;line-height:1.45}
+  .q .n{font-family:Rubik;font-weight:700;color:var(--pink);margin-left:3px}
+  .q .hard{color:var(--orange)}
   .q .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 3mm;margin-top:.5mm;padding-right:4mm}
-  .q .opts span::before{content:"◯ ";color:var(--acc);font-size:8pt}
+  .q .opts span::before{content:"";display:inline-block;width:2.6mm;height:2.6mm;border:1.3px solid var(--purbar);border-radius:.8mm;margin-left:1.5mm;vertical-align:-.3mm}
   .q.long .opts{grid-template-columns:1fr}
 
-  /* التصحيح */
-  .key{--acc:#37474f;--accs:#eceff1;font-size:9.4pt;line-height:1.5}
-  .key h3{font-size:10.5pt;margin:2mm 0 1mm;color:var(--acc)}
-  .key .box{border:1px solid var(--line);border-radius:10px;padding:1.6mm 3mm;margin-bottom:2mm}
+  /* الإصلاح */
+  .key{font-size:9.3pt;line-height:1.5}
+  .key h3{font-size:10.4pt;margin:2mm 0 1mm;color:var(--pink)}
+  .key .box{background:var(--purbg);border-radius:3mm;padding:1.5mm 3mm;margin-bottom:2mm}
   .grid50{display:grid;grid-template-columns:repeat(10,1fr);gap:1.2mm;margin-top:1mm}
-  .grid50 div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:.6mm 0;font-family:Cairo;font-weight:700;font-size:9.5pt}
-  .grid50 div i{font-style:normal;color:var(--muted);font-weight:600;font-size:8pt;margin-left:3px}
-  .foot{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:8pt;color:var(--muted);font-family:Cairo}
+  .grid50 div{border:1.2px solid var(--purbar);border-radius:2mm;text-align:center;padding:.6mm 0;font-family:Rubik;font-weight:700;font-size:9.5pt;color:var(--pur)}
+  .grid50 div i{font-style:normal;color:var(--muted);font-weight:500;font-size:8pt;margin-left:3px}
 </style>
 </head>
 <body>
 
 <!-- ======================= الدرس 1 ======================= -->
-<section class="page" style="--acc:var(--c1);--accs:var(--c1s)">
-  <div class="head"><span class="tag">الدّرس 1</span><h1>المعرفة بالإضافة</h1><div class="rule"></div></div>
+<section class="page">
+  <div class="ltab"><span>الدّرس</span><b>1</b></div>
+  <h1 class="ptitle">المعرفة بالإضافة</h1>
 
-  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
+  <div class="panel">
   <div class="mm">
     <div class="root">المعرفة<br>بالإضافة<small>اسم نكرة + اسم معرفة مجرور</small></div>
 
@@ -140,10 +154,11 @@
     <span class="ok">✔ احترامُها</span> &nbsp;|&nbsp; <span class="bad">✘ احترمْتُها</span> (فعل) &nbsp;|&nbsp; <span class="bad">✘ إنّكَ / منها</span> (حرف) &nbsp;|&nbsp; <span class="bad">✘ قلمُ حبرٍ</span> (المضاف إليه نكرة)
   </div>
 
-  <div class="sec">تمرينان</div>
+  </div>
+
+  <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
   <div class="exo">
-    <span class="t">التّمرين 1 <span class="stars">★★</span></span>
-    <p>أقرأ النّصّ ثمّ أجيب:</p>
+    <div class="exbar">التّمرين 1: أقرأ النّصّ ثمّ أجيب <span class="lvl">(مستوى متوسّط)</span></div>
     <div class="text">حينَ عادَ أخي من سفرِهِ، حملَ حقيبةَ سفرٍ ثقيلةً، فاستقبلَهُ أصدقاءُ سامي ومعلّمو المدرسةِ، وقالوا لهُ: إنّكَ رمزُ الاجتهادِ، واحترامُكَ واجبٌ علينا.</div>
     <p>أ) أستخرج كلّ اسم معرفة بالإضافة وأصنّفه:</p>
     <table class="ans"><tr><th>معرفة بالإضافة إلى ضمير</th><th>معرفة بالإضافة إلى (ال)</th><th>معرفة بالإضافة إلى اسم علم</th></tr>
@@ -151,8 +166,7 @@
     <p style="margin-top:1.5mm">ب) أعلّل: لماذا لا تُعدّ هذه الكلمات معرفة بالإضافة؟ &nbsp;حقيبةَ سفرٍ: <span class="dots"></span> &nbsp;استقبلَهُ: <span class="dots"></span> &nbsp;إنّكَ: <span class="dots"></span></p>
   </div>
   <div class="exo">
-    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
-    <p>أحوّل الكلمة الملوّنة إلى معرفة بالإضافة حسب المطلوب، وأعيد كتابة الجملة مع تغيير ما يجب تغييره:</p>
+    <div class="exbar">التّمرين 2: أحوّل الكلمة الملوّنة إلى معرفة بالإضافة حسب المطلوب، وأعيد كتابة الجملة مع تغيير ما يجب تغييره <span class="lvl">(مستوى متقدّم)</span></div>
     <ol class="items">
       <li>كرّمَ المديرُ <span class="u">المعلّمينَ</span> (إضافة إلى اسم بالألف واللّام): <span class="dots w"></span></li>
       <li>جاءَ <span class="u">مهندسونَ</span> (إضافة إلى اسم علم): <span class="dots w"></span></li>
@@ -161,13 +175,16 @@
       <li>كانَ المعلّمُ <span class="u">طويلًا</span> ... <span class="u">حسنًا</span> ... (إضافة إلى اسم بالألف واللّام): <span class="dots w"></span></li>
     </ol>
   </div>
+  <div class="pnum">1</div>
 </section>
 
 <!-- ======================= الدرس 2 ======================= -->
-<section class="page" style="--acc:var(--c2);--accs:var(--c2s)">
-  <div class="head"><span class="tag">الدّرس 2</span><h1>ضمائر النّصب وضمائر الجرّ</h1><div class="rule"></div></div>
+<section class="page">
+  <div class="ltab"><span>الدّرس</span><b>2</b></div>
+  <h1 class="ptitle">ضمائر النّصب وضمائر الجرّ</h1>
 
-  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
+  <div class="panel">
   <div class="mm">
     <div class="root">الضّمير<br>المتّصل<small>وظيفته ونوعه حسب الكلمة الّتي يتّصل بها</small></div>
 
@@ -200,10 +217,11 @@
     • الضّمائر المتّصلة: ـي، ـنا، ـكَ، ـكِ، ـكما، ـكم، ـكنّ، ـهُ، ـها، ـهما، ـهم، ـهنّ.
   </div>
 
-  <div class="sec">تمرينان</div>
+  </div>
+
+  <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
   <div class="exo">
-    <span class="t">التّمرين 1 <span class="stars">★★</span></span>
-    <p>أستخرج من النّصّ الضّمائر المتّصلة (ما عدا الواو في «تعلمون») وأذكر نوع كلّ ضمير ووظيفته:</p>
+    <div class="exbar">التّمرين 1: أستخرج من النّصّ الضّمائر المتّصلة (ما عدا الواو في «تعلمون») وأذكر نوع كلّ ضمير ووظيفته <span class="lvl">(مستوى متوسّط)</span></div>
     <div class="text">زارَتْنا جدّتي أمسِ، فاستقبلْناها بفرحٍ، وقدّمْنا لها هديّتَنا، فقالَتْ: لعلّكم تعلمونَ أنّي أحبُّكم، ثمّ ضمَّتْني إليها.</div>
     <table class="ans">
       <tr><th style="width:17%">الكلمة والضّمير</th><th style="width:16%">نوعه</th><th style="width:17%">وظيفته</th><th style="width:17%">الكلمة والضّمير</th><th style="width:16%">نوعه</th><th style="width:17%">وظيفته</th></tr>
@@ -217,7 +235,7 @@
     <p class="note">ثمّ أبيّن: التّاء في «زارَتْنا» و«قالَتْ»: <span class="dots w"></span></p>
   </div>
   <div class="exo">
-    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <div class="exbar">التّمرين 2 <span class="lvl">(مستوى متقدّم)</span></div>
     <p>أ) أحدّد نوع الضّمير الملوّن ووظيفته، وأعلّل إجابتي:</p>
     <div class="two">
       <p>1. شكَرْ<span class="u">نا</span> المعلّمَ: <span class="dots"></span></p>
@@ -230,13 +248,16 @@
     <p>ب) أكتب ثلاث جمل يكون فيها الضّمير «هم» على التّوالي: مضافًا إليه، ثمّ اسمَ ناسخ حرفيّ، ثمّ مفعولًا به.</p>
     <p><span class="dots w" style="min-width:100%"></span></p>
   </div>
+  <div class="pnum">2</div>
 </section>
 
 <!-- ======================= الدرس 3 ======================= -->
-<section class="page" style="--acc:var(--c3);--accs:var(--c3s)">
-  <div class="head"><span class="tag">الدّرس 3</span><h1>الفعل المضاعف</h1><div class="rule"></div></div>
+<section class="page">
+  <div class="ltab"><span>الدّرس</span><b>3</b></div>
+  <h1 class="ptitle">الفعل المضاعف</h1>
 
-  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
+  <div class="panel">
   <div class="mm">
     <div class="root">الفعل<br>المضاعف<small>ما اتّفقت عينُه ولامُه<br>شدَّ (ش د د)</small></div>
 
@@ -276,10 +297,11 @@
     1. أحدّد <b>الضّمير</b> المطلوب &nbsp;←&nbsp; 2. أحدّد <b>الصّيغة</b>: النّفي بـ«ما» = الماضي • النّهي «لا» = المضارع المجزوم • النّفي في المستقبل «لن» = المنصوب • الجزم «لم» = المجزوم • مُرْ = الأمر &nbsp;←&nbsp; 3. أحدّد <b>نوع الفعل</b> وأطبّق قواعده.
   </div>
 
-  <div class="sec">تمرينان</div>
+  </div>
+
+  <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
   <div class="exo">
-    <span class="t">التّمرين 1 <span class="stars">★★★</span></span>
-    <p>أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره:</p>
+    <div class="exbar">التّمرين 1: أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره <span class="lvl">(مستوى متقدّم)</span></div>
     <table class="ans">
       <tr><th style="width:24%">الجملة</th><th>المطلوب ①</th><th>المطلوب ②</th><th>المطلوب ③</th></tr>
       <tr class="big"><td><b>يمُدُّ الفلّاحُ يدَهُ</b></td><td>الماضي مع أنتنّ:</td><td>المجزوم بـ«لم» مع هنّ:</td><td>الأمر مع أنتِ:</td></tr>
@@ -288,7 +310,7 @@
     </table>
   </div>
   <div class="exo">
-    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <div class="exbar">التّمرين 2 <span class="lvl">(مستوى متقدّم)</span></div>
     <p>أ) أحيط بالأفعال المضاعفة فقط وأكتب جذرها: &nbsp;علّمَ – تردّدَ – استمرَّ – انتقلَ – أحبَّ – قدّمَ – حَجَّ</p>
     <p>ب) أصحّح الخطأ إن وُجد، وأذكر القاعدة (إحدى الجمل صحيحة):</p>
     <div class="two">
@@ -300,13 +322,16 @@
       <p>6. أنا مَرَّتُ بسرعةٍ. <span class="dots s"></span></p>
     </div>
   </div>
+  <div class="pnum">3</div>
 </section>
 
 <!-- ======================= الدرس 4 ======================= -->
-<section class="page tight" style="--acc:var(--c4);--accs:var(--c4s)">
-  <div class="head"><span class="tag">الدّرس 4</span><h1>الفعل النّاقص</h1><div class="rule"></div></div>
+<section class="page tight">
+  <div class="ltab"><span>الدّرس</span><b>4</b></div>
+  <h1 class="ptitle">الفعل النّاقص</h1>
 
-  <div class="sec">الخريطة الذّهنيّة</div>
+  <div class="pillrow"><span class="pill pink">ملخّص الدّرس: خريطة ذهنيّة</span></div>
+  <div class="panel">
   <div class="mm">
     <div class="root">الفعل<br>النّاقص<small>لامُه حرف علّة<br>(واو أو ياء)</small></div>
 
@@ -346,10 +371,11 @@
     <span class="bad">✘</span> أنا دعِيتُ ← <span class="ok">دعَوْتُ</span> • <span class="bad">✘</span> هم رمُوا ← <span class="ok">رمَوْا</span> • <span class="bad">✘</span> هما رضَتا ← <span class="ok">رضِيَتا</span> • <span class="bad">✘</span> أنتِ تدعُوِينَ ← <span class="ok">تدعِينَ</span> • <span class="bad">✘</span> أنتم تسعُونَ ← <span class="ok">تسعَوْنَ</span> • <span class="bad">✘</span> أنتم ترمِيُونَ ← <span class="ok">ترمُونَ</span>
   </div>
 
-  <div class="sec">تمرينان</div>
+  </div>
+
+  <h2 class="stitle">سلسلة التّمارين<svg width="22" height="24" viewBox="0 0 22 24" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="14" height="19" rx="2" fill="#fff" stroke="#4fa3df" stroke-width="1.6"/><g fill="#4fa3df"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="13" cy="3" r="1.3"/></g><path d="M5 9h8M5 12.5h8M5 16h5" stroke="#b9a9d6" stroke-width="1.3"/><path d="M19.5 7l1.8 1.8-7.5 9.5-2.6.8.8-2.6z" fill="#f6ab2f" stroke="#c9801a" stroke-width=".8"/></svg></h2>
   <div class="exo">
-    <span class="t">التّمرين 1 <span class="stars">★★★</span></span>
-    <p>أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره:</p>
+    <div class="exbar">التّمرين 1: أحوّل كلّ جملة إلى الصّيغة المطلوبة مع الضّمير المطلوب، وأغيّر ما يجب تغييره <span class="lvl">(مستوى متقدّم)</span></div>
     <table class="ans">
       <tr><th style="width:22%">الجملة</th><th>المطلوب ①</th><th>المطلوب ②</th><th>المطلوب ③</th></tr>
       <tr class="big"><td><b>نسِيَ الطّفلُ كتابَهُ</b></td><td>الماضي مع هم:</td><td>الماضي مع هما (مؤنّث):</td><td>المجزوم بـ«لم» مع أنتِ:</td></tr>
@@ -358,7 +384,7 @@
     </table>
   </div>
   <div class="exo">
-    <span class="t">التّمرين 2 <span class="stars">★★★</span></span>
+    <div class="exbar">التّمرين 2 <span class="lvl">(مستوى متقدّم)</span></div>
     <p>أ) أصحّح الخطأ في كلّ جملة وأعلّل:</p>
     <div class="two">
       <p>1. هم رمُوا الكرةَ بعيدًا. <span class="dots s"></span></p>
@@ -370,13 +396,15 @@
     </div>
     <p>ب) أذكر علامة إعراب الفعل: لن يدعُوَ: <span class="dots s"></span> لن يسعى: <span class="dots s"></span> لم يمشِ: <span class="dots s"></span> هما يسعَيانِ: <span class="dots s"></span> هنّ لم يسعَيْنَ: <span class="dots s"></span></p>
   </div>
+  <div class="pnum">4</div>
 </section>
 
 <!-- ======================= الكويز ======================= -->
-<section class="page quiz" style="--acc:#4a3a8c;--accs:#efecf9">
-  <div class="head"><span class="tag">كويز شامل</span><h1>50 سؤالًا في الدّروس الأربعة</h1><div class="rule"></div></div>
+<section class="page quiz">
+  <div class="ltab"><span>كويز</span><b>50</b></div>
+  <h1 class="ptitle">50 سؤالًا في الدّروس الأربعة</h1>
   <div class="qhead"><span>الاسم واللّقب: ......................................</span><span>القسم: ..............</span><span>العدد: ....... / 50</span></div>
-  <p class="note" style="margin:0 0 2mm">أضع علامة ✘ في الدّائرة أمام الإجابة الصّحيحة (إجابة واحدة صحيحة لكلّ سؤال). الأسئلة المعلَّمة بـ <span style="color:#e65100">★</span> أسئلة دقيقة تتطلّب تركيزًا.</p>
+  <p class="note" style="margin:0 0 2mm">أضع علامة ✘ في المربّع أمام الإجابة الصّحيحة (إجابة واحدة صحيحة لكلّ سؤال). الأسئلة المعلَّمة بـ <span style="color:var(--orange)">★</span> أسئلة دقيقة تتطلّب تركيزًا.</p>
   <div class="qcols">
     <span class="qsec">الدّرس 1: المعرفة بالإضافة</span>
     <div class="q"><span class="n">1.</span> الاسم النّكرة هو الاسم:
@@ -431,10 +459,12 @@
       <div class="opts"><span>أ) رحّبْنا بِكِ</span><span>ب) أكرمْتُكِ</span><span>ج) كأنّكِ قمرٌ</span><span>د) احترامُكِ واجبٌ</span></div></div>
 
   </div>
+  <div class="pnum">5</div>
 </section>
 
-<section class="page quiz" style="--acc:#4a3a8c;--accs:#efecf9">
-  <div class="head"><span class="tag">كويز شامل</span><h1>تابع: الدّرسان 3 و4</h1><div class="rule"></div></div>
+<section class="page quiz">
+  <div class="ltab"><span>كويز</span><b>50</b></div>
+  <h1 class="ptitle">تابع: الدّرسان 3 و4</h1>
   <div class="qcols">
     <span class="qsec">الدّرس 3: الفعل المضاعف</span>
     <div class="q"><span class="n">25.</span> الفعل المضاعف هو ما اتّفقت:
@@ -492,13 +522,15 @@
     <div class="q"><span class="n">50.</span> <span class="hard">★</span> «بقِيَ على هذه الحال» — المضارع المجزوم بـ«لم» مع المخاطَبة:
       <div class="opts"><span>أ) لم تبقَيْ</span><span>ب) لم تبقِي</span><span>ج) لم تبقِينَ</span><span>د) لم تبقَيْنَ</span></div></div>
   </div>
+  <div class="pnum">6</div>
 </section>
 
 <!-- ======================= الإصلاح ======================= -->
 <section class="page key">
-  <div class="head"><span class="tag">للأستاذ(ة)</span><h1>الإصلاح</h1><div class="rule"></div></div>
+  <div class="ltab"><span>للأستاذ</span><b>✓</b></div>
+  <h1 class="ptitle">الإصلاح</h1>
 
-  <div class="box" style="--acc:var(--c1)">
+  <div class="box">
     <h3 style="margin-top:0">الدّرس 1 — المعرفة بالإضافة</h3>
     <b>ت1:</b> أ) إلى ضمير: أخي – سفرِهِ – احترامُكَ • إلى (ال): معلّمو المدرسةِ – رمزُ الاجتهادِ • إلى اسم علم: أصدقاءُ سامي.
     ب) حقيبةَ سفرٍ: المضاف إليه نكرة • استقبلَهُ: الكلمة الأولى فعل • إنّكَ: الكلمة الأولى حرف.<br>
@@ -529,6 +561,7 @@
     <div><i>31</i>أ</div><div><i>32</i>د</div><div><i>33</i>أ</div><div><i>34</i>ج</div><div><i>35</i>د</div><div><i>36</i>ب</div><div><i>37</i>ج</div><div><i>38</i>ب</div><div><i>39</i>أ</div><div><i>40</i>ب</div>
     <div><i>41</i>ب</div><div><i>42</i>د</div><div><i>43</i>ج</div><div><i>44</i>ج</div><div><i>45</i>أ</div><div><i>46</i>د</div><div><i>47</i>ب</div><div><i>48</i>ب</div><div><i>49</i>ب</div><div><i>50</i>أ</div>
   </div>
+  <div class="pnum">7</div>
 </section>
 
 </body>
