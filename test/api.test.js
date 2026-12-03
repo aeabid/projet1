@@ -909,11 +909,18 @@ test('program facilitators paid monthly, class formulas, partners share (super a
   const file = (await admin('GET', `/api/program/children/${child.id}`)).body;
   assert.deepStrictEqual([file.child.formula, file.child.monthly_fee], ['A+L', 120]);
   const month = new Date().toISOString().slice(0, 7);
-  const pay = await admin('POST', `/api/program/staff/${f.id}/pay`, { month });
+  // تسبقتان ثمّ الخلاص النهائي (الباقي)
+  assert.strictEqual((await admin('POST', `/api/program/staff/${f.id}/pay`, { month, kind: 'advance', amount: 100 })).status, 201);
+  assert.strictEqual((await admin('POST', `/api/program/staff/${f.id}/pay`, { month, kind: 'advance', amount: 50 })).status, 201);
+  assert.strictEqual((await admin('POST', `/api/program/staff/${f.id}/pay`, { month, kind: 'advance' })).status, 400);
+  let me = (await admin('GET', `/api/program/staff-pay?month=${month}`)).body.staff.find((s) => s.id === f.id);
+  assert.deepStrictEqual([me.advances.length, me.paid, me.remaining, me.payment], [2, 150, 450, null]);
+  const pay = await admin('POST', `/api/program/staff/${f.id}/pay`, { month, amount: 450 });
   assert.strictEqual(pay.status, 201);
   assert.strictEqual((await admin('POST', `/api/program/staff/${f.id}/pay`, { month })).status, 409);
   const sp = (await admin('GET', `/api/program/staff-pay?month=${month}`)).body;
-  assert.strictEqual(sp.staff.find((s) => s.id === f.id).payment.amount, 600);
+  me = sp.staff.find((s) => s.id === f.id);
+  assert.deepStrictEqual([me.payment.amount, me.paid, me.remaining], [450, 600, 0]);
   const fac = await login('fac1', 'secret1');
   assert.strictEqual((await fac('GET', '/api/program/staff-pay')).body.staff.length, 1);
 

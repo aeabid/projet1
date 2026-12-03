@@ -2029,10 +2029,13 @@ async function viewProgramPay(el) {
                         ? `${fmtMoney(s.pay_per_child)} عن كل طفل × ${s.children_count}${s.monthly_salary ? ` + ${fmtMoney(s.monthly_salary)}` : ''} = <b>${fmtMoney(s.expected)}</b>`
                         : `الأجرة: ${s.monthly_salary ? fmtMoney(s.monthly_salary) : 'غير محدّدة'}`
                     }</div></span>
-                  <span>${
+                  <span class="sp-pays">${s.advances
+                    .map((a) => `<span class="badge average">تسبقة ${fmtMoney(a.amount)} · ${fmtDate(a.date)}</span> <button class="link danger small" data-undo="${a.id}">إلغاء</button>`)
+                    .join('')}${
                     s.payment
                       ? `<span class="badge good">✓ ${fmtMoney(s.payment.amount)} · ${fmtDate(s.payment.date)}</span> <button class="link danger small" data-undo="${s.payment.id}">إلغاء</button>`
-                      : `<button class="btn small" data-pay="${s.id}">خلاص ${esc(monthLabel(month))}</button>`
+                      : `${s.advances.length && s.expected ? `<span class="muted small">باقي ${fmtMoney(s.remaining)}</span>` : ''}
+                         <button class="btn small ghost" data-adv="${s.id}">+ تسبقة</button><button class="btn small" data-pay="${s.id}">خلاص ${esc(monthLabel(month))}</button>`
                   }</span></li>`
               )
               .join('')}</ul>`
@@ -2043,11 +2046,29 @@ async function viewProgramPay(el) {
         const s = r.staff.find((x) => x.id === Number(b.dataset.pay));
         openModal(
           `خلاص ${s.full_name} — ${monthLabel(month)}`,
-          `<div class="row"><label>المبلغ (د.ت)<input name="amount" inputmode="decimal" value="${esc(s.expected || s.monthly_salary || '')}" required></label>
+          `${s.advances.length ? `<p class="muted small">تسبقات هذا الشهر: ${fmtMoney(s.paid)} · المبلغ المقترح = الباقي</p>` : ''}
+           <div class="row"><label>المبلغ (د.ت)<input name="amount" inputmode="decimal" value="${esc(s.advances.length ? s.remaining || '' : s.expected || s.monthly_salary || '')}" required></label>
              <label>تاريخ الدفع<input type="date" name="date" value="${today()}"></label></div>`,
           async (data) => {
             await api('POST', `/api/program/staff/${s.id}/pay`, { ...data, month });
             toast('تم تسجيل الخلاص');
+            load();
+          }
+        );
+      })
+    );
+    // تسبقة: جزء من أجرة الشهر قبل الخلاص النهائي (مرّات عدّة إن لزم)
+    $('#sp-body').querySelectorAll('[data-adv]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const s = r.staff.find((x) => x.id === Number(b.dataset.adv));
+        openModal(
+          `تسبقة لـ ${s.full_name} — ${monthLabel(month)}`,
+          `${s.expected ? `<p class="muted small">أجرة الشهر ${fmtMoney(s.expected)}${s.paid ? ` · دُفع ${fmtMoney(s.paid)}` : ''}</p>` : ''}
+           <div class="row"><label>مبلغ التسبقة (د.ت)<input name="amount" inputmode="decimal" required></label>
+             <label>التاريخ<input type="date" name="date" value="${today()}"></label></div>`,
+          async (data) => {
+            await api('POST', `/api/program/staff/${s.id}/pay`, { ...data, month, kind: 'advance' });
+            toast('تم تسجيل التسبقة');
             load();
           }
         );
@@ -2074,10 +2095,10 @@ async function viewMyProgramPay(el) {
     ${
       me
         ? `<div class="stats compact"><div class="stat"><b>${me.expected ? fmtMoney(me.expected) : '—'}</b><span>أجرة ${esc(monthLabel(r.month))}${me.pay_per_child ? ` (${fmtMoney(me.pay_per_child)} × ${me.children_count} طفل)` : ''}</span></div>
-            <div class="stat ${me.payment ? 'good' : 'warn'}"><b>${me.payment ? fmtMoney(me.payment.amount) : '—'}</b><span>${esc(monthLabel(r.month))}</span></div></div>
+            <div class="stat ${me.payment ? 'good' : 'warn'}"><b>${me.paid ? fmtMoney(me.paid) : '—'}</b><span>قبضت في ${esc(monthLabel(r.month))}${me.advances?.length ? ` (منها تسبقة ${fmtMoney(me.advances.reduce((t, a) => t + a.amount, 0))})` : ''}</span></div></div>
           <section class="card"><h3>ما قبضته</h3>${
             me.history.length
-              ? `<ul class="levels">${me.history.map((p) => `<li><span>${esc(monthLabel(p.salary_month))}</span><span>${fmtMoney(p.amount)} · ${fmtDate(p.date)}</span></li>`).join('')}</ul>`
+              ? `<ul class="levels">${me.history.map((p) => `<li><span>${esc(monthLabel(p.salary_month))}${p.kind === 'advance' ? ' <span class="badge average">تسبقة</span>' : ''}</span><span>${fmtMoney(p.amount)} · ${fmtDate(p.date)}</span></li>`).join('')}</ul>`
               : '<p class="muted">لا شيء بعد.</p>'
           }</section>`
         : '<div class="card muted">لا توجد معطيات.</div>'

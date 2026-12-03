@@ -3123,3 +3123,4 @@ body.st-tour-open { overflow: hidden; }
 .att-show img { max-width: 220px; max-height: 220px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid var(--border); }
 .att-file { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.6); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; text-decoration: none; font-weight: 700; }
 .att-file small { color: var(--muted); font-weight: 400; }
+.sp-pays { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
