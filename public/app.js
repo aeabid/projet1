@@ -4204,7 +4204,7 @@ function periodsBox(data, { levels = null, admin = false, teacherId = null, clas
                 <span class="per-ico">${PERIOD_ICON[p.kind]}</span><span class="per-main"><b>${esc(p.title)}</b><small>من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}</small></span>
                 ${now ? '<span class="badge average">جارية</span>' : p.from > t ? '<span class="badge">قادمة</span>' : '<span class="badge">انتهت</span>'}</summary>
               ${p.note ? `<p class="muted small">${esc(p.note)}</p>` : ''}
-              ${admin && p.kind !== 'closed' ? `<p><a class="btn small" href="#/period/${esc(p.id)}">🗓 الجدول الخاص (${p.sessions.length} حصة)</a></p>` : ''}
+              ${admin && p.kind !== 'closed' ? `<p><a class="btn small" href="#/period/${esc(p.id)}">🗓 الجدول الخاص (${p.sessions.length} حصة)</a> <small class="muted">💰 أجور المدرّسين في هذه الفترة تُحتسب منه.</small></p>` : ''}
               ${p.kind === 'closed'
                 ? '<p class="per-closed">🛌 المركز مغلق في دروس الدعم: لا حصص، وعدّاد ساعات المدرّسين متوقّف.</p>'
                 : admin
@@ -4235,7 +4235,7 @@ function periodsEditor(data, onDone) {
           <label>العنوان<input data-f="title" value="${esc(p.title || '')}" placeholder="مثال: امتحانات الثلاثي الأول"></label></div>
         <div class="row"><label>يبدأ من<input type="date" data-f="from" value="${esc(p.from || '')}"></label><label>وينتهي في<input type="date" data-f="to" value="${esc(p.to || '')}"></label></div>
         <label>ملاحظة<input data-f="note" value="${esc(p.note || '')}" placeholder="مثال: حصص مراجعة فقط"></label>
-        <p class="muted small">${p.kind === 'closed' ? '🛌 المركز مغلق: لا حصص وعدّاد المدرّسين متوقّف.' : `🗓 ${p.sessions.length} حصة في الجدول الخاص — تُضبط من زر «الجدول الخاص» بعد الحفظ.`}</p>
+        <p class="muted small">${p.kind === 'closed' ? '🛌 المركز مغلق: لا حصص وعدّاد المدرّسين متوقّف.' : `🗓 ${p.sessions.length} حصة في الجدول الخاص — تُضبط من زر «الجدول الخاص» بعد الحفظ.<br>💰 من أوّل يوم إلى آخر يوم في هذه الفترة، ساعات المدرّسين وأجورهم تُحتسب من الجدول الخاص لا من الجدول الرئيسي.`}</p>
         <div class="pe-acts"><span></span><button type="button" class="link danger small" data-rm-p>حذف الفترة</button></div>
       </div>`)
       .join('') || '<p class="muted">لا فترات بعد.</p>';
@@ -5151,6 +5151,10 @@ async function viewTeacherPay(el, teacherId) {
         <div class="stat good"><b>${fmtMoney(m.paid)}</b><span>المدفوع</span></div>
         <div class="stat ${m.remaining > 0 ? 'warn' : 'good'}"><b>${fmtMoney(Math.max(m.remaining, 0))}</b><span>${m.remaining < 0 ? `الباقي (دُفع زيادة ${fmtMoney(-m.remaining)})` : 'الباقي'}</span></div>
       </div>
+      ${(m.specials || [])
+        .filter((p) => p.kind !== 'closed')
+        .map((p) => `<p class="per-pay ${p.kind}">${PERIOD_ICON[p.kind]} <b>${esc(p.title)}</b> (من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}): الساعات والأجرة في هذه الأيّام تُحتسب من <b>جدولها الخاص</b> لا من الجدول الرئيسي — ${p.my_sessions} حصة ${isAdmin ? 'لهذا المدرّس' : 'لك'} فيه.${isAdmin ? ` <a href="#/period/${esc(p.id)}">🗓 الجدول الخاص</a>` : ''}</p>`)
+        .join('')}
       ${m.hourly_rate == null ? `<p class="error">لم يُحدَّد معلوم الساعة${isAdmin ? ' — حدّده من «الحسابات ← المعلمون ← تعديل»' : ''}.</p>` : ''}
       ${isAdmin ? `<label class="round-opt"><input type="checkbox" id="tp-round" ${m.teacher.round_hours ? 'checked' : ''}>
         <span><b>⏱ حصة 1:45 تُحتسب ساعتين</b><small>بعد تأكيد الإدارة: كل حصة 1:45 في جدول هذا المدرّس تُحتسب ساعتين كاملتين. تنجم تطفيها وقت ما تحب.</small></span></label>` : ''}

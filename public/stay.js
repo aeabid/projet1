@@ -139,6 +139,7 @@ function stayParent(el, data, guest = false) {
             ${b.status === 'pending' ? `<button class="btn small ghost" data-cancel="${b.id}">إلغاء</button>` : ''}</div>`;
       })
       .join('')}</div>` : ''}
+    <div id="st-prog"></div>
     <div class="st-legend">العائلة: الوالدان + الأطفال (دون 18 سنة) · 🛏️ lit simple ou double · 🛋️ canapé · السعر لليلة الواحدة</div>
     ${stayKindTabs(rooms)}
     <div class="st-grid">${shown
@@ -165,6 +166,7 @@ function stayParent(el, data, guest = false) {
   stayWire(el, rooms);
   stayWireEvents(el);
   el.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((stayState.kind = b.dataset.kind), stayParent(el, data, guest))));
+  stayProgram($('#st-prog'), event?.id, { guest });
   el.querySelectorAll('[data-cancel]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (!confirm('إلغاء هذا الحجز؟')) return;
@@ -241,6 +243,8 @@ function stayAdmin(el, data) {
       ${settings.audience.includes('public') ? `<div class="st-link"><span>🔗 رابط الحجز لشخص من خارج فيد:</span><b dir="ltr">${esc(location.origin)}/rooms</b><button class="btn small ghost" id="st-copy">نسخ</button></div>
         ${settings.enabled ? '' : '<p class="muted small">الرابط يعمل بعد تفعيل الصفحة.</p>'}` : ''}
     </div>
+    <div class="card st-inv" id="st-inv"><h3>🔑 المدعوّون بحساب</h3><p class="muted small">…</p></div>
+    <div id="st-prog"></div>
     <details class="card st-settings"><summary>⚙️ إعدادات الملتقى: العنوان، المكان، التواريخ</summary>
       <div class="form-grid"><label>العنوان<input id="st-title" value="${esc(settings.title)}" maxlength="120"></label>
         <label>المكان<input id="st-venue" value="${esc(settings.venue || '')}" maxlength="120" placeholder="مثال: دار أوغوز"></label>
@@ -293,7 +297,7 @@ function stayAdmin(el, data) {
                     ${b.note ? `<small>📝 ${esc(b.note)}</small>` : ''}
                     ${b.booker === 'admin' ? '' : stayMoney(b, settings.unit)}
                     ${b.payments.length ? `<ul class="st-pays">${b.payments.map((p) => `<li>${fmtDate(p.paid_on)} · <b>${stayNum(p.amount)}</b>${p.note ? ` · ${esc(p.note)}` : ''} <button class="link danger small" data-del-pay="${p.id}" title="حذف الدفعة">✕</button></li>`).join('')}</ul>` : ''}
-                    <div class="st-actions">${b.booker === 'admin' ? '' : `<button class="btn small" data-pay="${b.id}">+ دفعة</button><button class="btn small ghost" data-total="${b.id}">✏️ المبلغ الجملي</button>`}${b.status === 'pending' ? `<button class="btn small" data-status="confirmed" data-b="${b.id}">تأكيد</button>` : ''}
+                    <div class="st-actions">${b.booker === 'guest' ? `<button class="btn small ghost" data-acc="${b.id}" title="يصبح صاحب حساب في فيد: يدخل ويتابع حجزه وخلاصه">🔑 فتح حساب</button>` : ''}${b.booker === 'admin' ? '' : `<button class="btn small" data-pay="${b.id}">+ دفعة</button><button class="btn small ghost" data-total="${b.id}">✏️ المبلغ الجملي</button>`}${b.status === 'pending' ? `<button class="btn small" data-status="confirmed" data-b="${b.id}">تأكيد</button>` : ''}
                       <button class="btn small ghost" data-status="cancelled" data-b="${b.id}">إلغاء الحجز</button></div></div>`
                 : ''
             }
@@ -342,6 +346,22 @@ function stayAdmin(el, data) {
     }
   };
   el.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => ((stayState.kind = b.dataset.kind), stayAdmin(el, data))));
+  stayInvites($('#st-inv'), data.event.id);
+  stayProgram($('#st-prog'), data.event.id, { admin: true });
+  // 🔑 زائر (رابط عمومي) ← صاحب حساب، ثمّ إرسال الدخول بواتساب
+  el.querySelectorAll('[data-acc]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      if (!confirm('فتح حساب في فيد لهذا الشخص؟ يدخل باسم مستخدم (رقم هاتفه) وكلمة سر، ويتابع حجزه وخلاصه.')) return;
+      try {
+        const r = await api('POST', `/api/stay/bookings/${btn.dataset.acc}/account`);
+        toast(r.created ? 'فُتح الحساب' : 'رُبط الحجز بحسابه الموجود');
+        await issuePassword(r.user);
+      } catch (err) {
+        toast(err.message, true);
+      }
+      reload();
+    })
+  );
   $('#st-toggle')?.addEventListener('click', () => {
     if (!settings.enabled && !confirm('تفعيل صفحة الحجز؟ يراها ويحجز منها من اخترتهم في «من يرى الصفحة».')) return;
     act(() => api('PUT', evUrl, { enabled: !settings.enabled }), settings.enabled ? 'أُخفيت الصفحة' : '🚀 الصفحة مفعّلة');
@@ -539,4 +559,280 @@ async function stayTour(r) {
   } catch (err) {
     box.querySelector('.st-tour-view').innerHTML = `<p class="st-tour-load">${esc(err.message)}</p>`;
   }
+}
+
+// 🔑 المدعوّون بحساب: مدرّس، مؤطّر، وليّ (حتى إن لم تشمله الفئات المختارة)، أو شخص من خارج فيد بحساب جديد
+async function stayInvites(box, eventId) {
+  if (!box) return;
+  const url = `/api/stay/events/${eventId}/invites`;
+  const who = (u) => (u.role === 'teacher' ? (u.program_staff || u.also_program ? '🎨 مؤطّر' : '👩‍🏫 مدرّس') : u.kids ? '👪 وليّ' : '🌐 من خارج فيد');
+  const draw = async () => {
+    const { invites } = await api('GET', url);
+    box.innerHTML = `<div class="section-head"><h3>🔑 المدعوّون بحساب <small class="muted">(${invites.length})</small></h3>
+        <span class="st-aud-actions"><button class="btn small ghost" id="inv-old">+ حساب موجود</button><button class="btn small" id="inv-new">+ شخص جديد (حساب)</button></span></div>
+      <p class="muted small">يرون هذا الملتقى ويحجزون بأنفسهم من حسابهم، حتى إن لم تشملهم الفئات المختارة أعلاه. الشخص من خارج فيد يأخذ حسابًا (اسم المستخدم = رقم هاتفه) بدل الرابط العمومي.</p>
+      ${invites.length ? `<div class="table-wrap"><table class="st-table"><thead><tr><th>الاسم</th><th>الصفة</th><th>اسم المستخدم</th><th></th></tr></thead><tbody>${invites
+        .map((u) => `<tr><td><b>${esc(u.full_name)}</b>${u.phone ? ` <small class="muted" dir="ltr">${esc(u.phone)}</small>` : ''}</td><td>${who(u)}</td><td dir="ltr">${esc(u.username)}</td>
+          <td class="row-actions"><button class="btn small wa" data-inv-pw="${u.id}">🔑 إرسال الدخول</button>${u.login_sent_at ? ` <small class="muted">أُرسل ${fmtDate(String(u.login_sent_at).slice(0, 10))}</small>` : ''}
+            <button class="link danger small" data-inv-del="${u.id}" title="إلغاء الدعوة">✕</button></td></tr>`)
+        .join('')}</tbody></table></div>` : ''}`;
+    const byId = (id) => invites.find((u) => u.id === Number(id));
+    box.querySelectorAll('[data-inv-pw]').forEach((b) => b.addEventListener('click', () => issuePassword(byId(b.dataset.invPw), draw)));
+    box.querySelectorAll('[data-inv-del]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (!confirm('إلغاء دعوة هذا الشخص؟ (الحساب يبقى)')) return;
+        await api('DELETE', `${url}/${b.dataset.invDel}`).catch((err) => toast(err.message, true));
+        draw();
+      })
+    );
+    const added = async (r) => {
+      toast(r.created ? 'فُتح الحساب وأُضيف للمدعوّين' : 'أُضيف للمدعوّين');
+      draw();
+      if (r.created && confirm('إرسال بيانات الدخول الآن عبر واتساب؟')) issuePassword(r.user, draw);
+    };
+    $('#inv-new').addEventListener('click', () =>
+      openModal(
+        '🔑 شخص جديد بحساب',
+        `<label>الاسم واللقب<input name="full_name" required maxlength="120"></label>
+         <label>رقم الهاتف (واتساب)<input name="phone" required inputmode="tel" dir="ltr" placeholder="2X XXX XXX"></label>
+         <p class="muted small">يُفتح حساب: اسم المستخدم = رقم الهاتف، وكلمة سر تراها وترسلها من «إرسال الدخول». إن كان الرقم لحساب موجود يُدعى ذلك الحساب.</p>`,
+        async (data) => added(await api('POST', url, data))
+      )
+    );
+    $('#inv-old').addEventListener('click', async () => {
+      const { users } = await api('GET', '/api/users');
+      const list = users.filter((u) => ['teacher', 'parent'].includes(u.role) && !invites.some((x) => x.id === u.id));
+      const label = (u) => `${u.full_name} — ${u.role === 'teacher' ? (u.program_staff || u.also_program ? 'مؤطّر' : 'مدرّس') : 'وليّ'}${u.phone ? ` (${u.phone})` : ''}`;
+      openModal(
+        '🔑 دعوة حساب موجود',
+        `<label>ابحث بالاسم أو الهاتف<input name="q" list="inv-list" required autocomplete="off"></label>
+         <datalist id="inv-list">${list.map((u) => `<option value="${esc(label(u))}"></option>`).join('')}</datalist>`,
+        async (data) => {
+          const u = list.find((x) => label(x) === data.q);
+          if (!u) throw new Error('اختر حسابًا من القائمة');
+          await added(await api('POST', url, { user_id: u.id }));
+        }
+      );
+    });
+  };
+  draw().catch((err) => (box.innerHTML = `<p class="muted">${esc(err.message)}</p>`));
+}
+
+// ---------- 🗓️ برنامج الملتقى: جدول الأعمال، المجموعات، التصويت ----------
+const STAY_GROUP_ICON = { parent: '👨‍👩', teen_boy: '👦', teen_girl: '👧', k9: '🧒', k6: '🎈', k0: '👶' };
+const stayProgState = { group: '' };
+const stayDay = (d) => {
+  const x = new Date(d + 'T12:00:00');
+  return `<b>${esc(x.toLocaleDateString('ar-TN', { weekday: 'long' }))}</b><small>${esc(x.toLocaleDateString('ar-TN', { day: 'numeric', month: 'long' }))}</small>`;
+};
+async function stayProgram(box, eventId, { admin = false, guest = false } = {}) {
+  if (!box || !eventId) return;
+  let p;
+  try {
+    p = await api('GET', guest ? `/api/public/stay/program?event=${eventId}` : `/api/stay/events/${eventId}/program`);
+  } catch {
+    box.innerHTML = '';
+    return;
+  }
+  const G = p.groups;
+  const gBadge = (g) => `<span class="sp-g ${g}">${STAY_GROUP_ICON[g]} ${esc(G[g])}</span>`;
+  const draw = () => {
+    const agenda = p.agenda || [];
+    const fg = stayProgState.group;
+    const items = agenda.filter((a) => !fg || !a.groups.length || a.groups.includes(fg));
+    const times = [...new Set(items.map((a) => a.start_time || ''))].sort();
+    const cell = (day, t) =>
+      items
+        .filter((a) => a.day === day && (a.start_time || '') === t)
+        .map(
+          (a) => `<div class="sp-act ${admin ? 'edit' : ''}" ${admin ? `data-ag="${a.id}"` : ''}>
+            ${a.end_time ? `<small class="sp-time" dir="ltr">${esc(a.start_time || '')}–${esc(a.end_time)}</small>` : ''}
+            <b>${esc(a.title)}</b>${a.place ? `<small>📍 ${esc(a.place)}</small>` : ''}${a.note ? `<small>${esc(a.note)}</small>` : ''}
+            <div class="sp-gs">${a.groups.length ? a.groups.map(gBadge).join('') : '<span class="sp-g all">👥 الجميع</span>'}</div></div>`
+        )
+        .join('');
+    const showSw = (k, l) => `<label class="st-arow sp-sw"><span>${l}</span><label class="st-switch"><input type="checkbox" data-show="${k}" ${p.show[k] ? 'checked' : ''}><i></i></label></label>`;
+    const members = p.members || [];
+    const polls = p.polls || [];
+    const sections = [];
+    if (admin) {
+      sections.push(`<div class="card sp-show"><h3>👁️ ما يظهر للمشاركين في الملتقى</h3>
+        <div class="sp-show-list">${showSw('agenda', '🗓️ جدول الأعمال')}${showSw('groups', '👥 المجموعات وأسماؤها')}${showSw('polls', '🗳️ التصويت ونتائجه')}${showSw('roles', '🧭 المسؤوليات (من يتكفّل بماذا)')}</div>
+        <p class="muted small">المخفيّ تراه الإدارة فقط. جدول الأعمال يظهر لكل من يرى الملتقى (وفي الرابط العمومي)، والمجموعات والتصويت والمسؤوليات للعائلات التي حجزت.</p></div>`);
+    }
+    if (p.agenda) {
+      sections.push(`<div class="card sp-agenda" id="sp-agenda"><div class="section-head"><h3>🗓️ جدول أعمال الملتقى</h3>
+          ${admin ? `<span class="st-aud-actions">${p.show.agenda ? '<span class="badge good">ظاهر</span>' : '<span class="badge general">مخفيّ</span>'}<button class="btn small" id="sp-add-ag">+ نشاط</button></span>` : ''}</div>
+        <div class="sp-filter"><button data-fg="" class="${fg ? '' : 'on'}">👥 الكل</button>${Object.keys(G).map((g) => `<button data-fg="${g}" class="${fg === g ? 'on' : ''}">${STAY_GROUP_ICON[g]} ${esc(G[g])}</button>`).join('')}</div>
+        ${
+          !p.days.length
+            ? '<p class="muted">حدّد تاريخ بداية الملتقى ونهايته (الإعدادات) ليظهر الجدول.</p>'
+            : items.length
+              ? `<div class="table-wrap"><table class="sp-table"><thead><tr><th class="sp-t">الوقت</th>${p.days.map((d) => `<th>${stayDay(d)}</th>`).join('')}</tr></thead>
+                <tbody>${times.map((t) => `<tr><th class="sp-t" dir="ltr">${t ? esc(t) : '—'}</th>${p.days.map((d) => `<td>${cell(d, t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+              : `<p class="muted">${fg ? 'لا أنشطة لهذه المجموعة بعد.' : 'لم تُضف أنشطة بعد.'}</p>`
+        }</div>`);
+    }
+    if (p.members) {
+      const mine = members.filter((m) => m.mine);
+      sections.push(`<div class="card sp-groups"><div class="section-head"><h3>👥 المشاركون حسب المجموعات <small class="muted">(${members.length})</small></h3>
+          ${admin ? `<span class="st-aud-actions">${p.show.groups ? '<span class="badge good">ظاهر</span>' : '<span class="badge general">مخفيّ</span>'}<button class="btn small" id="sp-add-m">+ أسماء</button></span>` : p.participant ? '<button class="btn small" id="sp-add-m">+ فرد من عائلتي</button>' : ''}</div>
+        ${!admin && p.participant ? `<p class="muted small">أضف أفراد عائلتك في مجموعاتهم حتى يُعدّ لكل مجموعة برنامجها${mine.length ? ` · عائلتك: <b>${mine.length}</b>` : ''}.</p>` : ''}
+        <div class="sp-gboxes">${Object.keys(G)
+          .map((g) => {
+            const list = members.filter((m) => m.category === g);
+            return `<div class="sp-gbox ${g}"><div class="sp-ghead"><span>${STAY_GROUP_ICON[g]} <b>${esc(G[g])}</b></span><span class="sp-n">${list.length}</span></div>
+              <ul>${list.map((m) => `<li class="${m.mine ? 'mine' : ''}">${esc(m.full_name)}${admin && m.family ? ` <small class="muted">· ${esc(m.family)}</small>` : ''}${admin || m.mine ? ` <button class="link danger small" data-mdel="${m.id}" title="حذف">✕</button>` : ''}</li>`).join('') || '<li class="muted">—</li>'}</ul>
+              ${p.agenda ? `<button class="link small" data-gprog="${g}">📋 برنامج المجموعة</button>` : ''}</div>`;
+          })
+          .join('')}</div></div>`);
+    }
+    if (p.polls) {
+      sections.push(`<div class="card sp-polls"><div class="section-head"><h3>🗳️ التصويت</h3>
+          ${admin ? `<span class="st-aud-actions">${p.show.polls ? '<span class="badge good">ظاهر</span>' : '<span class="badge general">مخفيّ</span>'}<button class="btn small" id="sp-add-poll">+ تصويت</button></span>` : ''}</div>
+        ${!admin && !p.participant ? '<p class="muted">التصويت للعائلات المشاركة في الملتقى.</p>' : ''}
+        ${polls
+          .map((q) => {
+            const canVote = !admin && p.participant && q.open;
+            return `<div class="sp-poll"><div class="sp-q"><b>${esc(q.question)}</b>${q.open ? '' : ' <span class="badge general">مغلق</span>'}<small class="muted">${q.total} صوت</small></div>
+              ${q.options
+                .map((o, i) => {
+                  const pc = q.total ? Math.round((q.counts[i] / q.total) * 100) : 0;
+                  return `<${canVote ? 'button type="button"' : 'div'} class="sp-opt ${q.my_vote === i ? 'mine' : ''}" ${canVote ? `data-vote="${q.id}" data-opt="${i}"` : ''}>
+                    <i style="width:${pc}%"></i><span>${q.my_vote === i ? '✔ ' : ''}${esc(o)}</span><b>${q.counts[i]} · ${pc}%</b></${canVote ? 'button' : 'div'}>`;
+                })
+                .join('')}
+              ${admin ? `<div class="st-actions"><button class="btn small ghost" data-popen="${q.id}" data-v="${q.open ? 0 : 1}">${q.open ? '🔒 غلق التصويت' : '🔓 فتح التصويت'}</button><button class="link danger small" data-pdel="${q.id}">حذف</button></div>` : canVote ? '<p class="muted small">اضغط على اختيارك (يمكنك تغييره ما دام التصويت مفتوحًا).</p>' : ''}</div>`;
+          })
+          .join('') || '<p class="muted">لا يوجد تصويت بعد.</p>'}</div>`);
+    }
+    if (p.roles) {
+      const dayName = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-TN', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
+      sections.push(`<div class="card sp-roles"><div class="section-head"><h3>🧭 المسؤوليات <small class="muted">(${p.roles.length})</small></h3>
+          ${admin ? `<span class="st-aud-actions">${p.show.roles ? '<span class="badge good">ظاهر</span>' : '<span class="badge general">مخفيّ</span>'}<button class="btn small" id="sp-add-role">+ مسؤول</button></span>` : ''}</div>
+        <p class="muted small">لكل شخص دور يتكفّل به: تواصلوا معه مباشرة لترتيب ما يخصّ دوره.</p>
+        ${p.roles.length ? `<div class="sp-rlist">${p.roles
+          .map((r) => `<div class="sp-role ${admin ? 'edit' : ''}" ${admin ? `data-role="${r.id}"` : ''}>
+              <div class="sp-rrole">🧭 <b>${esc(r.role)}</b>${r.day ? `<span class="sp-g all">📅 ${esc(dayName(r.day))}</span>` : ''}</div>
+              <div class="sp-rwho"><span>👤 ${esc(r.full_name)}</span>${r.phone ? `<span class="phone-line"><a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a>${waButton(r.phone)}</span>` : ''}</div>
+              ${r.note ? `<small class="muted">${esc(r.note)}</small>` : ''}</div>`)
+          .join('')}</div>` : '<p class="muted">لم تُوزَّع المسؤوليات بعد.</p>'}</div>`);
+    }
+    box.innerHTML = sections.join('');
+    wire();
+  };
+  const refresh = async () => {
+    p = await api('GET', guest ? `/api/public/stay/program?event=${eventId}` : `/api/stay/events/${eventId}/program`);
+    draw();
+  };
+  const run = async (fn, ok) => {
+    try {
+      await fn();
+      if (ok) toast(ok);
+      await refresh();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+  const groupChecks = (sel = []) =>
+    `<div class="sp-gchecks">${Object.keys(G).map((g) => `<label class="check"><input type="checkbox" data-grp value="${g}" ${sel.includes(g) ? 'checked' : ''}> ${STAY_GROUP_ICON[g]} ${esc(G[g])}</label>`).join('')}</div>`;
+  const agendaForm = (a) =>
+    openModal(
+      a ? 'تعديل النشاط' : '+ نشاط في جدول الأعمال',
+      `<label>النشاط<input name="title" required maxlength="160" value="${esc(a?.title || '')}" placeholder="مثال: ورشة رسم، جولة في الغابة، سهرة عائلية"></label>
+       <label>اليوم<select name="day">${p.days.map((d) => `<option value="${d}" ${a?.day === d ? 'selected' : ''}>${esc(new Date(d + 'T12:00:00').toLocaleDateString('ar-TN', { weekday: 'long', day: 'numeric', month: 'long' }))}</option>`).join('')}</select></label>
+       <div class="row"><label>من<input type="time" name="start_time" value="${esc(a?.start_time || '')}"></label><label>إلى<input type="time" name="end_time" value="${esc(a?.end_time || '')}"></label></div>
+       <label>المكان<input name="place" maxlength="120" value="${esc(a?.place || '')}"></label>
+       <fieldset class="sl-box"><legend>لمن؟ (دون اختيار = الجميع)</legend>${groupChecks(a?.groups || [])}</fieldset>
+       <label>ملاحظة<input name="note" maxlength="500" value="${esc(a?.note || '')}"></label>
+       ${a ? '<button type="button" class="btn danger small" id="sp-ag-del">حذف النشاط</button>' : ''}`,
+      async (data) => {
+        const body = { ...data, groups: [...document.querySelectorAll('#modal [data-grp]:checked')].map((c) => c.value) };
+        await (a ? api('PUT', `/api/stay/agenda/${a.id}`, body) : api('POST', `/api/stay/events/${eventId}/agenda`, body));
+        toast('حُفظ');
+        await refresh();
+      }
+    );
+  function wire() {
+    box.querySelectorAll('[data-show]').forEach((c) => c.addEventListener('change', () => run(() => api('PUT', `/api/stay/events/${eventId}/show`, { [c.dataset.show]: c.checked }), c.checked ? 'أصبح ظاهرًا للمشاركين' : 'أُخفي')));
+    box.querySelectorAll('[data-fg]').forEach((b) => b.addEventListener('click', () => ((stayProgState.group = b.dataset.fg), draw())));
+    box.querySelectorAll('[data-gprog]').forEach((b) =>
+      b.addEventListener('click', () => {
+        stayProgState.group = b.dataset.gprog;
+        draw();
+        $('#sp-agenda')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+    );
+    $('#sp-add-ag')?.addEventListener('click', () => (p.days.length ? agendaForm(null) : toast('حدّد تواريخ الملتقى أوّلًا (الإعدادات)', true)));
+    box.querySelectorAll('[data-ag]').forEach((el) =>
+      el.addEventListener('click', () => {
+        const a = p.agenda.find((x) => x.id === Number(el.dataset.ag));
+        agendaForm(a);
+        $('#sp-ag-del')?.addEventListener('click', async () => {
+          if (!confirm('حذف هذا النشاط؟')) return;
+          $('#modal').close();
+          run(() => api('DELETE', `/api/stay/agenda/${a.id}`), 'حُذف');
+        });
+      })
+    );
+    $('#sp-add-m')?.addEventListener('click', () =>
+      openModal(
+        admin ? '+ أسماء في مجموعة' : '+ فرد من عائلتي',
+        `<label>المجموعة<select name="category">${Object.keys(G).map((g) => `<option value="${g}">${STAY_GROUP_ICON[g]} ${esc(G[g])}</option>`).join('')}</select></label>
+         <label>${admin ? 'الأسماء (اسم في كل سطر)' : 'الاسم (أو عدّة أسماء، اسم في كل سطر)'}<textarea name="full_name" rows="4" required></textarea></label>
+         ${admin && p.bookings?.length ? `<label>العائلة (اختياري)<select name="booking_id"><option value="">—</option>${p.bookings.map((b) => `<option value="${b.id}">${esc(b.family || '')}</option>`).join('')}</select></label>` : ''}`,
+        async (data) => {
+          const r = await api('POST', `/api/stay/events/${eventId}/members`, data);
+          toast(`أُضيف ${r.added}`);
+          await refresh();
+        }
+      )
+    );
+    box.querySelectorAll('[data-mdel]').forEach((b) => b.addEventListener('click', () => confirm('حذف هذا الاسم؟') && run(() => api('DELETE', `/api/stay/members/${b.dataset.mdel}`))));
+    $('#sp-add-poll')?.addEventListener('click', () =>
+      openModal(
+        '🗳️ تصويت جديد للمشاركين',
+        `<label>السؤال<input name="question" required maxlength="300" placeholder="مثال: أيّ نشاط تفضّلون للسهرة؟"></label>
+         <label>الخيارات (خيار في كل سطر)<textarea name="options" rows="4" required placeholder="سهرة موسيقية\nمسابقة عائلية\nعرض فيلم"></textarea></label>
+         <p class="muted small">يصوّت المشاركون في الملتقى (صوت لكل حساب)، والنتائج يراها المشاركون.</p>`,
+        async (data) => {
+          await api('POST', `/api/stay/events/${eventId}/polls`, data);
+          toast('أُضيف التصويت');
+          await refresh();
+        }
+      )
+    );
+    box.querySelectorAll('[data-popen]').forEach((b) => b.addEventListener('click', () => run(() => api('PUT', `/api/stay/polls/${b.dataset.popen}`, { open: b.dataset.v === '1' }))));
+    box.querySelectorAll('[data-pdel]').forEach((b) => b.addEventListener('click', () => confirm('حذف هذا التصويت ونتائجه؟') && run(() => api('DELETE', `/api/stay/polls/${b.dataset.pdel}`), 'حُذف')));
+    const roleForm = (r) =>
+      openModal(
+        r ? 'تعديل المسؤولية' : '🧭 مسؤول جديد',
+        `<label>الدور / المسؤولية<input name="role" required maxlength="200" value="${esc(r?.role || '')}" placeholder="مثال: الأكل، تنظيم الأطفال، السهرة، النقل…"></label>
+         <div class="row"><label>الاسم (وليّ، تلميذ، مؤطّر…)<input name="full_name" required maxlength="120" value="${esc(r?.full_name || '')}"></label>
+           <label>رقم الهاتف<input name="phone" inputmode="tel" dir="ltr" maxlength="40" value="${esc(r?.phone || '')}"></label></div>
+         <label>اليوم (اختياري)<select name="day"><option value="">طوال الملتقى</option>${p.days.map((d) => `<option value="${d}" ${r?.day === d ? 'selected' : ''}>${esc(new Date(d + 'T12:00:00').toLocaleDateString('ar-TN', { weekday: 'long', day: 'numeric', month: 'long' }))}</option>`).join('')}</select></label>
+         <label>ملاحظة<input name="note" maxlength="300" value="${esc(r?.note || '')}"></label>
+         ${r ? '<button type="button" class="btn danger small" id="sp-role-del">حذف</button>' : ''}`,
+        async (data) => {
+          await (r ? api('PUT', `/api/stay/roles/${r.id}`, data) : api('POST', `/api/stay/events/${eventId}/roles`, data));
+          toast('حُفظ');
+          await refresh();
+        }
+      );
+    $('#sp-add-role')?.addEventListener('click', () => roleForm(null));
+    box.querySelectorAll('[data-role]').forEach((el) =>
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        const r = p.roles.find((x) => x.id === Number(el.dataset.role));
+        roleForm(r);
+        $('#sp-role-del')?.addEventListener('click', async () => {
+          if (!confirm('حذف هذه المسؤولية؟')) return;
+          $('#modal').close();
+          run(() => api('DELETE', `/api/stay/roles/${r.id}`), 'حُذفت');
+        });
+      })
+    );
+    box.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => run(() => api('POST', `/api/stay/polls/${b.dataset.vote}/vote`, { option: Number(b.dataset.opt) }), '✔ تمّ التصويت')));
+  }
+  draw();
 }

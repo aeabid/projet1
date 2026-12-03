@@ -1801,7 +1801,13 @@ test('special periods: copy timetable into exams period, teacher hours follow it
   assert.deepStrictEqual([closed[0].status, closed[0].hours], ['paused', 0]);
   // امتحانات: نسخ الجدول ثم تحريك الحصة (ساعة واحدة)
   await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'ex1', kind: 'exams', title: 'امتحانات', from: day, to: day }] });
+  // دون جدول خاص: تنبيه، والأجرة لا تُحتسب من الجدول الرئيسي في أيّام الامتحانات
+  assert.ok((await admin('GET', '/api/alerts')).body.alerts.some((a) => a.text.includes('دون جدول خاص')));
+  assert.strictEqual((await hoursToday()).reduce((a, x) => a + x.hours, 0), 0);
   const cp = (await admin('POST', '/api/periods/copy', { id: 'ex1' })).body.period;
+  const pm = (await admin('GET', `/api/payroll/${t.id}?month=${month}`)).body;
+  assert.deepStrictEqual(pm.specials.map((x) => [x.id, x.kind, x.my_sessions]), [['ex1', 'exams', 1]]);
+  assert.ok(!(await admin('GET', '/api/alerts')).body.alerts.some((a) => a.text.includes('دون جدول خاص')));
   const mine = cp.sessions.filter((x) => x.teacher_id === t.id);
   assert.strictEqual(mine.length, 1);
   assert.strictEqual((await hoursToday()).reduce((a, x) => a + x.hours, 0), 2);
@@ -2517,6 +2523,119 @@ test('room booking at Dar Oguz: hidden until the director enables it, prices per
   await admin('PUT', '/api/stay/settings', { enabled: false });
   assert.strictEqual((await p('GET', '/api/stay')).status, 403);
   assert.strictEqual((await anon('GET', '/api/public/stay')).status, 403);
+});
+
+test('family meetup invites: any account or an outsider with a new account sees the meetup and books; a public guest becomes an account holder', async () => {
+  const admin = await login('admin', 'admin123');
+  const ev = (await admin('POST', '/api/stay/events', { title: 'ملتقى الدعوات', start_date: '2027-03-10', end_date: '2027-03-12' })).body.event;
+  assert.strictEqual((await admin('PUT', `/api/stay/events/${ev.id}`, { enabled: true, audience: ['support', 'public'] })).status, 200);
+  const room = (await admin('POST', `/api/stay/events/${ev.id}/rooms`, { name: 'غرفة الدعوة', adults: 2, children: 1, price: 100 })).body.room;
+  const room2 = (await admin('POST', `/api/stay/events/${ev.id}/rooms`, { name: 'غرفة الزائر', adults: 2, price: 80 })).body.room;
+  await admin('POST', '/api/users', { role: 'teacher', username: 'inv-t', full_name: 'مؤطّرة مدعوّة', password: 'secret1' });
+  const tUser = (await admin('GET', '/api/users?role=teacher')).body.users.find((u) => u.username === 'inv-t');
+  const t = await login('inv-t', 'secret1');
+  const seesEvent = async (c) => ((await c('GET', `/api/stay?event=${ev.id}`)).body.events || []).some((e) => e.id === ev.id);
+  assert.strictEqual(await seesEvent(t), false);
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/invites`, { user_id: tUser.id })).status, 201);
+  assert.strictEqual(await seesEvent(t), true);
+  assert.strictEqual((await t('GET', '/api/me')).body.user.stay_enabled, true);
+  // شخص من خارج فيد: حساب جديد باسم المستخدم = الهاتف، وكلمة سر تُرسَل كما هي
+  const n = (await admin('POST', `/api/stay/events/${ev.id}/invites`, { full_name: 'سلمى الخارجية', phone: '+216 55 123 987' })).body;
+  assert.strictEqual(n.created, true);
+  assert.strictEqual(n.user.username, '55123987');
+  const creds = (await admin('POST', `/api/users/${n.user.id}/send-login`)).body;
+  const out = await login('55123987', creds.password);
+  assert.strictEqual(await seesEvent(out), true);
+  assert.strictEqual((await out('POST', '/api/stay/bookings', { room_id: room.id, adults: 2, children: 1 })).status, 201);
+  // نفس الرقم مرّة أخرى: نفس الحساب، دون تكرار
+  const again = (await admin('POST', `/api/stay/events/${ev.id}/invites`, { full_name: 'سلمى', phone: '55123987' })).body;
+  assert.deepStrictEqual([again.created, again.user.id], [false, n.user.id]);
+  assert.strictEqual((await admin('GET', `/api/stay/events/${ev.id}/invites`)).body.invites.length, 2);
+  // إلغاء الدعوة: لا يرى الملتقى
+  await admin('DELETE', `/api/stay/events/${ev.id}/invites/${tUser.id}`);
+  assert.strictEqual(await seesEvent(t), false);
+  // زائر بالرابط العمومي ← حساب
+  const g = await call('POST', '/api/public/stay/bookings', { room_id: room2.id, adults: 2, name: 'زائر مسجّل', phone: '22 444 777' });
+  assert.strictEqual(g.status, 201);
+  const acc = (await admin('POST', `/api/stay/bookings/${g.body.booking.id}/account`)).body;
+  assert.strictEqual(acc.user.username, '22444777');
+  const gc = await login('22444777', (await admin('POST', `/api/users/${acc.user.id}/send-login`)).body.password);
+  const mine = (await gc('GET', `/api/stay?event=${ev.id}`)).body;
+  assert.ok(mine.bookings.some((b) => b.room_id === room2.id));
+  assert.strictEqual((await admin('POST', `/api/stay/bookings/${g.body.booking.id}/account`)).status, 400);
+});
+
+test('family meetup program: agenda Sat→Tue, groups by age, polls for participants, each shown or hidden by the supervisor', async () => {
+  const admin = await login('admin', 'admin123');
+  const ev = (await admin('POST', '/api/stay/events', { title: 'ملتقى البرنامج', start_date: '2027-04-03', end_date: '2027-04-06' })).body.event;
+  await admin('PUT', `/api/stay/events/${ev.id}`, { enabled: true, audience: ['public'] });
+  const room = (await admin('POST', `/api/stay/events/${ev.id}/rooms`, { name: 'غرفة البرنامج', adults: 2, children: 2, price: 90 })).body.room;
+  let prog = (await admin('GET', `/api/stay/events/${ev.id}/program`)).body;
+  assert.deepStrictEqual(prog.days, ['2027-04-03', '2027-04-04', '2027-04-05', '2027-04-06']);
+  assert.deepStrictEqual(prog.show, { agenda: false, groups: false, polls: false, roles: false });
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/agenda`, { day: '2027-04-10', title: 'خارج الأيّام' })).status, 400);
+  const a1 = (await admin('POST', `/api/stay/events/${ev.id}/agenda`, { day: '2027-04-03', start_time: '10:00', end_time: '12:00', title: 'ورشة رسم', groups: ['k6', 'k9'] })).body.item;
+  await admin('POST', `/api/stay/events/${ev.id}/agenda`, { day: '2027-04-04', start_time: '20:00', title: 'سهرة عائلية' });
+  assert.strictEqual((await admin('PUT', `/api/stay/agenda/${a1.id}`, { day: '2027-04-03', start_time: '09:30', end_time: '12:00', title: 'ورشة رسم', place: 'القاعة', groups: ['k6'] })).status, 200);
+  // ضيف بحساب وحجز
+  const n = (await admin('POST', `/api/stay/events/${ev.id}/invites`, { full_name: 'عائلة المشاركة', phone: '27 000 111' })).body;
+  const par = await login('27000111', (await admin('POST', `/api/users/${n.user.id}/send-login`)).body.password);
+  const other = (await admin('POST', `/api/stay/events/${ev.id}/invites`, { full_name: 'مدعوّ دون حجز', phone: '27 000 222' })).body;
+  const nob = await login('27000222', (await admin('POST', `/api/users/${other.user.id}/send-login`)).body.password);
+  assert.strictEqual((await par('POST', '/api/stay/bookings', { room_id: room.id, adults: 2, children: 2 })).status, 201);
+  // كل شيء مخفيّ
+  prog = (await par('GET', `/api/stay/events/${ev.id}/program`)).body;
+  assert.strictEqual(prog.participant, true);
+  assert.ok(!prog.agenda && !prog.members && !prog.polls);
+  assert.strictEqual((await par('POST', `/api/stay/events/${ev.id}/members`, { full_name: 'ياسين', category: 'k9' })).status, 403);
+  // جدول الأعمال ظاهر: للجميع (حتى الرابط العمومي)
+  await admin('PUT', `/api/stay/events/${ev.id}/show`, { agenda: true });
+  prog = (await par('GET', `/api/stay/events/${ev.id}/program`)).body;
+  assert.strictEqual(prog.agenda.length, 2);
+  assert.deepStrictEqual(prog.agenda[0].groups, ['k6']);
+  assert.strictEqual((await call('GET', `/api/public/stay/program?event=${ev.id}`)).body.agenda.length, 2);
+  // المجموعات: الإدارة تضيف أسماء، والعائلة تضيف أفرادها
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/members`, { full_name: 'منى\nسامي', category: 'parent' })).body.added, 2);
+  await admin('PUT', `/api/stay/events/${ev.id}/show`, { groups: true });
+  assert.strictEqual((await par('POST', `/api/stay/events/${ev.id}/members`, { full_name: 'ياسين', category: 'k9' })).status, 201);
+  assert.strictEqual((await par('POST', `/api/stay/events/${ev.id}/members`, { full_name: 'x', category: 'bad' })).status, 400);
+  prog = (await par('GET', `/api/stay/events/${ev.id}/program`)).body;
+  assert.strictEqual(prog.members.length, 3);
+  const mineM = prog.members.find((m) => m.mine);
+  assert.strictEqual(mineM.full_name, 'ياسين');
+  const notMine = prog.members.find((m) => !m.mine);
+  assert.strictEqual((await par('DELETE', `/api/stay/members/${notMine.id}`)).status, 403);
+  assert.ok(!(await nob('GET', `/api/stay/events/${ev.id}/program`)).body.members); // دون حجز
+  // التصويت: للمشاركين فقط، والنتائج يرونها
+  const poll = (await admin('POST', `/api/stay/events/${ev.id}/polls`, { question: 'السهرة؟', options: 'موسيقى\nمسابقة' })).body.poll;
+  assert.strictEqual((await par('POST', `/api/stay/polls/${poll.id}/vote`, { option: 1 })).status, 403);
+  await admin('PUT', `/api/stay/events/${ev.id}/show`, { polls: true });
+  assert.strictEqual((await par('POST', `/api/stay/polls/${poll.id}/vote`, { option: 1 })).status, 200);
+  assert.strictEqual((await par('POST', `/api/stay/polls/${poll.id}/vote`, { option: 0 })).status, 200); // يغيّر صوته
+  assert.strictEqual((await nob('POST', `/api/stay/polls/${poll.id}/vote`, { option: 0 })).status, 403);
+  prog = (await par('GET', `/api/stay/events/${ev.id}/program`)).body;
+  assert.deepStrictEqual([prog.polls[0].counts, prog.polls[0].my_vote, prog.polls[0].total], [[1, 0], 0, 1]);
+  await admin('PUT', `/api/stay/polls/${poll.id}`, { open: false });
+  assert.strictEqual((await par('POST', `/api/stay/polls/${poll.id}/vote`, { option: 1 })).status, 400);
+  // 🧭 المسؤوليات: مخفيّة ثمّ ظاهرة للمشاركين
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/roles`, { full_name: 'هالة', phone: '12', role: 'الأكل' })).status, 400);
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/roles`, { full_name: 'هالة', phone: '22 333 444', role: 'الأكل', day: '2027-04-09' })).status, 400);
+  const role = (await admin('POST', `/api/stay/events/${ev.id}/roles`, { full_name: 'هالة', phone: '22 333 444', role: 'الأكل', day: '2027-04-06' })).body.role;
+  await admin('POST', `/api/stay/events/${ev.id}/roles`, { full_name: 'كريم (تلميذ)', phone: '55 666 777', role: 'تنظيم الأطفال' });
+  assert.ok(!(await par('GET', `/api/stay/events/${ev.id}/program`)).body.roles);
+  await admin('PUT', `/api/stay/events/${ev.id}/show`, { roles: true });
+  let roles = (await par('GET', `/api/stay/events/${ev.id}/program`)).body.roles;
+  assert.strictEqual(roles.length, 2);
+  assert.ok(roles.some((r) => r.role === 'الأكل' && r.day === '2027-04-06' && r.phone === '22 333 444'));
+  assert.ok(!(await nob('GET', `/api/stay/events/${ev.id}/program`)).body.roles);
+  assert.strictEqual((await par('POST', `/api/stay/events/${ev.id}/roles`, { full_name: 'x', role: 'y' })).status, 403);
+  await admin('PUT', `/api/stay/roles/${role.id}`, { full_name: 'هالة', phone: '22 333 444', role: 'الأكل يوم الثلاثاء', day: '2027-04-06' });
+  await admin('DELETE', `/api/stay/roles/${role.id}`);
+  roles = (await admin('GET', `/api/stay/events/${ev.id}/program`)).body.roles;
+  assert.deepStrictEqual(roles.map((r) => r.role), ['تنظيم الأطفال']);
+  // إخفاء من جديد
+  await admin('PUT', `/api/stay/events/${ev.id}/show`, { agenda: false });
+  assert.ok(!(await call('GET', `/api/public/stay/program?event=${ev.id}`)).body.agenda);
 });
 
 test('game v2: branches (حساب/إيقاظ), topics and comprehensive questions, images, new kinds, wrong answers come back first, per-student stats', async () => {
