@@ -2385,6 +2385,42 @@ test('room booking at Dar Oguz: hidden until the director enables it, prices per
   // غرفة مخفيّة لا تظهر للولي
   await admin('PUT', `/api/stay/rooms/${a0.rooms[0].id}`, { active: false });
   assert.strictEqual((await p('GET', '/api/stay')).body.rooms.length, 16);
+  // 💰 المبلغ الجملي (سعر الليلة × عدد الليالي، أو ما يحدّده المشرف) والدفعات
+  const ev0 = (await admin('GET', '/api/stay')).body;
+  assert.strictEqual(ev0.settings.nights, 3);
+  const qb = ev0.bookings.find((x) => x.room_id === rimel6.id && x.status !== 'cancelled');
+  assert.strictEqual(qb.total, 960);
+  assert.strictEqual((await p('PUT', `/api/stay/bookings/${qb.id}/total`, { total: 900 })).status, 403);
+  await admin('PUT', `/api/stay/bookings/${qb.id}/total`, { total: 900 });
+  assert.strictEqual((await q('POST', `/api/stay/bookings/${qb.id}/payments`, { amount: 100 })).status, 403);
+  assert.strictEqual((await admin('POST', `/api/stay/bookings/${qb.id}/payments`, { amount: 0 })).status, 400);
+  const pay1 = (await admin('POST', `/api/stay/bookings/${qb.id}/payments`, { amount: 300, paid_on: '2026-11-20' })).body.payment;
+  await admin('POST', `/api/stay/bookings/${qb.id}/payments`, { amount: 200, note: 'تسبقة ثانية' });
+  const mineQ = (await q('GET', '/api/stay')).body.bookings.find((x) => x.id === qb.id);
+  assert.deepStrictEqual([mineQ.total, mineQ.paid, mineQ.remaining, mineQ.payments.length], [900, 500, 400, 2]);
+  assert.strictEqual((await admin('DELETE', `/api/stay/payments/${pay1.id}`)).status, 200);
+  assert.strictEqual((await q('GET', '/api/stay')).body.bookings.find((x) => x.id === qb.id).remaining, 700);
+
+  // 🏕️ ملتقى جديد: بغرف منسوخة أو غرف جديدة، ولا يظهر قبل تفعيله
+  assert.strictEqual((await admin('POST', '/api/stay/events', { title: 'ملتقى الربيع', start_date: '2027-04-01', end_date: '2027-03-30' })).status, 400);
+  const ev2 = (await admin('POST', '/api/stay/events', { title: 'ملتقى الربيع', venue: 'نزل الواحة', start_date: '2027-04-01', end_date: '2027-04-03', copy_from: ev0.event.id })).body.event;
+  assert.strictEqual(ev2.nights, 2);
+  const a2 = (await admin('GET', `/api/stay?event=${ev2.id}`)).body;
+  assert.strictEqual(a2.rooms.length, 17);
+  assert.ok(a2.rooms.every((r) => r.price == null && r.status === 'free'));
+  assert.strictEqual(a2.events.length, 2);
+  const extra = (await admin('POST', `/api/stay/events/${ev2.id}/rooms`, { name: 'Bungalow 1', kind: 'room', adults: 2, children: 1, price: 150, features: 'مكيّف، شرفة' })).body.room;
+  assert.deepStrictEqual(extra.features, ['مكيّف', 'شرفة']);
+  assert.strictEqual((await p('GET', `/api/stay?event=${ev2.id}`)).body.event.id, ev0.event.id);
+  assert.strictEqual((await p('POST', '/api/stay/bookings', { room_id: extra.id, adults: 2 })).status, 404);
+  await admin('PUT', `/api/stay/events/${ev2.id}`, { enabled: true, audience: ['support'] });
+  const pv = (await p('GET', `/api/stay?event=${ev2.id}`)).body;
+  assert.strictEqual(pv.events.length, 2);
+  assert.strictEqual(pv.settings.title, 'ملتقى الربيع');
+  assert.strictEqual((await p('POST', '/api/stay/bookings', { room_id: extra.id, adults: 2, children: 1 })).status, 201);
+  assert.strictEqual((await p('GET', `/api/stay?event=${ev2.id}`)).body.bookings[0].total, 300);
+  await admin('PUT', `/api/stay/events/${ev2.id}`, { archived: true });
+
   // الإخفاء من جديد
   await admin('PUT', '/api/stay/settings', { enabled: false });
   assert.strictEqual((await p('GET', '/api/stay')).status, 403);
