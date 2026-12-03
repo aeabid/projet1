@@ -702,7 +702,7 @@ const HASH_PERM = {
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
   '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
 };
-const GROUP_PERM = { 'دروس الدعم': 'school', 'البرنامج التربوي': 'school', 'التواصل': 'school', 'إدارة المركز': 'school' };
+const GROUP_PERM = { 'دروس الدعم': 'school', 'الدورات والأنشطة': 'school', 'البرنامج التربوي': 'school', 'التواصل': 'school', 'إدارة المركز': 'school' };
 // صفحات المعلم والمؤطّر والولي التي يمكن للمدير إيقافها (صفحة الصلاحيات)
 const FEATURE_HASH = {
   '#/attendance': ['teacher.attendance'], '#/evaluations': ['teacher.evaluations'], '#/overview': ['teacher.evaluations'],
@@ -744,7 +744,7 @@ const NAV = {
         ['#/payroll', 'رواتب مدرّسي الدعم'],
         ['', 'التقييم'],
         ['#/evaluations', 'إدخال الملاحظات'],
-        ['#/overview', 'الرؤية الإجمالية والطباعة'],
+        ['#/overview', 'الرؤية الإجمالية'],
         ['#/tasks', 'تمارين وأنشطة القسم'],
         ['#/group-message', 'رسالة لكامل القسم'],
       ],
@@ -755,7 +755,6 @@ const NAV = {
         ['#/program/board', 'لوحة التحكم'],
         ['#/program', 'قائمة الأطفال'],
         ['#/program/classes', 'الأقسام'],
-        ['#/program/requests', 'طلبات التسجيل'],
         ['#/program/attendance', 'الغيابات'],
         ['#/program/timetable', 'جداول الأوقات'],
         ['#/program/posts', 'أنشطة ورسائل الأقسام'],
@@ -765,8 +764,13 @@ const NAV = {
         ['#/program/notes', 'ملاحظات المؤطّرين'],
       ],
     },
-    ['#/courses', 'الدورات والأنشطة'],
-    ['#/stay', 'الملتقى العائلي - ديسمبر 2026'],
+    {
+      label: 'الدورات والأنشطة',
+      items: [
+        ['#/courses', 'الدورات والأنشطة'],
+        ['#/stay', 'الملتقى العائلي - ديسمبر 2026'],
+      ],
+    },
     {
       label: 'إدارة المركز',
       items: [
@@ -898,7 +902,7 @@ const ICON_PATHS = {
 };
 const icon = (name) =>
   `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.grid}</svg>`;
-const GROUP_ICONS = { 'دروس الدعم': 'book', 'البرنامج التربوي': 'spark', 'إدارة المركز': 'building', 'المالية والمحاسبة': 'wallet', 'التواصل': 'chat', 'الحسابات': 'users' };
+const GROUP_ICONS = { 'دروس الدعم': 'book', 'الدورات والأنشطة': 'flag', 'البرنامج التربوي': 'spark', 'إدارة المركز': 'building', 'المالية والمحاسبة': 'wallet', 'التواصل': 'chat', 'الحسابات': 'users' };
 const LINK_ICONS = {
   '#/home': 'home', '#/courses': 'flag', '#/students': 'users', '#/timetable': 'calendar', '#/program/timetable': 'calendar',
   '#/attendance': 'check', '#/program/attendance': 'check', '#/program/classes': 'grid', '#/messages': 'chat', '#/my-pay': 'wallet', '#/program/pay': 'wallet',
@@ -2301,14 +2305,25 @@ ${secTimetable}${secTasks}${secNotes}${secAbsences}`
   $('#status-quick')?.addEventListener('change', async (e) => {
     const status = e.target.value;
     let end_date;
-    if (['left', 'stopped'].includes(status)) {
-      end_date = prompt('تاريخ الخروج / التوقف (YYYY-MM-DD):', today());
-      if (end_date === null) return (e.target.value = student.status);
-    }
-    try {
+    const save = async (end_date) => {
       await api('PATCH', `/api/students/${id}/status`, { status, end_date });
       toast(`الحالة: ${STATUS_LABELS[status]}`);
       reload();
+    };
+    // الخروج / التوقّف: التاريخ من رزنامة (لا كتابة يدويّة)
+    if (['left', 'stopped'].includes(status)) {
+      e.target.value = student.status;
+      openModal(
+        status === 'left' ? '🚪 خروج التلميذ' : '⏸ توقّف التلميذ',
+        `<p class="muted">${esc(student.full_name)}</p>
+         <label>تاريخ ${status === 'left' ? 'الخروج' : 'التوقّف'}<input type="date" name="end_date" value="${today()}" required></label>`,
+        async (d) => save(d.end_date)
+      );
+      $('#modal-form button[type=submit]').textContent = 'تأكيد';
+      return;
+    }
+    try {
+      await save(undefined);
     } catch (err) {
       e.target.value = student.status;
       toast(err.message, true);

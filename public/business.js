@@ -1841,8 +1841,8 @@ async function viewProgramBoard(el) {
       <div class="stat warn"><b>${fmtMoney(owed)}</b><span>مبالغ غير مدفوعة</span></div>
     </div>
     <div id="pb-req"></div>
-    <div id="program-board"></div>
     ${regLinksCard('program')}
+    <div id="program-board"></div>
     <details class="card fold"><summary><h3>🏫 الأقسام <span class="badge">${classes.length}</span></h3></summary><ul class="levels">${classes
       .map((k) => `<li><a href="#/program" data-class="${k.id}">${esc(k.name)}${k.age_range ? ` <span class="muted small">${esc(k.age_range)}</span>` : ''}</a>
         <b>${active.filter((c) => c.class_id === k.id).length}</b></li>`)
