@@ -2007,41 +2007,87 @@ async function viewProgramNotes(el) {
 async function viewProgramPay(el) {
   if (state.user.role === 'teacher') return viewMyProgramPay(el);
   el.innerHTML = `
-    <div class="page-head"><div><a href="#/home" class="muted small">→ الرئيسية</a><h2>💸 خلاص المؤطّرين</h2>
-      <p class="muted">أجرة شهرية لكل مؤطّر. حدّد الأجرة من «قائمة المؤطّرين».</p></div>${monthPicker('sp-month')}</div>
-    <div id="sp-body"></div>
-    <div id="sp-ledger"></div>`;
+    <div class="page-head"><div><h2>💸 خلاص المؤطّرين</h2>
+      <p class="muted small">أجرة شهرية أو عن كل طفل يدفع، ابتداءً من تاريخ دخول المؤطّر (الشهر الأوّل بالأيّام). المتطوّعون معفون من الخلاص. الأجرة وتاريخ الدخول من <a href="#/program/staff">قائمة المؤطّرين</a>.</p></div>
+      ${monthPicker('sp-month')}</div>
+    <div id="sp-body"><p class="muted">جاري التحميل…</p></div>`;
+  let view = studentsView('spView');
   const load = async () => {
     const month = $('#sp-month').value;
     const r = await api('GET', '/api/program/staff-pay?month=' + month);
+    if (!$('#sp-body')) return;
+    const paying = r.staff.filter((s) => !s.volunteer);
+    const vols = r.staff.filter((s) => s.volunteer);
+    const status = (s) => (s.not_started ? 'none' : s.remaining > 0 ? 'due' : s.expected > 0 || s.paid > 0 ? 'ok' : 'none');
+    const basis = (s) =>
+      s.not_started
+        ? `<span class="muted">يبدأ ${fmtDate(s.program_start)}</span>`
+        : s.pay_per_child
+        ? `${fmtMoney(s.pay_per_child)} × ${s.children_count} طفل${s.monthly_salary ? ` + ${fmtMoney(s.monthly_salary)}` : ''}`
+        : s.monthly_salary
+        ? `${fmtMoney(s.monthly_salary)} / شهر${s.prorata ? ` <span class="badge average">من ${fmtDate(s.program_start)}</span>` : ''}`
+        : '<span class="error small">الأجرة غير محدّدة</span>';
+    const since = (s) => (s.program_start ? `<span class="muted small">📅 منذ ${fmtDate(s.program_start)}</span>` : '<a class="pr-warn" href="#/program/staff">⚠️ تاريخ الدخول غير محدّد</a>');
+    const pays = (s) =>
+      `${s.advances.map((a) => `<span class="badge average">تسبقة ${fmtMoney(a.amount)} · ${fmtDate(a.date)} <button class="link danger small" data-undo="${a.id}" title="إلغاء">✕</button></span>`).join(' ')}
+       ${s.payment ? `<span class="badge good">✓ ${fmtMoney(s.payment.amount)} · ${fmtDate(s.payment.date)} <button class="link danger small" data-undo="${s.payment.id}" title="إلغاء">✕</button></span>` : ''}`;
+    const actions = (s) =>
+      s.payment || s.not_started
+        ? ''
+        : `<span class="sp-act"><button class="btn small" data-pay="${s.id}">💸 خلاص</button><button class="btn small ghost" data-adv="${s.id}">+ تسبقة</button></span>`;
+    const remainCell = (s) => (s.remaining > 0 ? `<b class="owed">${fmtMoney(s.remaining)}</b>` : s.expected > 0 || s.paid > 0 ? '<span class="badge good">خالص</span>' : '—');
     $('#sp-body').innerHTML = `
-      <div class="stats compact">
-        <div class="stat"><b>${fmtMoney(r.total_due)}</b><span>مجموع الأجور الشهرية</span></div>
-        <div class="stat good"><b>${fmtMoney(r.total_paid)}</b><span>مدفوع في ${esc(monthLabel(month))}</span></div>
-        <div class="stat warn"><b>${fmtMoney(Math.max(r.total_due - r.total_paid, 0))}</b><span>باقي</span></div>
+      <div class="fb-kpis four">
+        <div class="fb-kpi net"><span>المؤطّرون · ${esc(monthLabel(month))}</span><b>${paying.length}</b><small>${vols.length ? `+ ${vols.length} متطوّع` : 'بأجرة'}</small></div>
+        <div class="fb-kpi out"><span>المستحق هذا الشهر</span><b>${fmtMoney(r.total_due)}</b><small>حسب تاريخ دخول كل مؤطّر</small></div>
+        <div class="fb-kpi in"><span>المدفوع</span><b>${fmtMoney(r.total_paid)}</b><small>خلاص وتسبقات</small></div>
+        <div class="fb-kpi ${r.total_remaining > 0 ? 'out' : 'in'}"><span>الباقي للخلاص</span><b>${fmtMoney(r.total_remaining)}</b><small>${paying.filter((s) => s.remaining > 0).length} مؤطّر</small></div>
       </div>
-      <section class="card">${
-        r.staff.length
-          ? `<ul class="levels">${r.staff
+      <div class="filters">${viewToggle()}</div>
+      ${
+        !paying.length
+          ? '<div class="card muted">لا يوجد مؤطّرون بأجرة. أضفهم من «قائمة المؤطّرين».</div>'
+          : view === 'cards'
+          ? `<div class="scards">${paying
               .map(
-                (s) => `<li><span><b>${esc(s.full_name)}</b> <span class="muted small">${esc(s.classes || 'دون قسم')}</span>
-                    <div class="muted small">${
-                      s.pay_per_child
-                        ? `${fmtMoney(s.pay_per_child)} عن كل طفل × ${s.children_count}${s.monthly_salary ? ` + ${fmtMoney(s.monthly_salary)}` : ''} = <b>${fmtMoney(s.expected)}</b>`
-                        : `الأجرة: ${s.monthly_salary ? fmtMoney(s.monthly_salary) : 'غير محدّدة'}`
-                    }</div></span>
-                  <span class="sp-pays">${s.advances
-                    .map((a) => `<span class="badge average">تسبقة ${fmtMoney(a.amount)} · ${fmtDate(a.date)}</span> <button class="link danger small" data-undo="${a.id}">إلغاء</button>`)
-                    .join('')}${
-                    s.payment
-                      ? `<span class="badge good">✓ ${fmtMoney(s.payment.amount)} · ${fmtDate(s.payment.date)}</span> <button class="link danger small" data-undo="${s.payment.id}">إلغاء</button>`
-                      : `${s.advances.length && s.expected ? `<span class="muted small">باقي ${fmtMoney(s.remaining)}</span>` : ''}
-                         <button class="btn small ghost" data-adv="${s.id}">+ تسبقة</button><button class="btn small" data-pay="${s.id}">خلاص ${esc(monthLabel(month))}</button>`
-                  }</span></li>`
+                (s) => `<article class="scard pr-card ${status(s)}" style="--lv:${status(s) === 'due' ? 330 : status(s) === 'ok' ? 152 : 230}">
+                  <div class="sc-head">${avatar({ full_name: s.full_name }, 'md')}
+                    <div class="sc-id"><h3>${esc(s.full_name)}</h3><div class="sc-tags"><span class="sc-level">${basis(s)}</span></div>
+                      <div class="muted small">${esc(s.classes || 'دون قسم')}</div>${since(s)}</div></div>
+                  <div class="sc-stats">
+                    <div class="sc-stat"><b>${fmtMoney(s.expected)}</b><span>المستحق</span></div>
+                    <div class="sc-stat"><b>${fmtMoney(s.paid)}</b><span>المدفوع</span></div>
+                    <div class="sc-stat ${status(s) === 'due' ? 'owe' : status(s) === 'ok' ? 'ok' : ''}"><b>${s.remaining > 0 ? fmtMoney(s.remaining) : status(s) === 'ok' ? '✓' : '—'}</b><span>${s.remaining > 0 ? 'الباقي' : status(s) === 'ok' ? 'خالص' : 'الباقي'}</span></div>
+                  </div>
+                  <div class="sp-pays">${pays(s)}</div>
+                  <div class="sc-actions">${actions(s)}${waNumber(s.phone) ? waButton(s.phone) : ''}</div>
+                </article>`
               )
-              .join('')}</ul>`
-          : '<p class="muted">لا يوجد مؤطّرون. أضفهم من «قائمة المؤطّرين».</p>'
-      }</section>`;
+              .join('')}</div>`
+          : `<div class="table-wrap as-table"><table>
+              <thead><tr><th>المؤطّر</th><th>الأجرة</th><th>المستحق</th><th>المدفوع</th><th>الباقي</th><th></th></tr></thead>
+              <tbody>${paying
+                .map(
+                  (s) => `<tr>
+                    <td><span class="who-cell">${avatar({ full_name: s.full_name }, 'sm')}<b>${esc(s.full_name)}</b></span>
+                      <div class="muted small">${esc(s.classes || 'دون قسم')}</div>${since(s)}</td>
+                    <td class="nowrap">${basis(s)}</td>
+                    <td class="nowrap">${fmtMoney(s.expected)}</td>
+                    <td class="nowrap">${fmtMoney(s.paid)}<div>${pays(s)}</div></td>
+                    <td class="nowrap">${remainCell(s)}</td>
+                    <td class="nowrap">${actions(s)}</td>
+                  </tr>`
+                )
+                .join('')}</tbody></table></div>`
+      }
+      ${
+        vols.length
+          ? `<section class="card sp-vols"><h3>🤝 المتطوّعون <small class="muted">(معفون من الخلاص)</small></h3><ul class="levels">${vols
+              .map((s) => `<li><span><b>${esc(s.full_name)}</b> <span class="muted small">${esc(s.classes || 'دون قسم')}</span></span>${since(s)}</li>`)
+              .join('')}</ul></section>`
+          : ''
+      }`;
+    bindViewToggle($('#sp-body'), 'spView', () => view, (v) => (view = v), load);
     $('#sp-body').querySelectorAll('[data-pay]').forEach((b) =>
       b.addEventListener('click', () => {
         const s = r.staff.find((x) => x.id === Number(b.dataset.pay));

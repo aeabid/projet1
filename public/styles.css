@@ -3154,3 +3154,6 @@ body.st-tour-open { overflow: hidden; }
 .st-pays-list { display: block; color: var(--muted); }
 .st-table tfoot th { background: var(--soft); }
 .pg-s.program { background: #fce7f3; border-inline-start-color: #db2777; color: #831843; }
+.sp-act { display: inline-flex; flex-direction: column; gap: .3rem; }
+.sc-actions .sp-act { flex-direction: row; }
+.sp-vols { margin-top: 1rem; }

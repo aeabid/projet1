@@ -3030,7 +3030,8 @@ async function issuePassword(u, onDone) {
 
 // أجرة المؤطّر: شهرية، أو عن كل طفل يدفع، أو متطوّع
 function programPayFields(u = {}) {
-  return `<label class="check vol-check"><input type="checkbox" name="volunteer" ${u.volunteer ? 'checked' : ''}> 🤝 <b>متطوّع</b> — بلا أجرة</label>
+  return `<label>📅 تاريخ الدخول <small class="muted">(الأجرة تُحتسب ابتداءً منه، والشهر الأوّل بالأيّام)</small><input type="date" name="program_start" value="${esc(u.program_start || '')}"></label>
+    <label class="check vol-check"><input type="checkbox" name="volunteer" ${u.volunteer ? 'checked' : ''}> 🤝 <b>متطوّع</b> — بلا أجرة، معفى من الخلاص كل شهر</label>
     <div class="row pay-fields"><label>الأجرة الشهرية الثابتة (د.ت)<input name="monthly_salary" inputmode="decimal" value="${esc(u.monthly_salary ?? '')}" placeholder="مثال: 500"></label>
       <label>أو مبلغ عن كل طفل يدفع (د.ت)<input name="pay_per_child" inputmode="decimal" value="${esc(u.pay_per_child ?? '')}" placeholder="مثال: 40"></label></div>`;
 }

@@ -923,6 +923,19 @@ test('program facilitators paid monthly, class formulas, partners share (super a
   assert.deepStrictEqual([me.payment.amount, me.paid, me.remaining], [450, 600, 0]);
   const fac = await login('fac1', 'secret1');
   assert.strictEqual((await fac('GET', '/api/program/staff-pay')).body.staff.length, 1);
+  // 📅 تاريخ الدخول: لا أجرة قبله، وشهر الدخول بالأيّام؛ المتطوّع معفى من الخلاص
+  const f2 = (await admin('POST', '/api/users', { role: 'teacher', username: 'fac2', full_name: 'Fac Two', password: 'secret1', program_staff: true, monthly_salary: 300, program_start: '2026-09-21' })).body.user;
+  const sep = (await admin('GET', '/api/program/staff-pay?month=2026-09')).body.staff.find((s) => s.id === f2.id);
+  assert.deepStrictEqual([sep.expected, sep.prorata], [100, 0.333]);
+  const aug = (await admin('GET', '/api/program/staff-pay?month=2026-08')).body.staff.find((s) => s.id === f2.id);
+  assert.deepStrictEqual([aug.expected, aug.not_started], [0, true]);
+  assert.strictEqual((await admin('GET', '/api/program/staff-pay?month=2026-10')).body.staff.find((s) => s.id === f2.id).expected, 300);
+  assert.strictEqual((await admin('POST', '/api/users', { role: 'teacher', username: 'fac3', full_name: 'Fac Bad', password: 'secret1', program_staff: true, program_start: '21/09' })).status, 400);
+  await admin('PUT', `/api/users/${f2.id}`, { full_name: 'Fac Two', username: 'fac2', program_staff: true, volunteer: true, program_start: '2026-09-21' });
+  const vol = (await admin('GET', '/api/program/staff-pay?month=2026-10')).body.staff.find((s) => s.id === f2.id);
+  assert.deepStrictEqual([vol.volunteer, vol.expected, vol.remaining], [true, 0, 0]);
+  assert.strictEqual((await admin('POST', `/api/program/staff/${f2.id}/pay`, { month: '2026-10', amount: 50 })).status, 400);
+  assert.ok(!(await admin('GET', '/api/salaries?month=2026-10')).body.groups.find((g) => g.key === 'program').people.some((p) => p.id === f2.id));
 
   // الشركاء: للمشرف العام فقط
   await pool.query(`UPDATE users SET super_admin = false WHERE username = 'admin'`);

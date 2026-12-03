@@ -1312,3 +1312,6 @@ CREATE TABLE IF NOT EXISTS stay_payments (
 );
 CREATE INDEX IF NOT EXISTS stay_payments_booking ON stay_payments (booking_id);
 ALTER TABLE stay_payments ENABLE ROW LEVEL SECURITY;
+
+-- 🎨 تاريخ دخول المؤطّر: الأجرة تُحتسب ابتداءً منه (الشهر الأوّل بالـ prorata)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS program_start DATE;
