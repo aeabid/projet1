@@ -1734,6 +1734,20 @@ test('special periods: copy timetable into exams period, teacher hours follow it
   assert.strictEqual(after.reduce((a, x) => a + x.hours, 0), 2); // ساعة دعم + ساعة مهارات
   assert.ok(after.every((x) => x.timetable_id === null));
   assert.strictEqual((await admin('POST', '/api/periods/copy', { id: 'nope' })).status, 404);
+  // ⚡ دروس مكثّفة: حصص البرنامج التربوي (قسم) في نفس الجدول الخاص، دون أن تُحسب في ساعات الدعم
+  assert.strictEqual((await admin('GET', '/api/periods')).body.kinds.holiday, 'دروس مكثّفة');
+  const pk = (await admin('POST', '/api/program/classes', { name: 'قسم المكثّف' })).body.class;
+  const hol = { id: 'h1', kind: 'holiday', from: day, to: day, sessions: [{ date: day, start: '09:00', end: '10:00', kind: 'program', class_id: 999999 }] };
+  assert.strictEqual((await admin('PUT', '/api/periods', { rest_days: [], periods: [hol] })).status, 400);
+  hol.sessions = [
+    { date: day, start: '09:00', end: '10:00', kind: 'program', class_id: pk.id, label: 'ورشة' },
+    { date: day, start: '09:30', end: '10:30', kind: 'program', class_id: pk.id },
+  ];
+  assert.strictEqual((await admin('PUT', '/api/periods', { rest_days: [], periods: [hol] })).status, 409);
+  hol.sessions.pop();
+  const hs = (await admin('PUT', '/api/periods', { rest_days: [], periods: [hol] })).body.periods[0];
+  assert.deepStrictEqual([hs.title, hs.sessions[0].class_name, hs.sessions[0].level], ['دروس مكثّفة', 'قسم المكثّف', '']);
+  assert.strictEqual((await hoursToday()).reduce((a, x) => a + x.hours, 0), 0);
   await admin('PUT', '/api/periods', { rest_days: [], periods: [] });
 });
 

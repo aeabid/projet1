@@ -4164,15 +4164,17 @@ function enableSlotDrag(host, slots, save) {
 }
 
 // ---------- الامتحانات والعطل (جدول خاص بتاريخ بداية ونهاية) والراحة الأسبوعية ----------
-const PERIOD_ICON = { exams: '📝', holiday: '🏖️', closed: '🛌' };
+const PERIOD_ICON = { exams: '📝', holiday: '⚡', closed: '🛌' };
 // levels: المستويات المعنية (الولي: مستويات أبنائه؛ المعلم: مستوياته)، فارغ = الكل
-function periodsBox(data, { levels = null, admin = false, teacherId = null } = {}) {
+// classes: أقسام البرنامج التربوي لأبناء الولي (حصص «تربوي» في الجدول الخاص)
+function periodsBox(data, { levels = null, admin = false, teacherId = null, classes = null } = {}) {
   const t = today();
   const list = data.periods.filter((p) => p.to >= addDaysIso(t, -7));
   const rest = data.rest_days.map((d) => DAYS_AR[d - 1]).join('، ');
-  const mine = (x) => (teacherId ? x.teacher_id === teacherId : !x.level || !levels || levels.includes(x.level));
+  const mine = (x) =>
+    teacherId ? x.teacher_id === teacherId : x.kind === 'program' ? !!classes?.includes(x.class_id) : !!levels && (!x.level || levels.includes(x.level));
   return `<section class="card periods">
-    <div class="section-head"><h3>📆 الامتحانات والعطل والراحة</h3>${admin ? '<button class="btn ghost small" id="per-edit">⚙️ تعديل</button>' : ''}</div>
+    <div class="section-head"><h3>📆 الامتحانات والدروس المكثّفة والراحة</h3>${admin ? '<button class="btn ghost small" id="per-edit">⚙️ تعديل</button>' : ''}</div>
     ${rest ? `<p class="per-rest">🛌 الراحة الأسبوعية (المركز مغلق): <b>${esc(rest)}</b></p>` : ''}
     ${list.length
       ? list
@@ -4190,13 +4192,13 @@ function periodsBox(data, { levels = null, admin = false, teacherId = null } = {
                 ? ''
                 : ses.length
                 ? `<ul class="per-ses">${ses
-                    .map((x) => `<li><b>${esc(fmtDate(x.date))}</b><span dir="ltr">${esc(x.start)}–${esc(x.end)}</span><span>${x.kind === 'skills' ? '🎯 ' : ''}${esc(x.subject_name || x.label || '')}</span>${x.teacher_name && !teacherId ? `<small class="muted">👩‍🏫 ${esc(x.teacher_name)}</small>` : ''}${x.level && (teacherId || !levels?.length) ? `<small class="muted">${esc(levelLabel(x.level))}</small>` : ''}</li>`)
+                    .map((x) => `<li><b>${esc(fmtDate(x.date))}</b><span dir="ltr">${esc(x.start)}–${esc(x.end)}</span><span>${x.kind === 'skills' ? '🎯 ' : x.kind === 'program' ? '🎨 ' : ''}${esc(x.kind === 'program' ? [x.class_name, x.label].filter(Boolean).join(' — ') : x.subject_name || x.label || '')}</span>${x.teacher_name && !teacherId ? `<small class="muted">👩‍🏫 ${esc(x.teacher_name)}</small>` : ''}${x.level && (teacherId || !levels?.length) ? `<small class="muted">${esc(levelLabel(x.level))}</small>` : ''}</li>`)
                     .join('')}</ul>`
-                : `<p class="muted small">${p.kind === 'holiday' ? 'لا حصص خلال هذه العطلة.' : 'الجدول الخاص بهذه الفترة لم يُضبط بعد.'}</p>`}
+                : `<p class="muted small">${p.kind === 'holiday' ? 'لا حصص لك في هذه الدروس المكثّفة.' : 'الجدول الخاص بهذه الفترة لم يُضبط بعد.'}</p>`}
             </details>`;
           })
           .join('')
-      : `<p class="muted small">لا امتحانات ولا عطل مبرمجة.${admin ? ' اضغط «⚙️ تعديل» لإضافتها.' : ''}</p>`}
+      : `<p class="muted small">لا امتحانات ولا دروس مكثّفة مبرمجة.${admin ? ' اضغط «⚙️ تعديل» لإضافتها.' : ''}</p>`}
   </section>`;
 }
 const addDaysIso = (d, n) => {
@@ -4226,7 +4228,7 @@ function periodsEditor(data, onDone) {
     });
   };
   openModal(
-    '📆 الامتحانات والعطل والراحة',
+    '📆 الامتحانات والدروس المكثّفة والراحة',
     `<label>🛌 الراحة الأسبوعية <small class="muted">(المركز مغلق في الدعم، وعدّاد المدرّسين متوقّف)</small></label>
      <div class="pe-rest">${DAYS_AR.map((d, i) => `<label class="chip-check"><input type="checkbox" data-rest="${i + 1}" ${rest.has(i + 1) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
      <div id="pe-list"></div>
@@ -4255,8 +4257,13 @@ const PG_PX = 56; // بكسل في الساعة
 const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const toHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 async function viewPeriodGrid(el, id) {
-  const [data, { users: teachersAll }] = await Promise.all([api('GET', '/api/periods'), api('GET', '/api/users?role=teacher')]);
+  const [data, { users: teachersAll }, { classes: progClasses = [] }] = await Promise.all([
+    api('GET', '/api/periods'),
+    api('GET', '/api/users?role=teacher'),
+    api('GET', '/api/program').catch(() => ({ classes: [] })),
+  ]);
   const teachers = teachersAll.filter((t) => !t.program_staff);
+  const progStaff = teachersAll.filter((t) => t.program_staff || t.program_classes);
   let period = data.periods.find((p) => p.id === id);
   if (!period) {
     el.innerHTML = '<div class="card muted">الفترة غير موجودة. <a href="#/timetable">← جداول الأوقات</a></div>';
@@ -4296,14 +4303,14 @@ async function viewPeriodGrid(el, id) {
   };
   const render = () => {
     const lv = level();
-    const shown = sessions.filter((x) => !lv || x.level === lv || !x.level);
+    const shown = sessions.filter((x) => (lv === 'program' ? x.kind === 'program' : !lv || (x.kind !== 'program' && (x.level === lv || !x.level))));
     el.innerHTML = `
       <div class="page-head"><div><a href="#/timetable" class="muted small">→ جداول الأوقات</a>
         <h2>${PERIOD_ICON[period.kind]} ${esc(period.title)}</h2>
         <p class="muted small">من ${fmtDate(period.from)} إلى ${fmtDate(period.to)} · ${sessions.length} حصة · اسحب الحصة لتغيير اليوم أو الوقت، اضغط عليها للتعديل، واضغط على مكان فارغ لإضافة حصة.</p></div>
         <div class="actions"><button class="btn ghost" id="pg-copy">📋 نسخ جدول الأوقات العادي</button><button class="btn" id="pg-save" ${dirty ? '' : 'disabled'}>💾 حفظ${dirty ? ' *' : ''}</button></div></div>
-      <div class="filters"><select id="pg-level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === lv ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select>
-        <span class="legend"><span><i style="background:#7c3aed"></i>دعم</span><span><i style="background:#f59e0b"></i>مهارات</span></span></div>
+      <div class="filters"><select id="pg-level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === lv ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}${progClasses.length ? `<option value="program" ${lv === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select>
+        <span class="legend"><span><i style="background:#7c3aed"></i>دعم</span><span><i style="background:#f59e0b"></i>مهارات</span>${progClasses.length ? '<span><i style="background:#db2777"></i>تربوي</span>' : ''}</span></div>
       ${days.length
         ? `<div class="pg-wrap"><div class="pg" style="--cols:${days.length}">
           <div class="pg-hours">${Array.from({ length: PG_END - PG_START }, (_, i) => `<div style="height:${PG_PX}px"><small>${toHHMM((PG_START + i) * 60)}</small></div>`).join('')}</div>
@@ -4316,8 +4323,8 @@ async function viewPeriodGrid(el, id) {
                   const h = ((toMin(x.end) - toMin(x.start)) / 60) * PG_PX;
                   const w = 100 / x._lanes;
                   return `<div class="pg-s ${x.kind}" data-sid="${esc(x.id)}" style="top:${top}px;height:${Math.max(h, 22)}px;inset-inline-start:${x._lane * w}%;width:calc(${w}% - 3px)">
-                    <b dir="ltr">${esc(x.start)}–${esc(x.end)}</b><span>${x.kind === 'skills' ? '🎯 ' : ''}${esc(x.subject_name || x.label || '—')}</span>
-                    <small>${esc(levelShort(x.level) || 'الكل')}${x.teacher_name ? ` · ${esc(x.teacher_name.split(' ')[0])}` : ''}</small></div>`;
+                    <b dir="ltr">${esc(x.start)}–${esc(x.end)}</b><span>${x.kind === 'skills' ? '🎯 ' : x.kind === 'program' ? '🎨 ' : ''}${esc(x.kind === 'program' ? x.label || x.class_name : x.subject_name || x.label || '—')}</span>
+                    <small>${esc(x.kind === 'program' ? x.class_name || '' : levelShort(x.level) || 'الكل')}${x.teacher_name ? ` · ${esc(x.teacher_name.split(' ')[0])}` : ''}</small></div>`;
                 })
                 .join('')}</div></div>`
             )
@@ -4342,7 +4349,8 @@ async function viewPeriodGrid(el, id) {
         if (e.target !== col) return;
         const y = e.clientY - col.getBoundingClientRect().top;
         const start = Math.round(((y / PG_PX) * 60 + PG_START * 60) / 15) * 15;
-        form({ id: '', date: col.dataset.date, start: toHHMM(start), end: toHHMM(Math.min(start + 90, PG_END * 60)), level: level(), kind: 'support' }, true);
+        const prog = level() === 'program';
+        form({ id: '', date: col.dataset.date, start: toHHMM(start), end: toHHMM(Math.min(start + 90, PG_END * 60)), level: prog ? '' : level(), kind: prog ? 'program' : 'support', class_id: prog ? progClasses[0]?.id : null }, true);
       })
     );
     // سحب وإفلات (فأرة ولمس): اليوم من العمود، والوقت من الارتفاع (كل 15 دقيقة)
@@ -4400,25 +4408,39 @@ async function viewPeriodGrid(el, id) {
     const subjects = state.meta.subjects;
     openModal(
       isNew ? '+ حصة في الجدول الخاص' : 'تعديل الحصة',
-      `<div class="row"><label>النوع<select name="kind"><option value="support">📚 دعم مدرسي</option><option value="skills" ${x.kind === 'skills' ? 'selected' : ''}>🎯 مهارات</option></select></label>
+      `<div class="row"><label>النوع<select name="kind" id="pg-kind"><option value="support">📚 دعم مدرسي</option><option value="skills" ${x.kind === 'skills' ? 'selected' : ''}>🎯 مهارات</option>${progClasses.length ? `<option value="program" ${x.kind === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select></label>
          <label>اليوم<select name="date">${days.map((d) => `<option value="${d}" ${d === x.date ? 'selected' : ''}>${dayName(d)} ${fmtDate(d)}</option>`).join('')}</select></label></div>
        <div class="row"><label>من<input type="time" name="start" value="${esc(x.start)}" required></label><label>إلى<input type="time" name="end" value="${esc(x.end)}" required></label></div>
-       <div class="row"><label>المستوى<select name="level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === x.level ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
+       <div class="row pg-sup"><label>المستوى<select name="level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === x.level ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
          <label>المادة<select name="subject_id"><option value="">—</option>${subjects.map((m) => `<option value="${m.id}" ${m.id === x.subject_id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
-       <label>المدرّس (تُحتسب الساعات في رواتبه)<select name="teacher_id"><option value="">—</option>${teachers.map((t) => `<option value="${t.id}" ${t.id === x.teacher_id ? 'selected' : ''}>${esc(t.full_name)}</option>`).join('')}</select></label>
+       <label class="pg-prog">القسم (البرنامج التربوي)<select name="class_id">${progClasses.map((c) => `<option value="${c.id}" ${c.id === x.class_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+       <label><span class="pg-sup">المدرّس (تُحتسب الساعات في رواتبه)</span><span class="pg-prog">المؤطّر</span><select name="teacher_id" id="pg-teacher"></select></label>
        <label>البيان (اختياري)<input name="label" value="${esc(x.label || '')}" placeholder="مثال: ورشة الخط، مراجعة شاملة…"></label>
        ${isNew ? '' : '<p><button type="button" class="link danger" id="pg-del">🗑 حذف الحصة</button></p>'}`,
       async (d) => {
         if (d.end <= d.start) throw new Error('وقت النهاية قبل البداية');
-        const sub = subjects.find((m) => m.id === Number(d.subject_id));
-        const t = teachers.find((m) => m.id === Number(d.teacher_id));
-        Object.assign(x, { kind: d.kind, date: d.date, start: d.start, end: d.end, level: d.level, subject_id: sub?.id || null, subject_name: sub?.name || '',
-          teacher_id: t?.id || null, teacher_name: t?.full_name || '', label: d.label });
+        const prog = d.kind === 'program';
+        const sub = !prog && subjects.find((m) => m.id === Number(d.subject_id));
+        const t = teachersAll.find((m) => m.id === Number(d.teacher_id));
+        const k = prog && progClasses.find((c) => c.id === Number(d.class_id));
+        if (prog && !k) throw new Error('اختر القسم');
+        Object.assign(x, { kind: d.kind, date: d.date, start: d.start, end: d.end, level: prog ? '' : d.level, subject_id: sub?.id || null, subject_name: sub?.name || '',
+          class_id: k?.id || null, class_name: k?.name || '', teacher_id: t?.id || null, teacher_name: t?.full_name || '', label: d.label });
         if (isNew) sessions.push({ ...x, id: `n${Date.now().toString(36)}` });
         dirty = true;
         render();
       }
     );
+    // الدعم/المهارات: المستوى والمادة ومدرّسو الدعم؛ التربوي: القسم والمؤطّرون
+    const syncKind = () => {
+      const prog = $('#pg-kind').value === 'program';
+      $('#modal').querySelectorAll('.pg-sup').forEach((n) => (n.hidden = prog));
+      $('#modal').querySelectorAll('.pg-prog').forEach((n) => (n.hidden = !prog));
+      const list = prog ? progStaff : teachers;
+      $('#pg-teacher').innerHTML = `<option value="">—</option>${list.map((t) => `<option value="${t.id}" ${t.id === x.teacher_id ? 'selected' : ''}>${esc(t.full_name)}</option>`).join('')}`;
+    };
+    $('#pg-kind').addEventListener('change', syncKind);
+    syncKind();
     $('#pg-del')?.addEventListener('click', () => {
       sessions = sessions.filter((y) => y !== x);
       dirty = true;
@@ -4476,11 +4498,16 @@ async function viewTimetable(el, mode = 'level') {
         prog
           ? `<section class="tt-sec">${support ? '<h3>🎨 البرنامج التربوي</h3>' : ''}
               ${prog > 1 ? `<p class="muted">${program.map((c) => `${esc(c.full_name)}${c.class_name ? ` (${esc(c.class_name)})` : ''}`).join('، ')}</p>` : program[0].class_name ? `<p class="muted">${esc(program[0].full_name)} · ${esc(program[0].class_name)}</p>` : ''}
+              ${support ? '' : '<div id="tt-periods"></div>'}
               ${program.some((c) => c.slots.length) ? `<div class="card">${weekView(merge(program), { showTeacher: true, showChild: prog > 1 })}</div>` : '<div class="card empty-state"><span>🗓</span><p>جدول البرنامج التربوي لم يُضبط بعد.</p></div>'}</section>`
           : ''
       }
       ${!support && !prog ? '<div class="card empty-state"><span>🗓</span><p>لا يوجد جدول أوقات بعد.</p></div>' : ''}`;
-    if (support) mountPeriods($('#tt-periods'), { levels: [...new Set(children.map((c) => c.level).filter(Boolean))] });
+    if (support || prog)
+      mountPeriods($('#tt-periods'), {
+        levels: support ? [...new Set(children.map((c) => c.level).filter(Boolean))] : null,
+        classes: program.map((c) => c.class_id).filter(Boolean),
+      });
     return;
   }
 

@@ -3153,3 +3153,4 @@ body.st-tour-open { overflow: hidden; }
 .st-pays li { padding: .15rem 0; border-bottom: 1px dashed var(--border); }
 .st-pays-list { display: block; color: var(--muted); }
 .st-table tfoot th { background: var(--soft); }
+.pg-s.program { background: #fce7f3; border-inline-start-color: #db2777; color: #831843; }

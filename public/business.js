@@ -1892,8 +1892,11 @@ async function viewProgramTimetable(el) {
         <p class="muted small">توقيت كل مجموعة طيلة الأسبوع. ${admin ? 'اضغط «+ توقيت» في بطاقة المجموعة لإضافة حصصها.' : ''}</p></div>
         ${admin ? '<div class="actions"><button class="btn" id="slot-add">+ توقيت</button></div>' : ''}</div>
       <div class="seg"><button type="button" data-v="week" class="${view === 'week' ? 'on' : ''}">📅 الأسبوع</button><button type="button" data-v="groups" class="${view === 'groups' ? 'on' : ''}">👥 حسب المجموعة</button></div>
-      ${view === 'groups' ? groupsHtml() : weekHtml()}`;
+      ${view === 'groups' ? groupsHtml() : weekHtml()}
+      <div id="pt-periods"></div>`;
     bind();
+    // الدروس المكثّفة / الامتحانات: الجدول الخاص (المؤطّر يرى حصصه)
+    mountPeriods($('#pt-periods'), admin ? { admin: can('school') } : { teacherId: state.user.id });
   };
   const groupsHtml = () => `<div class="pt-groups">${classes
     .map((k) => {
