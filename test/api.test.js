@@ -2606,3 +2606,30 @@ test('admin can set a parent username to their WhatsApp number (unique)', async 
   assert.strictEqual((await admin('PUT', `/api/users/${a.id}/username`, { username: ' 98111222 ' })).body.username, '98111222');
   assert.strictEqual((await call('POST', '/api/login', { username: '98111222', password: 'secret1' })).status, 200);
 });
+
+test('messages: a parent can attach an image or a file; only people who see the conversation can open it', async () => {
+  const admin = await login('admin', 'admin123');
+  const { body: meta } = await admin('GET', '/api/meta');
+  const pa = (await admin('POST', '/api/users', { role: 'parent', username: 'att-p', full_name: 'ولي المرفق', password: 'secret1' })).body.user;
+  await admin('POST', '/api/users', { role: 'parent', username: 'att-q', full_name: 'ولي آخر', password: 'secret1' });
+  const st = (await admin('POST', '/api/students', { full_name: 'Att Kid', level: '7', parent_id: pa.id, subject_ids: [meta.subjects[0].id] })).body.student;
+  const p = await login('att-p', 'secret1');
+  const q = await login('att-q', 'secret1');
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  assert.strictEqual((await p('POST', '/api/thread-files', { filename: 'x.exe', data: 'data:application/x-msdownload;base64,AAAA' })).status, 400);
+  const f1 = (await p('POST', '/api/thread-files', { filename: 'واجب.png', data: png })).body.id;
+  const f2 = (await p('POST', '/api/thread-files', { filename: 'شهادة.pdf', data: 'data:application/pdf;base64,JVBERi0xLjQK' })).body.id;
+  // رسالة بمرفق فقط (دون نصّ)
+  const { thread } = (await p('POST', '/api/threads', { student_id: st.id, target: 'admin', body: '', file_ids: [f1] })).body;
+  await p('POST', `/api/threads/${thread.id}/messages`, { body: 'وهذه الشهادة', file_ids: [f2] });
+  const msgs = (await admin('GET', `/api/threads/${thread.id}`)).body.messages;
+  assert.deepStrictEqual(msgs.map((m) => [m.body, m.files.map((f) => f.filename)]), [['📎 مرفق', ['واجب.png']], ['وهذه الشهادة', ['شهادة.pdf']]]);
+  assert.strictEqual((await admin('GET', `/api/thread-files/${f1}`)).status, 200);
+  assert.strictEqual((await q('GET', `/api/thread-files/${f1}`)).status, 403);
+  // لا يمكن ربط ملف شخص آخر
+  const f3 = (await q('POST', '/api/thread-files', { filename: 'q.png', data: png })).body.id;
+  await p('POST', `/api/threads/${thread.id}/messages`, { body: 'سرقة؟', file_ids: [f3] });
+  assert.strictEqual((await admin('GET', `/api/threads/${thread.id}`)).body.messages.at(-1).files.length, 0);
+  // دون نصّ ولا مرفق: مرفوض
+  assert.strictEqual((await p('POST', `/api/threads/${thread.id}/messages`, { body: '' })).status, 400);
+});

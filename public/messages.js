@@ -17,6 +17,88 @@ async function refreshMail(force = false) {
   }
 }
 
+// ---------- 📎 مرفقات الرسائل: صورة أو ملف (3 على الأكثر) ----------
+function fileAttacher(host) {
+  const picked = [];
+  host.innerHTML = `<div class="att-box"><label class="btn small ghost att-pick">📎 صورة أو ملف<input type="file" multiple hidden
+      accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"></label><div class="att-list"></div></div>`;
+  const list = host.querySelector('.att-list');
+  const draw = () =>
+    (list.innerHTML = picked
+      .map((f, k) => `<span class="att-chip">${f.type.startsWith('image/') || isHeic(f) ? '🖼️' : '📄'} ${esc(f.name)}<button type="button" data-rm="${k}" aria-label="حذف">✕</button></span>`)
+      .join(''));
+  host.querySelector('input').addEventListener('change', (e) => {
+    for (const f of e.target.files) {
+      if (picked.length >= 3) {
+        toast('3 مرفقات على الأكثر', true);
+        break;
+      }
+      picked.push(f);
+    }
+    e.target.value = '';
+    draw();
+  });
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (b) picked.splice(Number(b.dataset.rm), 1), draw();
+  });
+  const read = (blob) => new Promise((ok, ko) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(fr.result);
+    fr.onerror = ko;
+    fr.readAsDataURL(blob);
+  });
+  // الصور تُصغَّر في المتصفح (1600 بكسل JPEG) قبل الرفع
+  const shrink = async (f) => {
+    let src = f;
+    if (isHeic(f)) src = await (await loadHeic())({ blob: f, toType: 'image/jpeg', quality: 0.85 });
+    const url = URL.createObjectURL(src);
+    try {
+      const img = await new Promise((ok, ko) => {
+        const i = new Image();
+        i.onload = () => ok(i);
+        i.onerror = ko;
+        i.src = url;
+      });
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.85);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+  return {
+    has: () => picked.length > 0,
+    async take() {
+      const ids = [];
+      for (const f of picked) {
+        const image = (f.type.startsWith('image/') && !/gif/.test(f.type)) || isHeic(f);
+        const data = image ? await shrink(f) : await read(f);
+        if (!image && f.size > 4 * 1024 * 1024) throw new Error(`«${f.name}» أكبر من 4 ميغا`);
+        const name = image ? f.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg') : f.name;
+        ids.push((await api('POST', '/api/thread-files', { filename: name, data })).id);
+      }
+      return ids;
+    },
+  };
+}
+const fileLinks = (files = []) =>
+  files.length
+    ? `<div class="att-show">${files
+        .map((f) =>
+          f.mime.startsWith('image/')
+            ? `<a href="/api/thread-files/${f.id}" target="_blank" rel="noopener"><img src="/api/thread-files/${f.id}" alt="${esc(f.filename)}" loading="lazy"></a>`
+            : `<a class="att-file" href="/api/thread-files/${f.id}" target="_blank" rel="noopener">📄 ${esc(f.filename)} <small>${Math.max(1, Math.round(f.size / 1024))} ك.ب</small></a>`
+        )
+        .join('')}</div>`
+    : '';
+
 const threadTarget = (t) => (t.target === 'admin' ? 'الإدارة' : `أستاذ(ة) ${t.subject_name || 'المادة'}`);
 const fmtTime = (iso) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -76,14 +158,18 @@ async function parentNewMessage() {
      <label>إلى<select name="target_pick" id="pm-to">${targets(files[0])}</select></label>
      <p class="muted small">تصل رسالتك للأستاذ(ة) المعني، والإدارة تطّلع على كل الرسائل.</p>
      <label>الموضوع (اختياري)<input name="title" maxlength="150"></label>
-     <label>الرسالة<textarea name="body" rows="4" required></textarea></label>`,
+     <label>الرسالة<textarea name="body" rows="4"></textarea></label>
+     <div id="pm-files"></div>`,
     async (data) => {
       const subjectId = data.target_pick === 'admin' ? null : Number(data.target_pick);
-      const { thread } = await api('POST', '/api/threads', { student_id: Number(data.student_id), target: subjectId ? 'subject' : 'admin', subject_id: subjectId, title: data.title, body: data.body });
+      if (!data.body?.trim() && !att.has()) throw new Error('اكتب رسالة أو أرفق صورة / ملفًا');
+      const file_ids = await att.take();
+      const { thread } = await api('POST', '/api/threads', { student_id: Number(data.student_id), target: subjectId ? 'subject' : 'admin', subject_id: subjectId, title: data.title, body: data.body, file_ids });
       location.hash = `#/messages/${thread.id}`;
     }
   );
   $('#modal-form button[type=submit]').textContent = '✉️ إرسال';
+  const att = fileAttacher($('#pm-files'));
   $('#pm-kid').addEventListener('change', (e) => ($('#pm-to').innerHTML = targets(files[Number(e.target.selectedOptions[0].dataset.i)])));
 }
 
@@ -102,25 +188,28 @@ async function viewThread(el, id) {
     <div class="chat">${messages
       .map(
         (m) => `<div class="bubble ${m.mine ? 'mine' : ''}"><div class="who-line">${esc(m.from)} · ${fmtTime(m.created_at)}</div>
-          ${m.audio_id ? voicePlayer(m.audio_id, m.audio_seconds) : ''}${m.audio_id && m.body === '🎤 رسالة صوتية' ? '' : `<p>${esc(m.body)}</p>`}</div>`
+          ${m.audio_id ? voicePlayer(m.audio_id, m.audio_seconds) : ''}${(m.audio_id && m.body === '🎤 رسالة صوتية') || (m.files?.length && m.body === '📎 مرفق') ? '' : `<p>${esc(m.body)}</p>`}${fileLinks(m.files)}</div>`
       )
       .join('')}</div>
     <form id="th-reply" class="card">
-      <label>ردّ<textarea name="body" rows="3" ${canVoice() ? '' : 'required'} placeholder="اكتب رسالتك…"></textarea></label>
+      <label>ردّ<textarea name="body" rows="3" placeholder="اكتب رسالتك…"></textarea></label>
       ${canVoice() ? '<div id="th-voice"></div>' : ''}
+      <div id="th-files"></div>
       <button class="btn">إرسال</button>
     </form>`;
   const vr = canVoice() ? voiceRecorder($('#th-voice')) : null;
+  const att = fileAttacher($('#th-files'));
   el.querySelector('.chat .bubble:last-child')?.scrollIntoView({ block: 'nearest' });
   $('#th-reply').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button.btn');
     try {
       const d = formData(e.target);
-      if (!d.body?.trim() && !vr?.has()) throw new Error('اكتب رسالة أو سجّل رسالة صوتية');
+      if (!d.body?.trim() && !vr?.has() && !att.has()) throw new Error('اكتب رسالة، أو أرفق صورة / ملفًا');
       btn.disabled = true;
       const audio_id = vr ? await vr.take() : null;
-      await api('POST', `/api/threads/${id}/messages`, { body: d.body, audio_id });
+      const file_ids = await att.take();
+      await api('POST', `/api/threads/${id}/messages`, { body: d.body, audio_id, file_ids });
       viewThread(el, id);
     } catch (err) {
       btn.disabled = false;
@@ -152,12 +241,14 @@ function newThreadForm(student, subjects) {
            : '<input type="hidden" name="target_pick" value="admin">'
      }
      <label>الموضوع (اختياري)<input name="title" maxlength="150"></label>
-     <label>الرسالة<textarea name="body" rows="4" ${canVoice() ? '' : 'required'}></textarea></label>
-     ${canVoice() ? '<div id="nt-voice"></div>' : ''}`,
+     <label>الرسالة<textarea name="body" rows="4"></textarea></label>
+     ${canVoice() ? '<div id="nt-voice"></div>' : ''}
+     <div id="nt-files"></div>`,
     async (data) => {
       const subjectId = data.target_pick === 'admin' ? null : Number(data.target_pick);
-      if (!data.body?.trim() && !vr?.has()) throw new Error('اكتب رسالة أو سجّل رسالة صوتية');
+      if (!data.body?.trim() && !vr?.has() && !att.has()) throw new Error('اكتب رسالة، أو أرفق صورة / ملفًا');
       const audio_id = vr ? await vr.take() : null;
+      const file_ids = await att.take();
       const { thread } = await api('POST', '/api/threads', {
         audio_id,
         student_id: student.id,
@@ -165,11 +256,13 @@ function newThreadForm(student, subjects) {
         subject_id: subjectId,
         title: data.title,
         body: data.body,
+        file_ids,
       });
       location.hash = `#/messages/${thread.id}`;
     }
   );
   const vr = canVoice() ? voiceRecorder($('#nt-voice')) : null;
+  const att = fileAttacher($('#nt-files'));
 }
 
 // ---------- إدخال بطاقات التقييم لقسم كامل (من البطاقات الورقية) ----------
