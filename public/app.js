@@ -4069,16 +4069,18 @@ const todayIso = () => new Date().getDay() || 7;
 
 // عرض أسبوعي: عمود لكل يوم فيه حصص
 function weekView(slots, { showLevel = false, showTeacher = false, showChild = false, editable = false } = {}) {
-  if (!slots.length) return '<p class="muted">لا توجد حصص في الجدول بعد.</p>';
-  const days = [...new Set(slots.map((x) => x.day))].sort((a, b) => a - b);
-  return `<div class="week">${days
+  if (!slots.length && !editable) return '<p class="muted">لا توجد حصص في الجدول بعد.</p>';
+  // في وضع التعديل: كل أيام الأسبوع (الأحد إن كانت فيه حصص) لتكون وجهةً للسحب والإفلات
+  const days = [...new Set([...slots.map((x) => x.day), ...(editable ? [1, 2, 3, 4, 5, 6] : [])])].sort((a, b) => a - b);
+  return `${editable && slots.length ? '<p class="muted small drag-hint">✋ اسحب الحصة من المقبض ⠿ وأفلتها في يوم آخر لنقلها.</p>' : ''}<div class="week">${days
     .map(
-      (d) => `<div class="day ${d === todayIso() ? 'today' : ''}">
+      (d) => `<div class="day ${d === todayIso() ? 'today' : ''}" data-day="${d}">
         <h4>${DAYS_AR[d - 1]}${d === todayIso() ? ' <span class="badge average">اليوم</span>' : ''}</h4>
         ${slots
           .filter((x) => x.day === d)
           .map(
             (x) => `<div class="slot">
+              ${editable ? `<button type="button" class="slot-drag" data-drag-slot="${x.id}" title="اسحب لنقل الحصة" aria-label="نقل الحصة">⠿</button>` : ''}
               <div class="slot-time">من <bdi>${esc(x.start_time)}</bdi> إلى <bdi>${esc(x.end_time)}</bdi></div>
               <b>${esc(x.subject_name || '')}</b>
               ${showChild && x.child_name ? `<div class="slot-child">👤 ${esc(x.child_name)}</div>` : ''}
@@ -4095,9 +4097,70 @@ function weekView(slots, { showLevel = false, showTeacher = false, showChild = f
             </div>`
           )
           .join('')}
+        ${editable && !slots.some((x) => x.day === d) ? '<div class="day-empty">لا حصص</div>' : ''}
       </div>`
     )
     .join('')}</div>`;
+}
+
+// سحب حصة (بالفأرة أو باللمس) من مقبضها وإفلاتها في عمود يوم آخر، ثم تأكيد التوقيت
+function enableSlotDrag(host, slots, save) {
+  host.querySelectorAll('[data-drag-slot]').forEach((h) =>
+    h.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const card = h.closest('.slot');
+      const slot = slots.find((x) => x.id === Number(h.dataset.dragSlot));
+      if (!card || !slot) return;
+      const r = card.getBoundingClientRect();
+      const dx = e.clientX - r.left;
+      const dy = e.clientY - r.top;
+      const ghost = card.cloneNode(true);
+      ghost.classList.add('slot-ghost');
+      ghost.style.width = `${r.width}px`;
+      document.body.appendChild(ghost);
+      card.classList.add('dragging');
+      let over = null;
+      const place = (ev) => {
+        ghost.style.left = `${ev.clientX - dx}px`;
+        ghost.style.top = `${ev.clientY - dy}px`;
+        const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.day[data-day]');
+        const target = t && host.contains(t) ? t : null;
+        if (target !== over) {
+          over?.classList.remove('drop-on');
+          over = target;
+          over?.classList.add('drop-on');
+        }
+      };
+      place(e);
+      const end = () => {
+        window.removeEventListener('pointermove', place);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', end);
+        ghost.remove();
+        card.classList.remove('dragging');
+        over?.classList.remove('drop-on');
+      };
+      const up = () => {
+        const day = over ? Number(over.dataset.day) : null;
+        end();
+        if (!day || day === slot.day) return;
+        openModal(
+          `نقل الحصة إلى ${DAYS_AR[day - 1]}`,
+          `<p class="muted small">${esc(slot.subject_name || slot.class_name || '')} — من ${DAYS_AR[slot.day - 1]}</p>
+           <div class="row"><label>من<input type="time" name="start_time" value="${esc(slot.start_time)}" required></label>
+             <label>إلى<input type="time" name="end_time" value="${esc(slot.end_time)}" required></label></div>`,
+          async (data) => {
+            await save(slot, { day, start_time: data.start_time, end_time: data.end_time });
+            toast(`نُقلت الحصة إلى ${DAYS_AR[day - 1]}`);
+          }
+        );
+      };
+      window.addEventListener('pointermove', place);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', end);
+    })
+  );
 }
 
 // ---------- الامتحانات والعطل (جدول خاص بتاريخ بداية ونهاية) والراحة الأسبوعية ----------
@@ -4459,6 +4522,12 @@ async function viewTimetable(el, mode = 'level') {
     $('#tt-week').querySelectorAll('[data-edit-slot]').forEach((b) =>
       b.addEventListener('click', () => slotForm(slots.find((x) => x.id === Number(b.dataset.editSlot))))
     );
+    enableSlotDrag($('#tt-week'), slots, async (x, move) => {
+      await api('PUT', `/api/timetable/${x.id}`, {
+        level: x.level, group_name: x.group_name || '', subject_id: x.subject_id, teacher_id: x.teacher_id || '', room: x.room || '', ...move,
+      });
+      load();
+    });
     $('#tt-week').querySelectorAll('[data-del-slot]').forEach((b) =>
       b.addEventListener('click', async () => {
         if (!confirmAction('حذف هذه الحصة من الجدول ابتداءً من اليوم؟ (الساعات الماضية تبقى محتسبة للمعلم)')) return;

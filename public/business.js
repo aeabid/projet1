@@ -1875,7 +1875,7 @@ async function viewProgramTimetable(el) {
   if (!el.isConnected) return;
   const admin = state.user.role === 'admin';
   const hue = (id) => PROG_HUES[classes.findIndex((k) => k.id === id) % PROG_HUES.length] ?? 262;
-  let view = sessionStorage.getItem('progTtView') || 'groups';
+  let view = sessionStorage.getItem('progTtView2') || 'week';
   const dur = (s) => {
     const [h1, m1] = s.start_time.split(':').map(Number);
     const [h2, m2] = s.end_time.split(':').map(Number);
@@ -1891,7 +1891,7 @@ async function viewProgramTimetable(el) {
       <div class="page-head"><div><a href="#/program" class="muted small">→ البرنامج التربوي</a><h2>🗓 جدول أوقات البرنامج التربوي</h2>
         <p class="muted small">توقيت كل مجموعة طيلة الأسبوع. ${admin ? 'اضغط «+ توقيت» في بطاقة المجموعة لإضافة حصصها.' : ''}</p></div>
         ${admin ? '<div class="actions"><button class="btn" id="slot-add">+ توقيت</button></div>' : ''}</div>
-      <div class="seg"><button type="button" data-v="groups" class="${view === 'groups' ? 'on' : ''}">👥 حسب المجموعة</button><button type="button" data-v="week" class="${view === 'week' ? 'on' : ''}">📅 الأسبوع</button></div>
+      <div class="seg"><button type="button" data-v="week" class="${view === 'week' ? 'on' : ''}">📅 الأسبوع</button><button type="button" data-v="groups" class="${view === 'groups' ? 'on' : ''}">👥 حسب المجموعة</button></div>
       ${view === 'groups' ? groupsHtml() : weekHtml()}`;
     bind();
   };
@@ -1916,19 +1916,12 @@ async function viewProgramTimetable(el) {
       </article>`;
     })
     .join('')}</div>`;
-  const weekHtml = () => {
-    const days = [...new Set(slots.map((s) => s.day))].sort((a, b) => a - b);
-    if (!days.length) return '<div class="card muted">لا توجد حصص بعد. أضف توقيت كل مجموعة من «حسب المجموعة».</div>';
-    return `<div class="pt-week">${days
-      .map(
-        (d) => `<section class="pt-wday"><h4>${DAYS_AR[d - 1]}</h4>${slots
-          .filter((s) => s.day === d)
-          .map((s) => `<div class="pt-block" style="--h:${hue(s.class_id)}"><span dir="ltr">${esc(s.start_time)} – ${esc(s.end_time)}</span><b>${esc(s.class_name)}</b>${s.title ? `<small>${esc(s.title)}</small>` : ''}${s.teacher_name ? `<small>👤 ${esc(s.teacher_name)}</small>` : ''}</div>`)
-          .join('')}</section>`
-      )
-      .join('')}</div>
-      <div class="pt-legend">${classes.map((k) => `<span style="--h:${hue(k.id)}"><i></i>${esc(k.name)}</span>`).join('')}</div>`;
-  };
+  // نفس شكل جدول أوقات الدعم المدرسي (أعمدة الأيام)
+  const weekHtml = () =>
+    weekView(
+      slots.map((s) => ({ ...s, subject_name: s.title ? `${s.class_name} — ${s.title}` : s.class_name })),
+      { showTeacher: true, editable: admin }
+    );
   const form = (s, classId) => {
     const staff = teachers.filter((t) => t.program_staff || t.program_classes);
     const k = classes.find((x) => x.id === (s?.class_id ?? classId));
@@ -1959,14 +1952,19 @@ async function viewProgramTimetable(el) {
     );
   };
   const bind = () => {
-    el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v; sessionStorage.setItem('progTtView', view); render(); }));
+    el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v; sessionStorage.setItem('progTtView2', view); render(); }));
     $('#slot-add')?.addEventListener('click', () => form(null, classes[0]?.id));
+    if (admin && view === 'week')
+      enableSlotDrag(el, slots, async (x, move) => {
+        await api('PUT', `/api/program/slots/${x.id}`, { class_id: x.class_id, title: x.title || '', teacher_id: x.teacher_id || '', room: x.room || '', ...move });
+        viewProgramTimetable(el);
+      });
     el.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => form(null, Number(b.dataset.add))));
-    el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => form(slots.find((s) => s.id === Number(b.dataset.edit)))));
-    el.querySelectorAll('[data-del]').forEach((b) =>
+    el.querySelectorAll('[data-edit],[data-edit-slot]').forEach((b) => b.addEventListener('click', () => form(slots.find((s) => s.id === Number(b.dataset.edit || b.dataset.editSlot)))));
+    el.querySelectorAll('[data-del],[data-del-slot]').forEach((b) =>
       b.addEventListener('click', async () => {
         if (!confirmAction('حذف هذا التوقيت؟')) return;
-        await api('DELETE', `/api/program/slots/${b.dataset.del}`).catch((err) => toast(err.message, true));
+        await api('DELETE', `/api/program/slots/${b.dataset.del || b.dataset.delSlot}`).catch((err) => toast(err.message, true));
         viewProgramTimetable(el);
       })
     );
