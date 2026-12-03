@@ -292,7 +292,8 @@ async function viewEvaluations(el) {
       .join('')}</select>`;
   el.innerHTML = `
     <div class="page-head"><h2>📝 إدخال بطاقات التقييم</h2></div>
-    <p class="muted small">قسم كامل في مادة واحدة لشهر واحد، كما في البطاقة الورقية. ما تكتبه هنا يظهر في بطاقة التقييم وفي ملف التلميذ (ويراه الولي).</p>
+    <p class="muted small">قسم كامل في مادة واحدة لشهر واحد، كما في البطاقة الورقية. ما تكتبه هنا يظهر في بطاقة التقييم وفي ملف التلميذ (ويراه الولي).
+      وفي أيّ وقت: «📝 ملاحظة فورية» أمام التلميذ لملاحظة عامّة خاصّة به.</p>
     <div class="filters">
       <select id="cv-level">${levels.map((l) => `<option value="${l.code}" ${l.code === level ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select>
       <select id="cv-subject">${levelSubjects.map((x) => `<option value="${x.id}" ${x.id === subjectId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
@@ -304,7 +305,8 @@ async function viewEvaluations(el) {
             ${data.students
               .map(
                 (st) => `<div class="card cv-row" data-id="${st.id}">
-                  <div class="cv-name">${avatar(st, 'sm')} <b>${esc(st.full_name)}</b></div>
+                  <div class="cv-name">${avatar(st, 'sm')} <b>${esc(st.full_name)}</b>
+                    <button type="button" class="btn small ghost cv-quick" data-quick="${st.id}" title="ملاحظة فورية خاصّة (خارج البطاقة الشهرية)">📝 ملاحظة فورية</button></div>
                   <div class="row">
                     <label>المستوى${sel('rating', LEVEL_WORDS, st.card?.rating)}</label>
                     <label>السلوك${sel('behavior', BEHAVIOR_WORDS, st.card?.behavior)}</label>
@@ -328,6 +330,28 @@ async function viewEvaluations(el) {
     reload();
   });
   el.querySelectorAll('.cv-row').forEach(attachVoiceNote);
+  // 📝 ملاحظة فوريّة: ملاحظة عامّة لتلميذ واحد، اليوم، خارج البطاقة الشهريّة
+  el.querySelectorAll('[data-quick]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const st = data.students.find((x) => x.id === Number(b.dataset.quick));
+      openModal(
+        `📝 ملاحظة فورية — ${st.full_name}`,
+        `<p class="muted small">${esc(levelSubjects.find((x) => x.id === subjectId)?.name || '')} · ${fmtDate(today())} · تظهر في ملف التلميذ ويراها الولي</p>
+         <label>الملاحظة<textarea name="content" rows="4" placeholder="مثال: تحسّن واضح في المشاركة اليوم 👏"></textarea></label>
+         ${canVoice() ? '<div id="qn-voice"></div>' : ''}
+         <label class="check"><input type="checkbox" name="visible" checked> يراها الوليّ</label>`,
+        async (d) => {
+          if (!d.content?.trim() && !vr?.has()) throw new Error('اكتب الملاحظة أو سجّلها صوتيًا');
+          const audio_id = vr ? await vr.take() : null;
+          await api('POST', `/api/students/${st.id}/notes`, {
+            category: 'general', content: d.content, subject_id: subjectId, date: today(), visible_to_parent: !!d.visible, audio_id,
+          });
+          toast('✓ حُفظت الملاحظة');
+        }
+      );
+      const vr = canVoice() ? voiceRecorder($('#qn-voice')) : null;
+    })
+  );
   $('#cv-subject').addEventListener('change', reload);
   $('#cv-month').addEventListener('change', reload);
   $('#cv-form')?.addEventListener('submit', async (e) => {

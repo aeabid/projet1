@@ -3124,3 +3124,5 @@ body.st-tour-open { overflow: hidden; }
 .att-file { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.6); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; text-decoration: none; font-weight: 700; }
 .att-file small { color: var(--muted); font-weight: 400; }
 .sp-pays { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.cv-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cv-quick { margin-inline-start: auto; }
