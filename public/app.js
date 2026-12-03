@@ -4184,11 +4184,14 @@ function enableSlotDrag(host, slots, save) {
 
 // ---------- الامتحانات والعطل (جدول خاص بتاريخ بداية ونهاية) والراحة الأسبوعية ----------
 const PERIOD_ICON = { exams: '📝', holiday: '⚡', closed: '🛌' };
+// المستويات المعنية بالفترة (فارغة = الكل)، مثلًا امتحانات الإعدادي فقط
+const periodLevels = (p) => (p.levels?.length ? p.levels.map(levelLabel).join('، ') : 'كل المستويات');
+const COLLEGE_LEVELS = ['7', '8', '9'];
 // levels: المستويات المعنية (الولي: مستويات أبنائه؛ المعلم: مستوياته)، فارغ = الكل
 // classes: أقسام البرنامج التربوي لأبناء الولي (حصص «تربوي» في الجدول الخاص)
 function periodsBox(data, { levels = null, admin = false, teacherId = null, classes = null } = {}) {
   const t = today();
-  const list = data.periods.filter((p) => p.to >= addDaysIso(t, -7));
+  const list = data.periods.filter((p) => p.to >= addDaysIso(t, -7) && (admin || teacherId || !levels?.length || !p.levels?.length || p.levels.some((l) => levels.includes(l))));
   const rest = data.rest_days.map((d) => DAYS_AR[d - 1]).join('، ');
   const mine = (x) =>
     teacherId ? x.teacher_id === teacherId : x.kind === 'program' ? !!classes?.includes(x.class_id) : !!levels && (!x.level || levels.includes(x.level));
@@ -4201,7 +4204,7 @@ function periodsBox(data, { levels = null, admin = false, teacherId = null, clas
             const now = p.from <= t && t <= p.to;
             const ses = p.sessions.filter(mine);
             return `<details class="per ${p.kind} ${now ? 'now' : ''}" ${now ? 'open' : ''}><summary>
-                <span class="per-ico">${PERIOD_ICON[p.kind]}</span><span class="per-main"><b>${esc(p.title)}</b><small>من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}</small></span>
+                <span class="per-ico">${PERIOD_ICON[p.kind]}</span><span class="per-main"><b>${esc(p.title)}</b><small>من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}${p.levels?.length ? ` · ${esc(periodLevels(p))}` : ''}</small></span>
                 ${now ? '<span class="badge average">جارية</span>' : p.from > t ? '<span class="badge">قادمة</span>' : '<span class="badge">انتهت</span>'}</summary>
               ${p.note ? `<p class="muted small">${esc(p.note)}</p>` : ''}
               ${admin && p.kind !== 'closed' ? `<p><a class="btn small" href="#/period/${esc(p.id)}">🗓 الجدول الخاص (${p.sessions.length} حصة)</a> <small class="muted">💰 أجور المدرّسين في هذه الفترة تُحتسب منه.</small></p>` : ''}
@@ -4235,6 +4238,9 @@ function periodsEditor(data, onDone) {
           <label>العنوان<input data-f="title" value="${esc(p.title || '')}" placeholder="مثال: امتحانات الثلاثي الأول"></label></div>
         <div class="row"><label>يبدأ من<input type="date" data-f="from" value="${esc(p.from || '')}"></label><label>وينتهي في<input type="date" data-f="to" value="${esc(p.to || '')}"></label></div>
         <label>ملاحظة<input data-f="note" value="${esc(p.note || '')}" placeholder="مثال: حصص مراجعة فقط"></label>
+        <label>المستويات المعنية <small class="muted">(غير المعنيّة تبقى على الجدول الرئيسي، وأجور مدرّسيها كذلك)</small></label>
+        <div class="pe-rest">${state.meta.levels.map((l) => `<label class="chip-check"><input type="checkbox" data-lv="${esc(l.code)}" ${!p.levels?.length || p.levels.includes(l.code) ? 'checked' : ''}><span>${esc(levelShort(l.code))}</span></label>`).join('')}
+          <button type="button" class="btn ghost small" data-lvset="college">🏫 الإعدادي فقط (7-8-9)</button><button type="button" class="btn ghost small" data-lvset="all">الكل</button></div>
         <p class="muted small">${p.kind === 'closed' ? '🛌 المركز مغلق: لا حصص وعدّاد المدرّسين متوقّف.' : `🗓 ${p.sessions.length} حصة في الجدول الخاص — تُضبط من زر «الجدول الخاص» بعد الحفظ.<br>💰 من أوّل يوم إلى آخر يوم في هذه الفترة، ساعات المدرّسين وأجورهم تُحتسب من الجدول الخاص لا من الجدول الرئيسي.`}</p>
         <div class="pe-acts"><span></span><button type="button" class="link danger small" data-rm-p>حذف الفترة</button></div>
       </div>`)
@@ -4243,6 +4249,19 @@ function periodsEditor(data, onDone) {
       const p = periods[Number(card.dataset.i)];
       card.querySelectorAll('[data-f]').forEach((x) => x.addEventListener('input', () => (p[x.dataset.f] = x.value)));
       card.querySelector('[data-f="kind"]').addEventListener('change', (e) => ((p.kind = e.target.value), draw()));
+      const lvBoxes = [...card.querySelectorAll('[data-lv]')];
+      const readLv = () => {
+        const on = lvBoxes.filter((c) => c.checked).map((c) => c.dataset.lv);
+        p.levels = on.length === lvBoxes.length ? [] : on;
+      };
+      lvBoxes.forEach((c) => c.addEventListener('change', readLv));
+      card.querySelectorAll('[data-lvset]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const college = b.dataset.lvset === 'college';
+          lvBoxes.forEach((c) => (c.checked = !college || COLLEGE_LEVELS.includes(c.dataset.lv)));
+          readLv();
+        })
+      );
       card.querySelector('[data-rm-p]').addEventListener('click', () => confirmAction('حذف هذه الفترة؟') && (periods.splice(Number(card.dataset.i), 1), draw()));
     });
   };
@@ -4260,7 +4279,9 @@ function periodsEditor(data, onDone) {
     }
   );
   const add = (kind) => () => {
-    periods.push({ kind, title: data.kinds[kind], from: today(), to: today(), note: '', sessions: [] });
+    // الامتحانات: الإعدادي (7-8-9) افتراضيًا، والابتدائي يبقى على جدوله
+    const lv = kind === 'exams' ? state.meta.levels.map((l) => l.code).filter((c) => COLLEGE_LEVELS.includes(c)) : [];
+    periods.push({ kind, title: data.kinds[kind], from: today(), to: today(), note: '', levels: lv.length ? lv : [], sessions: [] });
     draw();
     $('#pe-list').lastElementChild?.scrollIntoView({ block: 'center' });
   };
@@ -4328,7 +4349,8 @@ async function viewPeriodGrid(el, id) {
         <h2>${PERIOD_ICON[period.kind]} ${esc(period.title)}</h2>
         <p class="muted small">من ${fmtDate(period.from)} إلى ${fmtDate(period.to)} · ${sessions.length} حصة · اسحب الحصة لتغيير اليوم أو الوقت، اضغط عليها للتعديل، واضغط على مكان فارغ لإضافة حصة.</p></div>
         <div class="actions"><button class="btn ghost" id="pg-copy">📋 نسخ جدول الأوقات العادي</button><button class="btn" id="pg-save" ${dirty ? '' : 'disabled'}>💾 حفظ${dirty ? ' *' : ''}</button></div></div>
-      <div class="filters"><select id="pg-level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === lv ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}${progClasses.length ? `<option value="program" ${lv === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select>
+      ${period.levels?.length ? `<p class="per-pay">🏫 هذه الفترة تخصّ <b>${esc(periodLevels(period))}</b> فقط: بقيّة المستويات تبقى على الجدول الرئيسي (حصصها وأجور مدرّسيها).</p>` : ''}
+      <div class="filters"><select id="pg-level"><option value="">كل المستويات</option>${state.meta.levels.filter((l) => !period.levels?.length || period.levels.includes(l.code)).map((l) => `<option value="${esc(l.code)}" ${l.code === lv ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}${progClasses.length ? `<option value="program" ${lv === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select>
         <span class="legend"><span><i style="background:#7c3aed"></i>دعم</span><span><i style="background:#f59e0b"></i>مهارات</span>${progClasses.length ? '<span><i style="background:#db2777"></i>تربوي</span>' : ''}</span></div>
       ${days.length
         ? `<div class="pg-wrap"><div class="pg" style="--cols:${days.length}">
@@ -4430,7 +4452,7 @@ async function viewPeriodGrid(el, id) {
       `<div class="row"><label>النوع<select name="kind" id="pg-kind"><option value="support">📚 دعم مدرسي</option><option value="skills" ${x.kind === 'skills' ? 'selected' : ''}>🎯 مهارات</option>${progClasses.length ? `<option value="program" ${x.kind === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select></label>
          <label>اليوم<select name="date">${days.map((d) => `<option value="${d}" ${d === x.date ? 'selected' : ''}>${dayName(d)} ${fmtDate(d)}</option>`).join('')}</select></label></div>
        <div class="row"><label>من<input type="time" name="start" value="${esc(x.start)}" required></label><label>إلى<input type="time" name="end" value="${esc(x.end)}" required></label></div>
-       <div class="row pg-sup"><label>المستوى<select name="level"><option value="">كل المستويات</option>${state.meta.levels.map((l) => `<option value="${esc(l.code)}" ${l.code === x.level ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
+       <div class="row pg-sup"><label>المستوى<select name="level">${period.levels?.length ? '' : '<option value="">كل المستويات</option>'}${state.meta.levels.filter((l) => !period.levels?.length || period.levels.includes(l.code)).map((l) => `<option value="${esc(l.code)}" ${l.code === x.level ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
          <label>المادة<select name="subject_id"><option value="">—</option>${subjects.map((m) => `<option value="${m.id}" ${m.id === x.subject_id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label></div>
        <label class="pg-prog">القسم (البرنامج التربوي)<select name="class_id">${progClasses.map((c) => `<option value="${c.id}" ${c.id === x.class_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
        <label><span class="pg-sup">المدرّس (تُحتسب الساعات في رواتبه)</span><span class="pg-prog">المؤطّر</span><select name="teacher_id" id="pg-teacher"></select></label>
@@ -5153,7 +5175,7 @@ async function viewTeacherPay(el, teacherId) {
       </div>
       ${(m.specials || [])
         .filter((p) => p.kind !== 'closed')
-        .map((p) => `<p class="per-pay ${p.kind}">${PERIOD_ICON[p.kind]} <b>${esc(p.title)}</b> (من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}): الساعات والأجرة في هذه الأيّام تُحتسب من <b>جدولها الخاص</b> لا من الجدول الرئيسي — ${p.my_sessions} حصة ${isAdmin ? 'لهذا المدرّس' : 'لك'} فيه.${isAdmin ? ` <a href="#/period/${esc(p.id)}">🗓 الجدول الخاص</a>` : ''}</p>`)
+        .map((p) => `<p class="per-pay ${p.kind}">${PERIOD_ICON[p.kind]} <b>${esc(p.title)}</b> (من ${fmtDate(p.from)} إلى ${fmtDate(p.to)}): ${p.levels?.length ? `تخصّ ${esc(periodLevels(p))} فقط: حصص هذه المستويات` : 'الساعات والأجرة في هذه الأيّام'} تُحتسب من <b>جدولها الخاص</b> لا من الجدول الرئيسي${p.levels?.length ? '، وبقيّة المستويات على الجدول الرئيسي' : ''} — ${p.my_sessions} حصة ${isAdmin ? 'لهذا المدرّس' : 'لك'} فيه.${isAdmin ? ` <a href="#/period/${esc(p.id)}">🗓 الجدول الخاص</a>` : ''}</p>`)
         .join('')}
       ${m.hourly_rate == null ? `<p class="error">لم يُحدَّد معلوم الساعة${isAdmin ? ' — حدّده من «الحسابات ← المعلمون ← تعديل»' : ''}.</p>` : ''}
       ${isAdmin ? `<label class="round-opt"><input type="checkbox" id="tp-round" ${m.teacher.round_hours ? 'checked' : ''}>

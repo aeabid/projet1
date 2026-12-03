@@ -1799,6 +1799,17 @@ test('special periods: copy timetable into exams period, teacher hours follow it
   await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'closed1', kind: 'closed', title: 'راحة', from: day, to: day }] });
   const closed = await hoursToday();
   assert.deepStrictEqual([closed[0].status, closed[0].hours], ['paused', 0]);
+  // امتحانات تخصّ مستويات أخرى فقط: حصّة الثامنة تبقى على الجدول الرئيسي
+  await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'exP', kind: 'exams', title: 'امتحانات الابتدائي', from: day, to: day, levels: ['5', '6'] }] });
+  assert.deepStrictEqual((await admin('GET', '/api/periods')).body.periods[0].levels, ['5', '6']);
+  let normal = await hoursToday();
+  assert.strictEqual(normal.reduce((a, x) => a + x.hours, 0), 2);
+  assert.ok(normal.every((x) => x.timetable_id));
+  assert.strictEqual((await admin('POST', '/api/periods/copy', { id: 'exP' })).body.period.sessions.filter((x) => x.kind === 'support' && x.level === '8').length, 0);
+  assert.strictEqual((await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'exP', kind: 'exams', from: day, to: day, levels: ['5'], sessions: [{ date: day, start: '09:00', end: '10:00', level: '8', label: 'x' }] }] })).status, 400);
+  // امتحانات الإعدادي (7-8-9): حصّة الثامنة تتبع الجدول الخاص (فارغ ← 0)
+  await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'exC', kind: 'exams', title: 'امتحانات الإعدادي', from: day, to: day, levels: ['7', '8', '9'] }] });
+  assert.strictEqual((await hoursToday()).reduce((a, x) => a + x.hours, 0), 0);
   // امتحانات: نسخ الجدول ثم تحريك الحصة (ساعة واحدة)
   await admin('PUT', '/api/periods', { rest_days: [], periods: [{ id: 'ex1', kind: 'exams', title: 'امتحانات', from: day, to: day }] });
   // دون جدول خاص: تنبيه، والأجرة لا تُحتسب من الجدول الرئيسي في أيّام الامتحانات
