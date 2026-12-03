@@ -1502,7 +1502,9 @@ test('last login, partner forecast, message badge, facilitator post with files a
   // توقّع الشريك
   const pt = (await admin('GET', '/api/partners')).body;
   assert.ok(pt.forecast && typeof pt.forecast.net_expected === 'number');
-  assert.strictEqual(Math.round((pt.forecast.net_now - pt.forecast.salaries_left - pt.forecast.fixed_left) * 1000) / 1000, pt.forecast.net_expected);
+  // مستحقات المدرّسين المتخلّدة من الأشهر السابقة (منذ نوفمبر 2026) تُطرح أيضًا
+  const arrears = (await admin('GET', '/api/teacher-arrears')).body.total;
+  assert.strictEqual(Math.round((pt.forecast.net_now - pt.forecast.salaries_left - pt.forecast.fixed_left - arrears) * 1000) / 1000, pt.forecast.net_expected);
   // عدد الرسائل يختفي بعد الضغط
   assert.strictEqual((await admin('POST', '/api/threads/badge-seen')).status, 200);
   assert.strictEqual((await admin('GET', '/api/threads/unread')).body.count, 0);
@@ -1530,7 +1532,7 @@ test('fixed expenses, real expected net, today summary, class teacher from paren
   assert.deepStrictEqual([item.left, item.status], [900, new Date().getUTCDate() === 1 ? 'today' : 'late']);
   let f = (await admin('GET', '/api/board/forecast')).body;
   assert.ok(f.fixed_left >= 900);
-  assert.strictEqual(Math.round((f.net_now - f.salaries_left - f.fixed_left) * 1000) / 1000, f.net_expected);
+  assert.strictEqual(Math.round((f.net_now - f.salaries_left - f.fixed_left - (f.arrears_left || 0)) * 1000) / 1000, f.net_expected);
   assert.ok((await admin('GET', '/api/alerts')).body.alerts.some((a) => a.link === '#/fixed'));
   assert.strictEqual((await admin('POST', `/api/fixed-expenses/${fx.id}/pay`, { month })).status, 201);
   list = (await admin('GET', `/api/fixed-expenses?month=${month}`)).body;

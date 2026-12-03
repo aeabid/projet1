@@ -642,9 +642,10 @@ async function router() {
   const isPublic = ['#/login', '#/register', '#/register-program', '#/register-teacher', '#/google-link'].includes(hash);
   if (!state.user && !isPublic) {
     try {
-      const { user } = await api('GET', '/api/me');
+      // الحساب والمعطيات العامة معًا (طلبان متوازيان بدل واحد بعد الآخر)
+      const [{ user }, meta] = await Promise.all([api('GET', '/api/me'), api('GET', '/api/meta')]);
       state.user = user;
-      state.meta = await api('GET', '/api/meta');
+      state.meta = meta;
     } catch {
       location.hash = '#/login';
       return;
