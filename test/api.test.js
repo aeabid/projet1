@@ -1353,6 +1353,33 @@ test('new initial password for a teacher or parent, and salaries over the whole 
   for (const g of y.groups) for (const p of g.people) assert.strictEqual(p.months.length, y.months.length);
 });
 
+test('parent login: admin sees the password, send-login keeps it, editing changes what is sent', async () => {
+  const admin = await login('admin', 'admin123');
+  const p = (await admin('POST', '/api/users', { role: 'parent', username: 'pl-par', full_name: 'وليّ دخول', password: 'first123', phone: '22999111' })).body.user;
+  let l = (await admin('GET', `/api/users/${p.id}/login`)).body;
+  assert.deepStrictEqual([l.username, l.password], ['pl-par', 'first123']);
+  const s1 = (await admin('POST', `/api/users/${p.id}/send-login`)).body;
+  const s2 = (await admin('POST', `/api/users/${p.id}/send-login`)).body;
+  assert.strictEqual(s1.password, 'first123');
+  assert.strictEqual(s2.password, 'first123');
+  const parent = await login('pl-par', 'first123'); // ما تبدّلتش
+  assert.strictEqual((await parent('GET', '/api/me')).status, 200);
+  assert.strictEqual((await admin('PUT', `/api/users/${p.id}`, { full_name: 'وليّ دخول', username: 'pl-par', password: 'second456' })).status, 200);
+  assert.strictEqual((await admin('POST', `/api/users/${p.id}/send-login`)).body.password, 'second456');
+  await login('pl-par', 'second456');
+  assert.strictEqual((await admin('PUT', `/api/users/${p.id}/login`, { username: 'pl-par2', password: 'third789' })).status, 200);
+  l = (await admin('GET', `/api/users/${p.id}/login`)).body;
+  assert.deepStrictEqual([l.username, l.password], ['pl-par2', 'third789']);
+  await login('pl-par2', 'third789');
+  // الوليّ يبدّل كلمة سرّه بنفسه: الإدارة ترى الجديدة
+  const me = await login('pl-par2', 'third789');
+  assert.strictEqual((await me('POST', '/api/me/password', { current: 'third789', next: 'mine0001' })).status, 200);
+  assert.strictEqual((await admin('GET', `/api/users/${p.id}/login`)).body.password, 'mine0001');
+  // حساب أستاذ: لا نسخة مقروءة
+  const t = (await admin('POST', '/api/users', { role: 'teacher', username: 'pl-t', full_name: 'أستاذ', password: 'secret1' })).body.user;
+  assert.strictEqual((await admin('GET', `/api/users/${t.id}/login`)).status, 400);
+});
+
 test('partner account: statistics and partner share, no students or pedagogical data', async () => {
   const admin = await login('admin', 'admin123');
   const u = (await admin('POST', '/api/users', { role: 'admin', username: 'partner-x', full_name: 'شريك', password: 'secret1' })).body.user;

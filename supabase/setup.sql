@@ -1315,3 +1315,6 @@ ALTER TABLE stay_payments ENABLE ROW LEVEL SECURITY;
 
 -- 🎨 تاريخ دخول المؤطّر: الأجرة تُحتسب ابتداءً منه (الشهر الأوّل بالـ prorata)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS program_start DATE;
+
+-- 🔑 كلمة سرّ الوليّ تبقى ظاهرة للإدارة: «إرسال الدخول» يبعث نفس كلمة السر دون تغييرها، والإدارة تنجم تبدّلها
+ALTER TABLE users ADD COLUMN IF NOT EXISTS login_password TEXT;

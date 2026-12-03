@@ -2993,12 +2993,13 @@ async function issuePassword(u, onDone) {
       return toast(err.message, true);
     }
   }
-  if (!confirmAction(`إرسال الدخول لـ ${u.full_name}${canWa ? ' عبر واتساب' : ''}؟\nتتعمل كلمة سر جديدة، والقديمة تتبطّل.`)) return;
+  const isParent = (u.role || 'parent') === 'parent';
+  if (!confirmAction(`إرسال الدخول لـ ${u.full_name}${canWa ? ' عبر واتساب' : ''}؟\n${isParent ? 'تُرسَل نفس كلمة السر الحالية (دون تغيير).' : 'تتعمل كلمة سر جديدة، والقديمة تتبطّل.'}`)) return;
   // نفتح نافذة واتساب فورًا (داخل نفس الضغطة) حتى لا يحجبها المتصفح، ثم نملأ الرابط
   const win = canWa ? window.open('', '_blank') : null;
   let r;
   try {
-    r = await api('POST', `/api/users/${u.id}/new-password`);
+    r = await api('POST', `/api/users/${u.id}/${isParent ? 'send-login' : 'new-password'}`);
   } catch (err) {
     win?.close();
     return toast(err.message, true);
@@ -3191,7 +3192,7 @@ function lastSeen(u) {
 // زر «إرسال الدخول عبر واتساب» (اسم المستخدم + كلمة سر جديدة)
 const loginBtn = (u, small = false) =>
   waNumber(u.phone)
-    ? `<button type="button" class="btn wa ${small ? 'small' : 'login-btn'}" data-pw="${u.id}" title="يرسل الرابط واسم المستخدم وكلمة سر جديدة عبر واتساب">${WA_ICON} إرسال الدخول</button>`
+    ? `<button type="button" class="btn wa ${small ? 'small' : 'login-btn'}" data-pw="${u.id}" title="يرسل الرابط واسم المستخدم وكلمة السر عبر واتساب">${WA_ICON} إرسال الدخول</button>`
     : `<button type="button" class="btn ghost ${small ? 'small' : 'login-btn'}" data-pw="${u.id}" title="لا رقم واتساب: تظهر البيانات للنسخ">🔑 بيانات الدخول</button>`;
 
 // شعار Google بجانب اسم من ربط حسابه بـ Google (يدخل بـ Google)
@@ -3342,7 +3343,7 @@ function viewParentsList(el, users, reload, edit) {
     $('#p-list').querySelectorAll('[data-pw]').forEach((b) =>
       b.addEventListener('click', () => {
         const u = users.find((x) => x.id === Number(b.dataset.pw));
-        if (u.login_sent_at && !confirmAction(`بيانات الدخول أُرسلت لـ ${u.full_name} يوم ${fmtDate(u.login_sent_at.slice(0, 10))}.\nإرسال كلمة سر جديدة (القديمة ما عادش تخدم)؟`)) return;
+        if (u.login_sent_at && !confirmAction(`بيانات الدخول أُرسلت لـ ${u.full_name} يوم ${fmtDate(u.login_sent_at.slice(0, 10))}.\nإعادة إرسال نفس بيانات الدخول؟`)) return;
         issuePassword(u, () => ((u.login_sent_at = new Date().toISOString()), render()));
       })
     );
@@ -3435,8 +3436,8 @@ async function viewUsers(el, role, scope = null) {
        <div>
          <label>العنوان<input name="address" value="${esc(u.address)}"></label>
        </div>
-       <label>${user ? 'كلمة سر جديدة (اتركها فارغة للإبقاء على القديمة)' : 'كلمة السر'}
-         <input name="password" type="text" dir="ltr" ${user ? '' : 'required'} minlength="6"></label>
+       <label>${user && role === 'parent' ? '🔑 كلمة السر <small class="muted">(ظاهرة للإدارة؛ بدّلها ثم «إرسال الدخول» يبعث الجديدة)</small>' : user ? 'كلمة سر جديدة (اتركها فارغة للإبقاء على القديمة)' : 'كلمة السر'}
+         <input name="password" id="f-password" type="text" dir="ltr" ${user ? '' : 'required'} minlength="6" ${user && role === 'parent' ? 'placeholder="…"' : ''}></label>
        ${
          role === 'teacher' && !prog
            ? `<fieldset class="sl-box"><legend>المواد والأقسام التي يدرّسها</legend>
@@ -3461,6 +3462,10 @@ async function viewUsers(el, role, scope = null) {
           data.subject_levels = {};
           for (const i of $('#modal').querySelectorAll('[data-lv]:checked')) (data.subject_levels[i.dataset.lv] ||= []).push(i.value);
         }
+        // كلمة السر لم تتغيّر: لا نعيد حفظها (حتى لا يخرج الوليّ من حسابه)
+        const pwIn = $('#f-password');
+        if (user && pwIn?.dataset.orig !== undefined && data.password === pwIn.dataset.orig) delete data.password;
+        if (user && !data.password) delete data.password;
         if (user) await api('PUT', `/api/users/${user.id}`, data);
         else await api('POST', '/api/users', { ...data, role });
         toast('تم الحفظ');
@@ -3468,6 +3473,18 @@ async function viewUsers(el, role, scope = null) {
       }
     );
     bindProgramPay();
+    // 🔑 الوليّ: كلمة السر الحالية تظهر للإدارة
+    if (user && role === 'parent') {
+      api('GET', `/api/users/${user.id}/login`)
+        .then((l) => {
+          const pwIn = $('#f-password');
+          if (!pwIn) return;
+          pwIn.dataset.orig = l.password || '';
+          pwIn.value = l.password || '';
+          if (!l.password) pwIn.placeholder = 'غير محفوظة (حساب قديم) — اكتب كلمة سر جديدة أو اضغط «إرسال الدخول»';
+        })
+        .catch(() => {});
+    }
     // الوليّ: اسم المستخدم يتبع رقم الواتساب (زرّ، أو تلقائيًا إن كان مطابقًا للرقم القديم)
     const unInput = $('#f-username');
     const tel1 = $('#modal-body input[name=tel1]');
