@@ -1380,6 +1380,42 @@ test('parent login: admin sees the password, send-login keeps it, editing change
   assert.strictEqual((await admin('GET', `/api/users/${t.id}/login`)).status, 400);
 });
 
+test('staff advances (admin, cleaning…) and salary arrears reminders', async () => {
+  const admin = await login('admin', 'admin123');
+  const st = (await admin('POST', '/api/staff', { full_name: 'Adv Nadia', activity: 'general', role: 'محاسبة', monthly_salary: 300 })).body.staff;
+  await pool.query(`UPDATE staff SET created_at = '2026-10-01' WHERE id = $1`, [st.id]);
+  const month = '2026-10';
+  assert.strictEqual((await admin('POST', `/api/staff/${st.id}/pay`, { month, kind: 'advance', amount: 100 })).status, 201);
+  assert.strictEqual((await admin('POST', `/api/staff/${st.id}/pay`, { month, kind: 'advance', amount: 50 })).status, 201);
+  let row = (await admin('GET', `/api/salaries?month=${month}`)).body.groups.find((g) => g.key === 'admin').people.find((p) => p.id === st.id);
+  assert.strictEqual(row.advances.length, 2);
+  assert.strictEqual(row.paid, 150);
+  assert.strictEqual(row.payment_id, null);
+  // الخلاص دون مبلغ = الأجرة − التسبقات
+  const full = await admin('POST', `/api/staff/${st.id}/pay`, { month });
+  assert.strictEqual(full.status, 201);
+  assert.strictEqual((await pool.query('SELECT amount::float8 AS a FROM ledger_entries WHERE id = $1', [full.body.id])).rows[0].a, 150);
+  assert.strictEqual((await admin('POST', `/api/staff/${st.id}/pay`, { month })).status, 409);
+  row = (await admin('GET', `/api/salaries?month=${month}`)).body.groups.find((g) => g.key === 'admin').people.find((p) => p.id === st.id);
+  assert.strictEqual(row.paid, 300);
+  // تسجيل أجور الشهر جملة: يدفع الباقي بعد التسبقة فقط
+  assert.strictEqual((await admin('POST', `/api/staff/${st.id}/pay`, { month: '2026-09', kind: 'advance', amount: 120 })).status, 201);
+  await admin('POST', '/api/staff/salaries', { month: '2026-09' });
+  const sep = (await pool.query(`SELECT amount::float8 AS a FROM ledger_entries WHERE staff_id = $1 AND salary_month = '2026-09' AND salary_kind IS NULL`, [st.id])).rows[0];
+  assert.strictEqual(sep.a, 180);
+  // تذكير المتخلّد بالذمّة: شهر سابق غير خالص
+  const ar = (await admin('GET', '/api/salary-arrears')).body;
+  assert.ok(Array.isArray(ar.staff) && Array.isArray(ar.program) && Array.isArray(ar.teachers));
+  const cur = new Date().toISOString().slice(0, 7);
+  if (cur > '2026-11') {
+    await admin('POST', `/api/staff/${st.id}/pay`, { month: '2026-11', kind: 'advance', amount: 50 });
+    const mine = (await admin('GET', '/api/salary-arrears')).body.staff.find((x) => x.id === st.id && x.month === '2026-11');
+    assert.strictEqual(mine.remaining, 250);
+    const alerts = (await admin('GET', '/api/alerts')).body.alerts;
+    assert.ok(alerts.some((a) => a.text.includes('الإدارة والعاملين') && a.items.some((i) => i.includes('Adv Nadia'))));
+  }
+});
+
 test('partner account: statistics and partner share, no students or pedagogical data', async () => {
   const admin = await login('admin', 'admin123');
   const u = (await admin('POST', '/api/users', { role: 'admin', username: 'partner-x', full_name: 'شريك', password: 'secret1' })).body.user;
@@ -2294,7 +2330,7 @@ test('past dues for teachers (months before the app): added by hours or amount, 
   assert.ok(fc.arrears_left >= 300);
   assert.ok(fc.arrears_items.some((x) => x.teacher_id === t.id));
   const al = (await admin('GET', '/api/alerts')).body;
-  assert.ok(JSON.stringify(al).includes('مستحقات مدرّسين متخلّدة'));
+  assert.ok(JSON.stringify(al).includes('أجور مدرّسي الدعم متخلّدة'));
   // خلاص جزئي ثمّ كامل
   await admin('POST', `/api/payroll/${t.id}/payments`, { month: prev, amount: 100, kind: 'advance' });
   ar = (await admin('GET', '/api/teacher-arrears')).body;

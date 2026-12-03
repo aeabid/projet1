@@ -2582,13 +2582,15 @@ async function viewSalaries(el) {
                 ? `<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الحساب</th><th>المستحق</th><th>المدفوع</th><th></th></tr></thead><tbody>${g.people
                     .map(
                       (p) => `<tr><td><b>${esc(p.name)}</b></td><td class="muted small">${esc(p.basis)}</td><td>${fmtMoney(p.due)}</td>
-                        <td>${p.paid ? `<b class="in">${fmtMoney(p.paid)}</b>` : '—'}</td>
+                        <td>${p.paid ? `<b class="in">${fmtMoney(p.paid)}</b>` : '—'}${(p.advances || [])
+                          .map((a) => `<div><span class="badge average">تسبقة ${fmtMoney(a.amount)} · ${fmtDate(a.date)} <button class="link danger small" data-undo="${a.id}" title="إلغاء">✕</button></span></div>`)
+                          .join('')}</td>
                         <td class="row-actions">${
                           p.link
                             ? `${p.due - p.paid > 0.001 ? `<button class="btn small" data-tpay="${p.id}" data-name="${esc(p.name)}" data-rest="${Math.round((p.due - p.paid) * 1000) / 1000}">خلاص</button> ` : p.paid ? '<span class="badge good">✓ خالص</span> ' : ''}<a class="btn ghost small" href="${p.link}">التفاصيل</a>`
                             : p.payment_id
                               ? `<span class="badge good">✓ خالص</span> <button class="link danger small" data-undo="${p.payment_id}">إلغاء</button>`
-                              : `<button class="btn small" data-pay="${esc(p.pay)}" data-name="${esc(p.name)}" data-due="${p.due}">خلاص</button>`
+                              : `<span class="sp-act"><button class="btn small" data-pay="${esc(p.pay)}" data-name="${esc(p.name)}" data-due="${Math.max(Math.round((p.due - p.paid) * 1000) / 1000, 0)}">💸 خلاص</button><button class="btn small ghost" data-adv="${esc(p.pay)}" data-name="${esc(p.name)}">+ تسبقة</button></span>`
                         }</td></tr>`
                     )
                     .join('')}</tbody></table></div>`
@@ -2606,6 +2608,22 @@ async function viewSalaries(el) {
           async (data) => {
             await api('POST', b.dataset.pay, { ...data, month });
             toast('تم تسجيل الخلاص');
+            load();
+          }
+        )
+      )
+    );
+    // تسبقة على الأجرة (المؤطّرون والإدارة والعاملون): عدّة مرّات في الشهر، تُطرح من الخلاص
+    $('#sal-body').querySelectorAll('[data-adv]').forEach((b) =>
+      b.addEventListener('click', () =>
+        openModal(
+          `تسبقة لـ ${b.dataset.name} — ${monthLabel(month)}`,
+          `<div class="row"><label>مبلغ التسبقة (د.ت)<input name="amount" inputmode="decimal" required autofocus></label>
+             <label>تاريخ الدفع<input type="date" name="date" value="${today()}"></label></div>
+           <p class="muted small">تُطرح التسبقة من أجرة الشهر، و«خلاص» يقترح الباقي.</p>`,
+          async (data) => {
+            await api('POST', b.dataset.adv, { ...data, month, kind: 'advance' });
+            toast('تم تسجيل التسبقة');
             load();
           }
         )
