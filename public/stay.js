@@ -623,7 +623,7 @@ const STAY_GROUP_ICON = { parent: '👨‍👩', teen_boy: '👦', teen_girl: '�
 const stayProgState = { group: '' };
 const stayDay = (d) => {
   const x = new Date(d + 'T12:00:00');
-  return `<b>${esc(x.toLocaleDateString('ar-TN', { weekday: 'long' }))}</b><small>${esc(x.toLocaleDateString('ar-TN', { day: 'numeric', month: 'long' }))}</small>`;
+  return `<b>${esc(x.toLocaleDateString('ar-TN', { weekday: 'long' }))}</b> <small>${esc(x.toLocaleDateString('ar-TN', { day: 'numeric', month: 'long' }))}</small>`;
 };
 async function stayProgram(box, eventId, { admin = false, guest = false } = {}) {
   if (!box || !eventId) return;
@@ -641,16 +641,23 @@ async function stayProgram(box, eventId, { admin = false, guest = false } = {}) 
     const fg = stayProgState.group;
     const items = agenda.filter((a) => !fg || !a.groups.length || a.groups.includes(fg));
     const times = [...new Set(items.map((a) => a.start_time || ''))].sort();
+    const item = (a, withStart) => `<div class="sp-item ${admin ? 'edit' : ''}" ${admin ? `data-ag="${a.id}"` : ''}>
+            ${a.start_time && (withStart || a.end_time) ? `<small class="sp-time" dir="ltr">${esc(a.start_time)}${a.end_time ? `–${esc(a.end_time)}` : ''}</small>` : ''}
+            <b>${esc(a.title)}</b>${a.place ? `<small>📍 ${esc(a.place)}</small>` : ''}${a.note ? `<small>${esc(a.note)}</small>` : ''}
+            <div class="sp-gs">${a.groups.length ? a.groups.map(gBadge).join('') : '<span class="sp-g all">👥 الجميع</span>'}</div></div>`;
     const cell = (day, t) =>
       items
         .filter((a) => a.day === day && (a.start_time || '') === t)
-        .map(
-          (a) => `<div class="sp-act ${admin ? 'edit' : ''}" ${admin ? `data-ag="${a.id}"` : ''}>
-            ${a.end_time ? `<small class="sp-time" dir="ltr">${esc(a.start_time || '')}–${esc(a.end_time)}</small>` : ''}
-            <b>${esc(a.title)}</b>${a.place ? `<small>📍 ${esc(a.place)}</small>` : ''}${a.note ? `<small>${esc(a.note)}</small>` : ''}
-            <div class="sp-gs">${a.groups.length ? a.groups.map(gBadge).join('') : '<span class="sp-g all">👥 الجميع</span>'}</div></div>`
-        )
+        .map((a) => item(a, false))
         .join('');
+    // في الهاتف: يومًا بيوم (قائمة) عوض جدول عريض
+    const dayList = () =>
+      `<div class="sp-days">${p.days
+        .map((d) => {
+          const list = items.filter((a) => a.day === d).sort((x, y) => (x.start_time || '').localeCompare(y.start_time || ''));
+          return `<section class="sp-day"><h4>${stayDay(d)}</h4>${list.length ? list.map((a) => item(a, true)).join('') : '<p class="muted small">—</p>'}</section>`;
+        })
+        .join('')}</div>`;
     const showSw = (k, l) => `<label class="st-arow sp-sw"><span>${l}</span><label class="st-switch"><input type="checkbox" data-show="${k}" ${p.show[k] ? 'checked' : ''}><i></i></label></label>`;
     const members = p.members || [];
     const polls = p.polls || [];
@@ -668,7 +675,7 @@ async function stayProgram(box, eventId, { admin = false, guest = false } = {}) 
           !p.days.length
             ? '<p class="muted">حدّد تاريخ بداية الملتقى ونهايته (الإعدادات) ليظهر الجدول.</p>'
             : items.length
-              ? `<div class="table-wrap"><table class="sp-table"><thead><tr><th class="sp-t">الوقت</th>${p.days.map((d) => `<th>${stayDay(d)}</th>`).join('')}</tr></thead>
+              ? `${dayList()}<div class="table-wrap as-table sp-grid"><table class="sp-table"><thead><tr><th class="sp-t">الوقت</th>${p.days.map((d) => `<th>${stayDay(d)}</th>`).join('')}</tr></thead>
                 <tbody>${times.map((t) => `<tr><th class="sp-t" dir="ltr">${t ? esc(t) : '—'}</th>${p.days.map((d) => `<td>${cell(d, t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
               : `<p class="muted">${fg ? 'لا أنشطة لهذه المجموعة بعد.' : 'لم تُضف أنشطة بعد.'}</p>`
         }</div>`);
