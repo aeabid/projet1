@@ -3240,3 +3240,19 @@ button.sp-opt:hover { border-color: var(--primary); }
 .st-adv li b { color: #15803d; }
 .st-fin-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .st-fin-head h3 { margin: 0; }
+
+/* نقاط المخيّم والترتيب */
+.rk-in, .rk-top { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.rk-in th, .rk-top th { background: var(--primary-soft, #f1ecf9); padding: .45rem .4rem; text-align: center; font-weight: 800; }
+.rk-in th small { display: block; font-weight: 500; color: #7c7799; font-size: .75rem; }
+.rk-in td, .rk-top td { border-top: 1px solid #ece9f6; padding: .35rem .4rem; text-align: center; }
+.rk-in td:first-child, .rk-top td:nth-child(2) { text-align: right; white-space: nowrap; }
+.rk-in input { width: 4.2rem; text-align: center; margin: 0; padding: .35rem; }
+.rk-in input.bad { border-color: var(--danger); background: #fde4e1; }
+.rk-in tr.saved td { background: #e3f6ec; transition: background .2s; }
+.rk-q small { color: #7c7799; font-size: .75rem; }
+.rk-t { font-weight: 900; color: #4A1F73; font-size: 1.05rem; }
+.rk-n { font-size: 1.15rem; font-weight: 800; }
+.rk-top tr.r1 td { background: #fff4cc; } .rk-top tr.r2 td { background: #eef0f4; } .rk-top tr.r3 td { background: #fbe9dc; }
+.rk-add { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 1.2rem; }
+.rk-add input { width: auto; flex: 1 1 8rem; margin: 0; }

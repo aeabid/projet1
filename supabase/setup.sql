@@ -1409,3 +1409,7 @@ ALTER TABLE exams ADD COLUMN IF NOT EXISTS time_limit INTEGER;
 ALTER TABLE exams ADD COLUMN IF NOT EXISTS score_only BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE exams ADD COLUMN IF NOT EXISTS ask_age BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS timed_out BOOLEAN NOT NULL DEFAULT false;
+
+-- ===== 20261228100000_exam_extra_points.sql =====
+-- نقاط المخيّم إلى جانب الكويز (الصلاة، الأذكار، المجالس، الكلمة الختامية) لترتيب الأوائل
+ALTER TABLE exam_attempts ADD COLUMN IF NOT EXISTS extra JSONB NOT NULL DEFAULT '{}';

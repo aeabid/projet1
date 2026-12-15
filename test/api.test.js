@@ -2352,6 +2352,14 @@ test('public exams: time limit, score-only result (no correction shown) and name
   await admin('PUT', `/api/exams/${exam.id}`, { ...body, ask_age: true, time_limit: null });
   assert.strictEqual((await call('POST', `/api/public/exams/${exam.code}/submit`, { first_name: 'أ', last_name: 'ب', answers: {} })).status, 400);
   assert.strictEqual((await admin('GET', '/api/exams')).body.exams.find((x) => x.id === exam.id).time_limit, null);
+  // نقاط المخيّم إلى جانب الكويز، ومشارك دون كويز
+  assert.strictEqual((await admin('PUT', `/api/exam-attempts/${a.id}/extra`, { prayer: 15 })).status, 400);
+  assert.strictEqual((await call('PUT', `/api/exam-attempts/${a.id}/extra`, { prayer: 3 })).status, 401);
+  assert.deepStrictEqual((await admin('PUT', `/api/exam-attempts/${a.id}/extra`, { prayer: 12, adhkar: 5, majalis: 3, speech: 24, junk: 9 })).body.attempt.extra, { prayer: 12, adhkar: 5, majalis: 3, speech: 24 });
+  assert.strictEqual((await admin('POST', `/api/exams/${exam.id}/participants`, { first_name: 'ليلى', last_name: '' })).status, 400);
+  assert.strictEqual((await admin('POST', `/api/exams/${exam.id}/participants`, { first_name: 'ليلى', last_name: 'ب' })).status, 201);
+  const all2 = (await admin('GET', `/api/exams/${exam.id}/attempts`)).body.attempts;
+  assert.deepStrictEqual(all2.map((x) => [x.first_name, x.correct, x.q_count, x.extra]), [['ليلى', 0, 2, {}], ['سامي', 1, 2, { prayer: 12, adhkar: 5, majalis: 3, speech: 24 }]]);
 });
 
 test('past dues for teachers (months before the app): added by hours or amount, owed by the center until paid, shown with fixed expenses and in the forecast', async () => {

@@ -104,9 +104,11 @@ async function examAttempts(box, ex) {
   const byGrade = ['ممتاز', 'جيّد جدًّا', 'جيّد', 'يحتاج إلى دعم'].map((g) => [g, attempts.filter((a) => a.grade === g).length]);
   box.innerHTML = `
     <div class="section-head"><h3>👩‍🎓 محاولات المترشّحين <span class="badge">${attempts.length}</span></h3>
-      <div><button class="btn small ghost" id="ea-refresh">🔄 تحديث</button> ${attempts.length ? '<button class="btn small ghost" id="ea-csv">⬇️ Excel (CSV)</button>' : ''}</div></div>
+      <div><button class="btn small ${examState.rank ? '' : 'ghost'}" id="ea-rank">🏆 النقاط والترتيب</button> <button class="btn small ghost" id="ea-refresh">🔄 تحديث</button> ${attempts.length ? '<button class="btn small ghost" id="ea-csv">⬇️ Excel (CSV)</button>' : ''}</div></div>
     ${
-      attempts.length
+      examState.rank
+        ? rankPanel(attempts, ex)
+        : attempts.length
         ? `<div class="ea-stats"><div><b>${ex.score_only ? `${Math.round((avg * ex.questions.length) / 10) / 10}` : avg}</b><span>المعدّل / ${ex.score_only ? ex.questions.length : 100}</span></div>${byGrade.map(([g, n]) => `<div><b>${n}</b><span>${g}</span></div>`).join('')}</div>
            <div class="ea-list">${attempts
              .map(
@@ -120,6 +122,8 @@ async function examAttempts(box, ex) {
         : `<p class="muted">لم يُجب أيّ مترشّح بعد. أرسل الرابط ثمّ اضغط «تحديث».</p>`
     }`;
   $('#ea-refresh').addEventListener('click', () => examAttempts(box, ex));
+  $('#ea-rank').addEventListener('click', () => ((examState.rank = !examState.rank), examAttempts(box, ex)));
+  if (examState.rank) bindRank(box, ex, attempts);
   $('#ea-csv')?.addEventListener('click', () => {
     const rows = [['التاريخ', 'الاسم', 'اللقب', 'العمر', 'العلامة', 'التقدير', 'الصحيح', 'عدد الأسئلة', ...ex.sections.map((s) => s.title)]];
     attempts.forEach((a) =>
@@ -150,6 +154,103 @@ async function examAttempts(box, ex) {
     })
   );
   box.querySelectorAll('[data-print-at]').forEach((b) => b.addEventListener('click', () => window.print()));
+}
+
+// ---------- نقاط المخيّم والترتيب ----------
+// الكويز /30 (محسوب آليًا) + الصلاة (نقطتان × 14) + الأذكار (نقطة × 6) + المجالس (نقطتان × 3) + الكلمة الختامية /30 = 100
+// عند التساوي: الأعلى في الصلاة، ثمّ في الكلمة الختامية، ثمّ في الكويز
+const RANK_ITEMS = [
+  { k: 'prayer', s: 'الصلاة', t: 'الصلاة مع الجماعة', hint: 'عدد الصلوات /14 · ×2', max: 14, per: 2 },
+  { k: 'adhkar', s: 'الأذكار', t: 'أذكار الصباح والمساء', hint: 'عدد الأوراد /6', max: 6, per: 1 },
+  { k: 'majalis', s: 'المجالس', t: 'حضور المجالس', hint: 'عدد المجالس /3 · ×2', max: 3, per: 2 },
+  { k: 'speech', s: 'الكلمة', t: 'الكلمة الختامية', hint: 'النقاط /30', max: 30, per: 1 },
+];
+function rankScore(a) {
+  const x = a.extra || {};
+  const quiz = a.q_count ? Math.round((a.correct / a.q_count) * 30) : 0;
+  const pts = Object.fromEntries(RANK_ITEMS.map((i) => [i.k, (Number(x[i.k]) || 0) * i.per]));
+  return { quiz, ...pts, total: quiz + RANK_ITEMS.reduce((t, i) => t + pts[i.k], 0) };
+}
+function rankOrder(attempts) {
+  const sc = attempts.map((a) => ({ a, s: rankScore(a) }));
+  sc.sort((p, q) => q.s.total - p.s.total || q.s.prayer - p.s.prayer || q.s.speech - p.s.speech || q.s.quiz - p.s.quiz);
+  let r = 0;
+  sc.forEach((x, i) => {
+    const prev = sc[i - 1];
+    if (!prev || ['total', 'prayer', 'speech', 'quiz'].some((k) => prev.s[k] !== x.s[k])) r = i + 1;
+    x.rank = r;
+  });
+  return sc;
+}
+function rankTop(attempts) {
+  const ord = rankOrder(attempts);
+  const medal = (r) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r);
+  return `<div class="tw"><table class="rk-top"><thead><tr><th>الترتيب</th><th>المشارك</th><th>الكويز</th>${RANK_ITEMS.map((i) => `<th>${i.s}</th>`).join('')}<th>المجموع</th></tr></thead><tbody>
+    ${ord.map(({ a, s, rank }) => `<tr class="${rank <= 3 ? `r${rank}` : ''}"><td class="rk-n">${medal(rank)}</td><td><b>${esc(a.first_name)} ${esc(a.last_name)}</b></td><td>${s.quiz}</td>${RANK_ITEMS.map((i) => `<td>${s[i.k]}</td>`).join('')}<td class="rk-t">${s.total}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function rankPanel(attempts, ex) {
+  const rows = [...attempts].sort((p, q) => `${p.first_name} ${p.last_name}`.localeCompare(`${q.first_name} ${q.last_name}`, 'ar'));
+  return `<div class="rk">
+    <p class="muted small">أدخل الأعداد لكلّ مشارك (تُحفظ آليًا). الكويز يُحوَّل آليًا إلى 30 نقطة. عند التساوي: الأعلى في الصلاة، ثمّ الكلمة الختامية، ثمّ الكويز.</p>
+    <div class="tw"><table class="rk-in"><thead><tr><th>المشارك</th><th>الكويز<small>/30</small></th>
+      ${RANK_ITEMS.map((i) => `<th>${i.t}<small>${i.hint}</small></th>`).join('')}<th>المجموع<small>/100</small></th></tr></thead><tbody>
+      ${rows.map((a) => { const s = rankScore(a); return `<tr data-rk="${a.id}"><td><b>${esc(a.first_name)} ${esc(a.last_name)}</b>${a.grade == null && !a.answers?.length ? ' <small class="muted">(دون كويز)</small>' : ''}</td>
+        <td class="rk-q">${s.quiz}<small dir="ltr"> (${a.correct}/${a.q_count})</small></td>
+        ${RANK_ITEMS.map((i) => `<td><input type="number" inputmode="numeric" min="0" max="${i.max}" data-k="${i.k}" value="${a.extra?.[i.k] ?? ''}"></td>`).join('')}
+        <td class="rk-t">${s.total}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <form class="rk-add" id="rk-add"><b>+ مشارك دون كويز</b><input name="first" placeholder="الاسم" maxlength="40" required><input name="last" placeholder="اللقب" maxlength="40" required><button class="btn small ghost">إضافة</button></form>
+    <div class="section-head"><h3>🏅 الأوائل</h3><button class="btn small ghost" id="rk-print">🖨 طباعة الترتيب</button></div>
+    <div id="rk-top">${attempts.length ? rankTop(attempts) : '<p class="muted">لا مشاركين بعد.</p>'}</div>
+  </div>`;
+}
+function bindRank(box, ex, attempts) {
+  const byId = new Map(attempts.map((a) => [String(a.id), a]));
+  const timers = {};
+  box.querySelectorAll('tr[data-rk] input').forEach((inp) =>
+    inp.addEventListener('input', () => {
+      const tr = inp.closest('tr');
+      const a = byId.get(tr.dataset.rk);
+      const item = RANK_ITEMS.find((i) => i.k === inp.dataset.k);
+      const v = inp.value === '' ? '' : Number(inp.value);
+      const okv = v === '' || (Number.isInteger(v) && v >= 0 && v <= item.max);
+      inp.classList.toggle('bad', !okv);
+      if (!okv) return;
+      a.extra = { ...(a.extra || {}), [item.k]: v === '' ? undefined : v };
+      tr.querySelector('.rk-t').textContent = rankScore(a).total;
+      $('#rk-top').innerHTML = rankTop(attempts);
+      clearTimeout(timers[a.id]);
+      timers[a.id] = setTimeout(async () => {
+        try {
+          await api('PUT', `/api/exam-attempts/${a.id}/extra`, a.extra);
+          tr.classList.add('saved');
+          setTimeout(() => tr.classList.remove('saved'), 700);
+        } catch (err) {
+          toast(err.message, true);
+        }
+      }, 500);
+    })
+  );
+  $('#rk-add').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await api('POST', `/api/exams/${ex.id}/participants`, { first_name: f.first.value, last_name: f.last.value });
+      examAttempts(box, ex);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+  $('#rk-print').addEventListener('click', () => {
+    const w = window.open('', '_blank');
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الترتيب</title>
+      <style>body{font-family:Tajawal,system-ui,sans-serif;padding:24px}h2{margin:0 0 12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px 8px;text-align:center}th{background:#4A1F73;color:#fff}tr.r1 td{background:#fff4cc}tr.r2 td{background:#eef0f4}tr.r3 td{background:#fbe9dc}.rk-t{font-weight:800}td:nth-child(2){text-align:right}</style></head>
+      <body><h2>🏅 ترتيب ${esc(ex.title)}</h2>${rankTop(attempts)}</body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  });
 }
 
 function attemptDetail(a) {
