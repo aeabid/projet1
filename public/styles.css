@@ -2595,7 +2595,12 @@ body.vote-mode #view { padding: 0; max-width: none; }
 .xm-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
 .xm-form label { display: flex; flex-direction: column; gap: .3rem; font-weight: 700; }
 .xm-form input { font: inherit; font-size: 1.15rem; padding: .7rem 1rem; border-radius: .9rem; border: 2px solid var(--xline); background: #fff; text-align: center; margin: 0; }
-@media (max-width: 560px) { .xm-form { grid-template-columns: 1fr; } }
+.xm-form.two { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 560px) { .xm-form, .xm-form.two { grid-template-columns: 1fr; } }
+.xm-tl { background: rgba(255,255,255,.14); border-radius: 999px; display: inline-block; padding: .3rem 1rem; font-weight: 800; }
+.xm-clock { background: #24124F; color: #fff; border-radius: 999px; padding: .15rem .8rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.xm-clock.warn { background: #D9483B; animation: xm-pulse 1s infinite; }
+@keyframes xm-pulse { 50% { opacity: .6; } }
 .xm-err { color: #D9483B; font-weight: 800; min-height: 1.4em; text-align: center; }
 .xm-center { text-align: center; }
 .xm-big { background: var(--xy); color: #24124F; border: 0; border-radius: 1rem; padding: .85rem 2rem; font: inherit; font-weight: 900; font-size: 1.15rem; box-shadow: 0 5px 0 #C98A0B; cursor: pointer; }

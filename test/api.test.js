@@ -2323,6 +2323,37 @@ test('public exams: admin builds an exam, anyone takes it by link with name/surn
   assert.strictEqual((await admin('DELETE', `/api/exam-attempts/${attempts[0].id}`)).status, 200);
 });
 
+test('public exams: time limit, score-only result (no correction shown) and name/surname without age', async () => {
+  const admin = await login('admin', 'admin123');
+  const body = {
+    title: 'مسابقة', sections: [{ title: 'م1' }, { title: 'م2' }], show_feedback: true, score_only: true, ask_age: false, time_limit: 20,
+    questions: [
+      { sec: 0, prompt: 'س1', options: ['أ', 'ب', 'ج', 'د'], answer: 2 },
+      { sec: 1, prompt: 'س2', options: ['أ', 'ب', 'ج', 'د'], answer: 0 },
+    ],
+  };
+  assert.strictEqual((await admin('POST', '/api/exams', { ...body, time_limit: 0 })).status, 400);
+  assert.strictEqual((await admin('POST', '/api/exams', { ...body, time_limit: 'x' })).status, 400);
+  const { exam } = (await admin('POST', '/api/exams', body)).body;
+  // «العلامة فقط» يُلغي التصحيح الفوريّ: الأجوبة لا تصل للمتصفّح
+  assert.deepStrictEqual([exam.time_limit, exam.score_only, exam.ask_age, exam.show_feedback], [20, true, false, false]);
+  const pub = (await call('GET', `/api/public/exams/${exam.code}`)).body.exam;
+  assert.deepStrictEqual([pub.time_limit, pub.score_only, pub.ask_age], [20, true, false]);
+  assert.ok(!('answer' in pub.questions[0]));
+  assert.strictEqual((await call('POST', `/api/public/exams/${exam.code}/submit`, { first_name: 'سامي', last_name: '', answers: {} })).status, 400);
+  // دون عمر، وانتهى الوقت: يرى عدد أجوبته الصحيحة فقط
+  const r = await call('POST', `/api/public/exams/${exam.code}/submit`, { first_name: 'سامي', last_name: 'بن علي', answers: { 0: 2 }, timed_out: true });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(Object.keys(r.body).sort(), ['correct', 'count', 'id']);
+  assert.deepStrictEqual([r.body.correct, r.body.count], [1, 2]);
+  const a = (await admin('GET', `/api/exams/${exam.id}/attempts`)).body.attempts[0];
+  assert.deepStrictEqual([a.age, a.timed_out, a.correct, a.total, a.answers[1].ok], [null, true, 1, 50, false]);
+  // امتحان يطلب العمر: يبقى إجباريًا
+  await admin('PUT', `/api/exams/${exam.id}`, { ...body, ask_age: true, time_limit: null });
+  assert.strictEqual((await call('POST', `/api/public/exams/${exam.code}/submit`, { first_name: 'أ', last_name: 'ب', answers: {} })).status, 400);
+  assert.strictEqual((await admin('GET', '/api/exams')).body.exams.find((x) => x.id === exam.id).time_limit, null);
+});
+
 test('past dues for teachers (months before the app): added by hours or amount, owed by the center until paid, shown with fixed expenses and in the forecast', async () => {
   const admin = await login('admin', 'admin123');
   const t = (await admin('POST', '/api/users', { role: 'teacher', username: 'past-t', full_name: 'مدرّس سبتمبر', password: 'secret1', hourly_rate: 12 })).body.user;

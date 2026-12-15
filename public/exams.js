@@ -59,7 +59,7 @@ async function viewExams(el) {
       <div class="ex-share-qr">${qrSvg(url, 5)}</div>
       <div class="ex-share-info">
         <h3>${esc(ex.title)} ${ex.active ? '<span class="badge excellent">🟢 مفتوح</span>' : '<span class="badge general">⏹ مغلق</span>'}</h3>
-        <p class="muted small">${ex.questions.length} سؤالًا · ${ex.sections.length} محاور · ${ex.show_feedback ? 'تصحيح فوريّ بعد كلّ سؤال' : 'دون تصحيح فوريّ'}</p>
+        <p class="muted small">${ex.questions.length} سؤالًا · ${ex.sections.length} محاور · ${ex.score_only ? 'المترشّح يرى علامته فقط' : ex.show_feedback ? 'تصحيح فوريّ بعد كلّ سؤال' : 'دون تصحيح فوريّ'}${ex.time_limit ? ` · ⏱ ${ex.time_limit} دقيقة` : ''}</p>
         <div class="ex-link"><input readonly dir="ltr" value="${esc(url.replace(/^https?:\/\//, ''))}" id="ex-url"><button class="btn small" id="ex-copy">📋 نسخ الرابط</button></div>
         <div class="ex-actions">
           <a class="btn small ghost" href="${esc(url)}" target="_blank" rel="noopener">👁 فتح الامتحان</a>
@@ -107,13 +107,13 @@ async function examAttempts(box, ex) {
       <div><button class="btn small ghost" id="ea-refresh">🔄 تحديث</button> ${attempts.length ? '<button class="btn small ghost" id="ea-csv">⬇️ Excel (CSV)</button>' : ''}</div></div>
     ${
       attempts.length
-        ? `<div class="ea-stats"><div><b>${avg}</b><span>المعدّل / 100</span></div>${byGrade.map(([g, n]) => `<div><b>${n}</b><span>${g}</span></div>`).join('')}</div>
+        ? `<div class="ea-stats"><div><b>${ex.score_only ? `${Math.round((avg * ex.questions.length) / 10) / 10}` : avg}</b><span>المعدّل / ${ex.score_only ? ex.questions.length : 100}</span></div>${byGrade.map(([g, n]) => `<div><b>${n}</b><span>${g}</span></div>`).join('')}</div>
            <div class="ea-list">${attempts
              .map(
                (a) => `<div class="ea-row ${examState.open === a.id ? 'open' : ''}" data-at="${a.id}">
-                 <button class="ea-head" data-open="${a.id}"><span class="ea-name">${esc(a.first_name)} ${esc(a.last_name)} <small>· ${a.age ?? '—'} سنة</small></span>
+                 <button class="ea-head" data-open="${a.id}"><span class="ea-name">${esc(a.first_name)} ${esc(a.last_name)} ${a.age != null ? `<small>· ${a.age} سنة</small>` : ''}${a.timed_out ? ' <small class="muted">⏱ انتهى الوقت</small>' : ''}</span>
                    <span class="muted small">${fmtTime(a.created_at)}</span><span class="ea-grade g-${a.total >= 85 ? 'a' : a.total >= 70 ? 'b' : a.total >= 50 ? 'c' : 'd'}">${esc(a.grade || '')}</span>
-                   <b class="ea-total" dir="ltr">${a.total}<small> / 100</small></b></button>
+                   <b class="ea-total" dir="ltr">${ex.score_only ? `${a.correct}<small> / ${a.q_count}</small>` : `${a.total}<small> / 100</small>`}</b></button>
                  ${examState.open === a.id ? attemptDetail(a) : ''}</div>`
              )
              .join('')}</div>`
@@ -176,7 +176,10 @@ function examEditor(box, exam, onSaved, onCancel) {
           <div><button class="btn ghost small" id="ee-cancel">إلغاء</button> <button class="btn small" id="ee-save">💾 حفظ الامتحان</button></div></div>
         <label>عنوان الامتحان<input id="ee-title" maxlength="150" value="${esc(x.title)}" placeholder="مثال: امتحان المبتدئين — العربية"></label>
         <label>تقديم قصير (اختياري)<input id="ee-intro" maxlength="600" value="${esc(x.intro || '')}" placeholder="مثال: 50 سؤالًا · اقرأ كلّ سؤال بهدوء ثمّ اختر الجواب"></label>
-        <label class="check"><input type="checkbox" id="ee-fb" ${x.show_feedback ? 'checked' : ''}> تصحيح فوريّ: يرى المترشّح الجواب الصحيح بعد كلّ سؤال</label>
+        <label class="check"><input type="checkbox" id="ee-fb" ${x.show_feedback && !x.score_only ? 'checked' : ''}> تصحيح فوريّ: يرى المترشّح الجواب الصحيح بعد كلّ سؤال</label>
+        <label class="check"><input type="checkbox" id="ee-so" ${x.score_only ? 'checked' : ''}> العلامة فقط: لا تصحيح ولا تفاصيل، يرى المترشّح عدد أجوبته الصحيحة فقط (لمنع الغشّ)</label>
+        <label class="check"><input type="checkbox" id="ee-age" ${x.ask_age !== false ? 'checked' : ''}> طلب العمر (وإلّا الاسم واللقب فقط)</label>
+        <label>المدّة بالدقائق (اختياري: يبدأ العدّاد عند بداية الامتحان ثمّ يُرسل آليًا)<input id="ee-tl" type="number" min="1" max="300" inputmode="numeric" value="${x.time_limit ?? ''}" placeholder="مثال: 20"></label>
         <h4>📚 المحاور <small class="muted">(تُحسب العلامة لكلّ محور)</small></h4>
         <div class="ee-secs">${x.sections
           .map(
@@ -218,7 +221,10 @@ function examEditor(box, exam, onSaved, onCancel) {
   const collect = () => {
     x.title = $('#ee-title').value;
     x.intro = $('#ee-intro').value;
-    x.show_feedback = $('#ee-fb').checked;
+    x.score_only = $('#ee-so').checked;
+    x.show_feedback = $('#ee-fb').checked && !x.score_only;
+    x.ask_age = $('#ee-age').checked;
+    x.time_limit = $('#ee-tl').value ? Number($('#ee-tl').value) : null;
     box.querySelectorAll('.ee-sec').forEach((d) => {
       const s = x.sections[d.dataset.s];
       d.querySelectorAll('[data-f]').forEach((f) => (s[f.dataset.f] = f.value));
@@ -314,12 +320,13 @@ async function viewPublicExam(el, code) {
   }
   const start = () => {
     el.innerHTML = `<div class="xm">${brand}
-      <div class="xm-hero"><h1>${esc(exam.title)}</h1><p>${exam.intro ? esc(exam.intro) : `${exam.questions.length} سؤالًا`}</p></div>
+      <div class="xm-hero"><h1>${esc(exam.title)}</h1><p>${exam.intro ? esc(exam.intro) : `${exam.questions.length} سؤالًا`}</p>
+        ${exam.time_limit ? `<p class="xm-tl">⏱ المدّة ${exam.time_limit} دقيقة، تبدأ عند الضغط على «ابدأ الامتحان»، ثمّ تُرسل الإجابات آليًا.</p>` : ''}</div>
       <div class="xm-skills">${exam.sections.map((s, i) => `<div class="xm-skill"><b>${i + 1}</b>${esc(s.title)}</div>`).join('')}</div>
-      <div class="xm-form">
+      <div class="xm-form${exam.ask_age === false ? ' two' : ''}">
         <label>الاسم *<input id="xm-first" maxlength="40" autocomplete="off"></label>
         <label>اللقب *<input id="xm-last" maxlength="40" autocomplete="off"></label>
-        <label>العمر *<input id="xm-age" type="number" min="3" max="99" inputmode="numeric"></label>
+        ${exam.ask_age === false ? '' : '<label>العمر *<input id="xm-age" type="number" min="3" max="99" inputmode="numeric"></label>'}
       </div>
       <p class="xm-err" id="xm-err" role="alert"></p>
       <div class="xm-center"><button class="xm-big" id="xm-go">ابدأ الامتحان</button></div>
@@ -327,11 +334,11 @@ async function viewPublicExam(el, code) {
     $('#xm-go').addEventListener('click', () => {
       const first = $('#xm-first').value.trim();
       const last = $('#xm-last').value.trim();
-      const age = parseInt($('#xm-age').value, 10);
+      const age = exam.ask_age === false ? null : parseInt($('#xm-age').value, 10);
       const err = $('#xm-err');
       if (!first) return (err.textContent = 'اكتب اسمك.'), $('#xm-first').focus();
       if (!last) return (err.textContent = 'اكتب لقبك.'), $('#xm-last').focus();
-      if (!age || age < 3 || age > 99) return (err.textContent = 'اكتب عمرك (رقم).'), $('#xm-age').focus();
+      if (exam.ask_age !== false && (!age || age < 3 || age > 99)) return (err.textContent = 'اكتب عمرك (رقم).'), $('#xm-age').focus();
       run({ first, last, age });
     });
   };
@@ -348,12 +355,25 @@ async function viewPublicExam(el, code) {
     const order = exam.sections.flatMap((_, s) => shuffle(exam.questions.map((q, i) => ({ q, i })).filter((x) => x.q.sec === s)));
     const answers = {};
     let k = 0;
+    let done = false;
+    let timer = null;
+    const end = exam.time_limit ? Date.now() + exam.time_limit * 60000 : null;
+    const clock = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const t = el.querySelector('#xm-clock');
+      if (t) {
+        t.textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        t.classList.toggle('warn', left <= 60);
+      }
+      if (!left) finish(true);
+    };
+    if (end) timer = setInterval(clock, 1000);
     const render = () => {
       const { q, i } = order[k];
       const sec = exam.sections[q.sec];
       const parts = (q.sentence || '').split('___');
       el.innerHTML = `<div class="xm">${brand}
-        <div class="xm-top"><h2>${esc(sec.title)}</h2><span class="xm-badge">السؤال ${k + 1} من ${order.length}</span></div>
+        <div class="xm-top"><h2>${esc(sec.title)}</h2>${end ? '<span class="xm-clock" id="xm-clock" dir="ltr"></span>' : ''}<span class="xm-badge">السؤال ${k + 1} من ${order.length}</span></div>
         <div class="xm-bar"><i style="width:${Math.round((k / order.length) * 100)}%"></i></div>
         ${sec.tip ? `<details class="xm-tip"><summary>💡 تذكير بالقاعدة</summary><ul>${sec.tip.split('\n').filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
         ${sec.passage ? `<p class="xm-prompt">اقرأ النصّ جيّدًا ثمّ أجب عن السؤال.</p><div class="xm-text">${esc(sec.passage)}</div>` : ''}
@@ -365,6 +385,7 @@ async function viewPublicExam(el, code) {
           <div class="xm-fb" role="status" aria-live="polite"></div>
         </div></div>`;
       window.scrollTo(0, 0);
+      if (end) clock();
       const fb = el.querySelector('.xm-fb');
       el.querySelectorAll('.xm-opt').forEach((b) =>
         b.addEventListener('click', () => {
@@ -381,19 +402,22 @@ async function viewPublicExam(el, code) {
           } else b.classList.add('picked');
           const nx = document.createElement('button');
           nx.className = 'xm-big xm-next';
-          nx.textContent = k + 1 < order.length ? 'السؤال التالي' : 'عرض النتيجة';
+          nx.textContent = k + 1 < order.length ? 'السؤال التالي' : exam.score_only ? 'إرسال الإجابات' : 'عرض النتيجة';
           nx.addEventListener('click', () => (k + 1 < order.length ? (k++, render()) : finish()));
           fb.appendChild(document.createElement('div')).appendChild(nx);
           nx.focus();
         })
       );
     };
-    const finish = async () => {
+    const finish = async (timedOut = false) => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
       el.innerHTML = `<div class="xm">${brand}<div class="xm-card"><p class="xm-prompt">جارٍ إرسال النتيجة…</p></div></div>`;
       const send = async () => {
         try {
-          const r = await api('POST', `/api/public/exams/${code}/submit`, { first_name: who.first, last_name: who.last, age: who.age, answers });
-          result(r);
+          const r = await api('POST', `/api/public/exams/${code}/submit`, { first_name: who.first, last_name: who.last, age: who.age, answers, timed_out: timedOut });
+          result(r, timedOut);
         } catch (err) {
           el.innerHTML = `<div class="xm">${brand}<div class="xm-card"><p class="xm-err">تعذّر إرسال النتيجة: ${esc(err.message)}</p><button class="xm-big" id="xm-retry">إعادة الإرسال</button></div></div>`;
           $('#xm-retry').addEventListener('click', send);
@@ -401,10 +425,22 @@ async function viewPublicExam(el, code) {
       };
       send();
     };
-    const result = (r) => {
+    const result = (r, timedOut) => {
+      if (exam.score_only) {
+        el.innerHTML = `<div class="xm">${brand}<div class="xm-card">
+          ${timedOut ? '<p class="xm-err">⏱ انتهى الوقت، أُرسلت إجاباتك آليًا.</p>' : ''}
+          <div class="xm-prompt">علامة ${esc(who.first)} ${esc(who.last)}</div>
+          <div class="xm-score" dir="ltr">${r.correct}<small> / ${r.count}</small></div>
+          <p class="xm-sent-ok">✓ أُرسلت النتيجة إلى مركز فيد.</p>
+          <div class="xm-center"><button class="xm-big" id="xm-new">مترشّح جديد</button></div>
+        </div></div>`;
+        $('#xm-new').addEventListener('click', start);
+        return;
+      }
       const st = r.total >= 85 ? 3 : r.total >= 60 ? 2 : 1;
       el.innerHTML = `<div class="xm">${brand}<div class="xm-card">
-        <div class="xm-prompt">نتيجة ${esc(who.first)} ${esc(who.last)} · ${who.age} سنة</div>
+        ${timedOut ? '<p class="xm-err">⏱ انتهى الوقت، أُرسلت إجاباتك آليًا.</p>' : ''}
+        <div class="xm-prompt">نتيجة ${esc(who.first)} ${esc(who.last)}${who.age ? ` · ${who.age} سنة` : ''}</div>
         <div class="xm-score" dir="ltr">${r.total}<small> / 100</small></div>
         <div class="xm-stars">${[0, 1, 2].map((i) => `<span class="${i < st ? '' : 'off'}">★</span>`).join('')}</div>
         <div class="xm-grade">${esc(r.grade)}</div>
