@@ -4348,7 +4348,7 @@ async function viewPeriodGrid(el, id) {
       <div class="page-head"><div><a href="#/timetable" class="muted small">→ جداول الأوقات</a>
         <h2>${PERIOD_ICON[period.kind]} ${esc(period.title)}</h2>
         <p class="muted small">من ${fmtDate(period.from)} إلى ${fmtDate(period.to)} · ${sessions.length} حصة · اسحب الحصة لتغيير اليوم أو الوقت، اضغط عليها للتعديل، واضغط على مكان فارغ لإضافة حصة.</p></div>
-        <div class="actions"><button class="btn ghost" id="pg-copy">📋 نسخ جدول الأوقات العادي</button><button class="btn" id="pg-save" ${dirty ? '' : 'disabled'}>💾 حفظ${dirty ? ' *' : ''}</button></div></div>
+        <div class="actions"><button class="btn" id="pg-add">+ إضافة حصة</button><button class="btn ghost" id="pg-copy">📋 نسخ جدول الأوقات العادي</button><button class="btn" id="pg-save" ${dirty ? '' : 'disabled'}>💾 حفظ${dirty ? ' *' : ''}</button></div></div>
       ${period.levels?.length ? `<p class="per-pay">🏫 هذه الفترة تخصّ <b>${esc(periodLevels(period))}</b> فقط: بقيّة المستويات تبقى على الجدول الرئيسي (حصصها وأجور مدرّسيها).</p>` : ''}
       <div class="filters"><select id="pg-level"><option value="">كل المستويات</option>${state.meta.levels.filter((l) => !period.levels?.length || period.levels.includes(l.code)).map((l) => `<option value="${esc(l.code)}" ${l.code === lv ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}${progClasses.length ? `<option value="program" ${lv === 'program' ? 'selected' : ''}>🎨 البرنامج التربوي</option>` : ''}</select>
         <span class="legend"><span><i style="background:#7c3aed"></i>دعم</span><span><i style="background:#f59e0b"></i>مهارات</span>${progClasses.length ? '<span><i style="background:#db2777"></i>تربوي</span>' : ''}</span></div>
@@ -4384,7 +4384,13 @@ async function viewPeriodGrid(el, id) {
       toast(`تم نسخ ${sessions.length} حصة — حرّكها كما تحب ثم «حفظ»`);
       render();
     });
-    // إضافة حصة: ضغطة على مكان فارغ
+    // إضافة حصة: بالزر (أول يوم معروض، أو اليوم إن كان في الفترة) أو بضغطة على مكان فارغ
+    $('#pg-add').addEventListener('click', () => {
+      if (!days.length) return toast('لا أيام دراسة في هذه الفترة', true);
+      const prog = level() === 'program';
+      const date = days.includes(today()) ? today() : days[0];
+      form({ id: '', date, start: '14:00', end: '16:00', level: prog ? '' : level(), kind: prog ? 'program' : 'support', class_id: prog ? progClasses[0]?.id : null }, true);
+    });
     el.querySelectorAll('.pg-col').forEach((col) =>
       col.addEventListener('click', (e) => {
         if (e.target !== col) return;
@@ -4561,7 +4567,7 @@ async function viewTimetable(el, mode = 'level') {
     <div class="page-head">
       <div><h2>${byTeacher ? 'جداول أوقات المدرّسين' : 'جداول الأوقات'}</h2>
         <p class="muted small">${byTeacher ? 'يُستخرج وحده من جداول المستويات: أي تعديل هنا يظهر في جدول التلاميذ، والعكس.' : 'جدول المدرّس يُستخرج وحده من هنا: <a href="#/support/teachers/timetable">جداول أوقات المدرّسين ←</a>'}</p></div>
-      <button class="btn" id="add-slot">+ حصة جديدة</button>
+      <button class="btn" id="add-slot">+ إضافة حصة</button>
     </div>
     <div class="filters">${
       byTeacher
