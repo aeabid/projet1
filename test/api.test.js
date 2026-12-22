@@ -1828,6 +1828,22 @@ test('special periods: copy timetable into exams period, teacher hours follow it
   const after = await hoursToday();
   assert.strictEqual(after.reduce((a, x) => a + x.hours, 0), 2); // ساعة دعم + ساعة مهارات
   assert.ok(after.every((x) => x.timetable_id === null));
+  // غيابات المدرّسين: في الفترة تظهر حصص الجدول الخاص فقط (لا الجدول العادي)، والغياب يُسجَّل فيها
+  let ta = (await admin('GET', `/api/teacher-attendance?date=${day}`)).body;
+  const tMine = ta.sessions.filter((x) => x.teacher_id === t.id);
+  assert.ok(tMine.length === 2 && tMine.every((x) => x.period_id === 'ex1'));
+  const sup = tMine.find((x) => x.start_time === '11:00');
+  assert.strictEqual((await admin('POST', '/api/teacher-attendance', { date: day, period_id: 'ex1', session_id: sup.session_id, absent: true })).status, 200);
+  ta = (await admin('GET', `/api/teacher-attendance?date=${day}`)).body;
+  assert.ok(ta.sessions.find((x) => x.id === sup.id).absent);
+  const abs = await hoursToday();
+  assert.strictEqual(abs.reduce((a, x) => a + x.hours, 0), 1);
+  assert.ok(abs.some((x) => x.status === 'absent'));
+  // الحفظ من محرّر الجدول الخاص يحافظ على الغياب
+  const kept = (await admin('PUT', '/api/periods', { rest_days: [], periods: (await admin('GET', '/api/periods')).body.periods })).body.periods[0];
+  assert.ok(kept.sessions.find((x) => x.id === sup.session_id).absent);
+  await admin('POST', '/api/teacher-attendance', { date: day, period_id: 'ex1', session_id: sup.session_id, absent: false });
+  assert.strictEqual((await hoursToday()).reduce((a, x) => a + x.hours, 0), 2);
   assert.strictEqual((await admin('POST', '/api/periods/copy', { id: 'nope' })).status, 404);
   // ⚡ دروس مكثّفة: حصص البرنامج التربوي (قسم) في نفس الجدول الخاص، دون أن تُحسب في ساعات الدعم
   assert.strictEqual((await admin('GET', '/api/periods')).body.kinds.holiday, 'دروس مكثّفة');

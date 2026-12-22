@@ -4961,14 +4961,15 @@ async function viewTeacherAbsences(el) {
     const absent = r.sessions.filter((x) => x.absent).length;
     $('#ta-list').innerHTML = `
       <p class="ta-sum"><b>${esc(weekdayName(day))} ${fmtDate(day)}</b> · ${r.sessions.length} حصة${absent ? ` · <span class="owed">${absent} غياب</span>` : r.sessions.length ? ' · الكل حاضر ✓' : ''}</p>
+      ${(r.periods || []).map((p) => `<p class="per-pay holiday">⚡ <b>${esc(p.title)}</b>: ${p.levels?.length ? `لـ ${esc(periodLevels(p))}` : 'كل المستويات'} — الحصص هنا من <b>الجدول الخاص بالفترة</b> فقط، لا من الجدول العادي.</p>`).join('')}
       ${r.pause ? `<div class="pf-sum warn-box">⏸ يوم موقوف العدّ (${esc(r.pause)}): الحصص لا تُحتسب هذا اليوم.</div>` : ''}
       ${
         r.sessions.length
           ? `<div class="ta-list">${r.sessions
               .map(
-                (x) => `<button type="button" class="ta-row ${x.absent ? 'absent' : ''}" data-slot="${x.id}" data-absent="${x.absent ? 1 : 0}">
+                (x) => `<button type="button" class="ta-row ${x.absent ? 'absent' : ''}" data-slot="${esc(x.id)}" ${x.period_id ? `data-period="${esc(x.period_id)}" data-session="${esc(x.session_id)}"` : ''} data-absent="${x.absent ? 1 : 0}">
                   <span class="ta-time">${esc(x.start_time)}<small>${esc(x.end_time)}</small></span>
-                  <span class="ta-main"><b>${esc(x.teacher_name || '—')}</b><small>${esc(levelLabel(x.level))}${x.group_name ? ` · فوج ${esc(x.group_name)}` : ''} · ${esc(x.subject_name || '')}</small></span>
+                  <span class="ta-main"><b>${esc(x.teacher_name || '—')}</b><small>${x.level ? esc(levelLabel(x.level)) : '🎨'}${x.group_name ? ` · فوج ${esc(x.group_name)}` : ''} · ${esc(x.subject_name || '')}</small></span>
                   <span class="ta-state">${x.absent ? '✕ غائب' : '✓ حاضر'}</span></button>`
               )
               .join('')}</div>`
@@ -4979,7 +4980,7 @@ async function viewTeacherAbsences(el) {
         const absent = b.dataset.absent !== '1';
         b.disabled = true;
         try {
-          await api('POST', '/api/teacher-attendance', { date: day, timetable_id: b.dataset.slot, absent });
+          await api('POST', '/api/teacher-attendance', b.dataset.period ? { date: day, period_id: b.dataset.period, session_id: b.dataset.session, absent } : { date: day, timetable_id: b.dataset.slot, absent });
           toast(absent ? 'سُجّل الغياب: الحصة لا تُحتسب' : 'أُلغي الغياب');
         } catch (err) {
           toast(err.message, true);
