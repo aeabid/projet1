@@ -60,7 +60,6 @@ const cellHTML = (c) =>
   c?.img
     ? `<span class="g-cell pic"><img src="${esc(c.img)}" alt="" draggable="false" loading="lazy">${c.text ? `<small>${esc(c.text)}</small>` : ''}</span>`
     : `<span class="g-cell">${esc(c?.text ?? '')}</span>`;
-const cellStored = (c) => (typeof c === 'string' ? { text: c } : { text: c?.t || '', img: gImg(c?.img) });
 const cellShort = (c) => (typeof c === 'string' ? esc(c) : `🖼️${c?.t ? ' ' + esc(c.t) : ''}`);
 
 // أصوات خفيفة (يمكن إيقافها)

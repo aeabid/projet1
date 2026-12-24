@@ -791,10 +791,6 @@ async function viewAlerts(el) {
 }
 
 // ---------- الصلاحيات (للمشرف العام) ----------
-const PERM_PRESETS = {
-  'إداري': { school: true, expenses: true },
-  'محاسبة': { accounting: true, stats: true },
-};
 async function viewPermissions(el) {
   if (!state.user.super_admin) {
     el.innerHTML = '<div class="card muted">هذه الصفحة للمدير فقط.</div>';
@@ -936,8 +932,6 @@ async function uploadDocs(files, extra) {
     await api('POST', '/api/documents', { ...extra, filename: f.name, data: await readFileData(f) });
   }
 }
-const docLink = (d) =>
-  `<a class="doc" href="/api/documents/${d.id}/file" target="_blank" rel="noopener">${/pdf/.test(d.mime) ? '📄' : /image/.test(d.mime) ? '🖼️' : '📎'} ${esc(d.title || d.filename)}</a>`;
 
 const ACC_CAT_ICON = { tax_monthly: '🏛️', tax_quarterly: '🏛️', tax_office: '🏛️', accountant_fee: '🧮', bilan_annual: '📑', acc_other: '🧾', annual_declaration: '📑', monthly_dues: '📆', accounting: '🧮', tax: '💼' };
 const ACC_GROUP_ICON = { recette: '🏛️', accountant: '🧮', bilan: '📑', other: '🧾' };
@@ -1201,13 +1195,6 @@ function cashTodayHtml(c, link = true) {
     </div>
     ${t.withdraw || t.deposit ? `<p class="ct-note">${t.withdraw ? `سحب ${fmtMoney(t.withdraw)}` : ''}${t.withdraw && t.deposit ? ' · ' : ''}${t.deposit ? `إيداع ${fmtMoney(t.deposit)}` : ''} (ليس مصروفًا)</p>` : ''}
   </section>`;
-}
-async function loadCashCard(box) {
-  if (!box || !can('cash')) return;
-  try {
-    const c = await api('GET', '/api/cash');
-    if (box.isConnected) box.innerHTML = cashTodayHtml(c);
-  } catch {}
 }
 
 // قائمة معاملات يوم واحد مع المجاميع
@@ -1678,7 +1665,7 @@ async function viewFixed(el) {
   $('#fx-add').addEventListener('click', () => form(null));
   $('#fx-cats').addEventListener('click', () => data && cats());
   bindMonth('fx-month', load);
-  load();
+  await load();
 }
 
 

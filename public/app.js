@@ -2982,7 +2982,6 @@ function bindFinance(el, f, { kind, id }, reload) {
 
 // ---------- المستخدمون ----------
 // ---------- كلمة سر أوّلية + إرسالها عبر واتساب ----------
-const ROLE_WORD = { parent: 'الولي', teacher: 'المدرّس', admin: 'الإداري' };
 // زر واحد: كلمة سر جديدة + فتح واتساب مباشرة بالرسالة (الرابط، اسم المستخدم، كلمة السر)
 async function issuePassword(u, onDone) {
   const phone = u.phone;
@@ -4570,7 +4569,7 @@ async function viewTimetable(el, mode = 'level') {
   const role = state.user.role;
   if (role === 'teacher') {
     const { slots } = await api('GET', '/api/timetable');
-    const hours = slots.reduce((t, x) => t + (toMinutes(x.end_time) - toMinutes(x.start_time)), 0) / 60;
+    const hours = slots.reduce((t, x) => t + (toMin(x.end_time) - toMin(x.start_time)), 0) / 60;
     el.innerHTML = `<h2>جدولي</h2>
       <p class="muted">${slots.length} حصة في الأسبوع — ${hours.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ساعة</p>
       <div id="tt-subs"></div>
@@ -4646,7 +4645,7 @@ async function viewTimetable(el, mode = 'level') {
       const tid = $('#tt-teacher').value;
       sessionStorage.setItem('ttTeacher', tid);
       ({ slots } = await api('GET', '/api/timetable?teacher=' + encodeURIComponent(tid)));
-      const hours = slots.reduce((t, x) => t + (toMinutes(x.end_time) - toMinutes(x.start_time)), 0) / 60;
+      const hours = slots.reduce((t, x) => t + (toMin(x.end_time) - toMin(x.start_time)), 0) / 60;
       $('#tt-sum').textContent = `${slots.length} حصة في الأسبوع · ${hours.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ساعة`;
     } else {
       const lvl = $('#tt-level').value;
@@ -4728,10 +4727,6 @@ async function viewTimetable(el, mode = 'level') {
   await load();
 }
 
-function toMinutes(t) {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-}
 
 // ---------- مجموعات واتساب ----------
 const groupScope = (g) =>

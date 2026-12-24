@@ -163,9 +163,8 @@ async function boardOverview(el) {
       <a class="kpi" href="#/debts"><b class="${k.debts_total ? 'out' : ''}">${fmtMoney(k.debts_total)}</b><span>متخلّد بذمّة ${k.debtors} عائلة</span></a>
       <a class="kpi" href="#/payroll"><b>${fmtHours(k.teacher_hours)}</b><span>ساعات تدريس هذا الشهر</span></a>
       <a class="kpi" href="#/board/absences"><b>${k.absences_month}</b><span>غياب هذا الشهر</span></a>
-
     </div>`;
-  });
+  }).catch(() => {});
   await viewBoard($('#bo-year'));
 }
 
@@ -1047,11 +1046,6 @@ function childFollowUpSection(file, role) {
     </section>`;
 }
 
-// قسم البرنامج التربوي في ملف تلميذ الدعم (نفس الطفل في البرنامجين)
-function childProgramSections(file, role) {
-  return classPostsSection(file.posts) + childFollowUpSection(file, role) +
-    (file.finance ? financeSection(file.finance, role, 'program', '💰 الوضعية المالية — البرنامج التربوي') : '');
-}
 
 function bindChildFollowUp(el, file, reload) {
   const id = file.child.id;
