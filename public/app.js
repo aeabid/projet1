@@ -531,6 +531,7 @@ const routes = [
   [/^#\/subjects$/, viewSubjects],
   [/^#\/import$/, viewImport],
   [/^#\/photos$/, (el) => viewBulkPhotos(el)],
+  [/^#\/students\/skills$/, (el) => viewStudentSkills(el)],
   [/^#\/general$/, (el) => viewGeneralExpenses(el)],
   [/^#\/google-link$/, (el) => viewGoogleLink(el)],
   [/^#\/parent-requests$/, (el) => viewParentRequests(el)],
@@ -698,7 +699,7 @@ const HASH_PERM = {
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
   '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
-  '#/people': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
+  '#/people': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
   '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
@@ -1578,6 +1579,7 @@ async function viewStudents(el) {
       ${
         role === 'admin'
           ? `<div class="actions">
+             <a class="btn ghost" href="#/students/skills">🌟 الصور والمهارات</a>
              <button class="btn" id="add-student">+ تلميذ جديد</button></div>`
           : ''
       }
@@ -3659,6 +3661,65 @@ function parseStudentList(raw) {
     });
   }
   return rows;
+}
+
+// ---------- بطاقات التلاميذ: الصورة + الاسم + المهارة (يحسنها / يحبّ يتعلّمها) — للطباعة (PDF) وExcel ----------
+async function viewStudentSkills(el) {
+  const { students } = await api('GET', '/api/students-skills');
+  let lvl = sessionStorage.getItem('skLevel') || '';
+  el.innerHTML = `
+    <div class="page-head no-print"><div><a href="#/students" class="muted small">→ التلاميذ</a><h2>🌟 التلاميذ: الصور والمهارات</h2>
+      <p class="muted small">اكتب لكل تلميذ المهارة اللي يحسنها، والمهارة اللي يحبّ يتعلّمها ويتمكّن فيها (تتسجّل وحدها). الصور هي اللي مسجّلة في ملفات التلاميذ.</p></div>
+      <div class="actions"><button class="btn ghost" id="sk-csv">⬇ Excel</button><button class="btn" id="sk-print">🖨 طباعة / PDF</button></div></div>
+    <div class="filters no-print"><select id="sk-level" aria-label="المستوى">${levelOptions(lvl, true)}</select>
+      <input id="sk-q" type="search" placeholder="بحث بالاسم…"><span class="muted small" id="sk-sum"></span></div>
+    <div class="print-area"><h2 class="print-only">التلاميذ: الصور والمهارات${lvl ? ` — ${esc(levelLabel(lvl))}` : ''}</h2><div class="sk-grid" id="sk-grid"></div></div>`;
+  const shown = () => {
+    const q = $('#sk-q').value.trim();
+    return students.filter((x) => (!lvl || x.level === lvl) && (!q || x.full_name.includes(q)));
+  };
+  const draw = () => {
+    const list = shown();
+    $('#sk-sum').textContent = `${list.length} تلميذ · ${list.filter((x) => x.has_photo).length} بالصورة · ${list.filter((x) => x.skill_good || x.skill_want).length} مهاراتهم مكتوبة`;
+    $('.print-only').textContent = `التلاميذ: الصور والمهارات${lvl ? ` — ${levelLabel(lvl)}` : ''}`;
+    $('#sk-grid').innerHTML = list.length
+      ? list
+          .map(
+            (x) => `<div class="sk-card" data-id="${x.id}">
+              ${x.has_photo ? `<img class="sk-photo" src="/api/students/${x.id}/photo?v=${x.photo_version}" alt="">` : `<span class="sk-photo empty">${esc(x.full_name.trim().charAt(0))}</span>`}
+              <b>${esc(x.full_name)}</b><small class="muted">${esc(levelLabel(x.level))}${x.group_name ? ` · ${esc(x.group_name)}` : ''}</small>
+              <label>✅ يحسن<input name="skill_good" value="${esc(x.skill_good)}" placeholder="مثال: الرسم، الخطّ، الحساب الذهني…" maxlength="300"></label>
+              <label>🎯 يحبّ يتعلّم<input name="skill_want" value="${esc(x.skill_want)}" placeholder="مثال: البرمجة، الإلقاء، الشطرنج…" maxlength="300"></label>
+            </div>`
+          )
+          .join('')
+      : '<div class="card muted">لا تلاميذ.</div>';
+    $('#sk-grid').querySelectorAll('input').forEach((inp) =>
+      inp.addEventListener('change', async () => {
+        const card = inp.closest('.sk-card');
+        const st = students.find((y) => y.id === Number(card.dataset.id));
+        st[inp.name] = inp.value.trim();
+        try {
+          await api('PUT', `/api/students/${st.id}/skills`, { skill_good: st.skill_good, skill_want: st.skill_want });
+          card.classList.add('saved');
+          setTimeout(() => card.classList.remove('saved'), 900);
+        } catch (err) {
+          toast(err.message, true);
+        }
+      })
+    );
+  };
+  $('#sk-level').addEventListener('change', (e) => ((lvl = e.target.value), sessionStorage.setItem('skLevel', lvl), draw()));
+  $('#sk-q').addEventListener('input', draw);
+  $('#sk-print').addEventListener('click', () => window.print());
+  $('#sk-csv').addEventListener('click', () =>
+    downloadCsv(
+      `مهارات-التلاميذ${lvl ? `-${levelLabel(lvl)}` : ''}.csv`,
+      ['الاسم واللقب', 'المستوى', 'الصورة', 'يحسن', 'يحبّ يتعلّم'],
+      shown().map((x) => [x.full_name, levelLabel(x.level), x.has_photo ? 'نعم' : 'لا', x.skill_good, x.skill_want])
+    )
+  );
+  draw();
 }
 
 function downloadCsv(filename, header, rows) {

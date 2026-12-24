@@ -2982,3 +2982,17 @@ test('messages: a parent can attach an image or a file; only people who see the 
   // دون نصّ ولا مرفق: مرفوض
   assert.strictEqual((await p('POST', `/api/threads/${thread.id}/messages`, { body: '' })).status, 400);
 });
+
+test('student skills cards: list with photo flag, save what the student is good at and wants to learn (admin only)', async () => {
+  const admin = await login('admin', 'admin123');
+  const st = (await admin('POST', '/api/students', { full_name: 'تلميذ المهارات', level: '7', start_date: '2026-10-01' })).body.student;
+  let row = (await admin('GET', '/api/students-skills')).body.students.find((x) => x.id === st.id);
+  assert.deepStrictEqual([row.has_photo, row.skill_good, row.skill_want], [false, '', '']);
+  assert.strictEqual((await admin('PUT', `/api/students/${st.id}/skills`, { skill_good: 'الرسم', skill_want: 'البرمجة' })).status, 200);
+  row = (await admin('GET', '/api/students-skills')).body.students.find((x) => x.id === st.id);
+  assert.deepStrictEqual([row.skill_good, row.skill_want], ['الرسم', 'البرمجة']);
+  assert.strictEqual((await admin('PUT', '/api/students/99999999/skills', { skill_good: 'x' })).status, 404);
+  await admin('POST', '/api/users', { role: 'teacher', username: 'sk-t', full_name: 'مدرّس', password: 'secret1' });
+  const t = await login('sk-t', 'secret1');
+  assert.strictEqual((await t('GET', '/api/students-skills')).status, 403);
+});

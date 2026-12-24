@@ -3256,3 +3256,20 @@ button.sp-opt:hover { border-color: var(--primary); }
 .rk-top tr.r1 td { background: #fff4cc; } .rk-top tr.r2 td { background: #eef0f4; } .rk-top tr.r3 td { background: #fbe9dc; }
 .rk-add { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 1.2rem; }
 .rk-add input { width: auto; flex: 1 1 8rem; margin: 0; }
+
+/* بطاقات التلاميذ: الصور والمهارات */
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .75rem; }
+.sk-card { background: var(--card, #fff); border: 1px solid #e7e2ef; border-radius: 14px; padding: .8rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; transition: box-shadow .3s; }
+.sk-card.saved { box-shadow: 0 0 0 2px #0f9d58; }
+.sk-card label { width: 100%; text-align: start; font-size: .8rem; font-weight: 700; color: #4A1F73; }
+.sk-card input { width: 100%; margin-top: .15rem; font-size: .85rem; }
+.sk-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid #F5B83D; display: grid; place-items: center; }
+.sk-photo.empty { background: #794B99; color: #fff; font-size: 2rem; font-weight: 800; }
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; text-align: center; color: #4A1F73; }
+  .sk-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .sk-card { break-inside: avoid; border-color: #ccc; padding: 6px; }
+  .sk-card input { border: 0; border-bottom: 1px dotted #999; border-radius: 0; padding: 2px 0; background: none; }
+  .sk-photo { width: 80px; height: 80px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
