@@ -2075,7 +2075,10 @@ async function viewProgramPay(el) {
         : s.monthly_salary
         ? `${fmtMoney(s.monthly_salary)} / شهر${s.prorata ? ` <span class="badge average">من ${fmtDate(s.program_start)}</span>` : ''}`
         : '<span class="error small">الأجرة غير محدّدة</span>';
-    const since = (s) => (s.program_start ? `<span class="muted small">📅 منذ ${fmtDate(s.program_start)}</span>` : '<a class="pr-warn" href="#/program/staff">⚠️ تاريخ الدخول غير محدّد</a>');
+    // غيابات الشهر: للعلم فقط (الأجرة لا تتبدّل)
+    const absBadge = (s) => ((s.absences || []).length
+      ? ` <a class="badge average" href="#/support/teachers/absences" title="${esc(s.absences.map((a) => fmtDate(a.date)).join('، '))}">📉 ${s.absences.length} يوم غياب</a>` : '');
+    const since = (s) => (s.program_start ? `<span class="muted small">📅 منذ ${fmtDate(s.program_start)}</span>` : '<a class="pr-warn" href="#/program/staff">⚠️ تاريخ الدخول غير محدّد</a>') + absBadge(s);
     const pays = (s) =>
       `${s.advances.map((a) => `<span class="badge average">تسبقة ${fmtMoney(a.amount)} · ${fmtDate(a.date)} <button class="link danger small" data-undo="${a.id}" title="إلغاء">✕</button></span>`).join(' ')}
        ${s.payment ? `<span class="badge good">✓ ${fmtMoney(s.payment.amount)} · ${fmtDate(s.payment.date)} <button class="link danger small" data-undo="${s.payment.id}" title="إلغاء">✕</button></span>` : ''}`;

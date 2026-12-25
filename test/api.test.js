@@ -2996,3 +2996,34 @@ test('student skills cards: list with photo flag, save what the student is good 
   const t = await login('sk-t', 'secret1');
   assert.strictEqual((await t('GET', '/api/students-skills')).status, 403);
 });
+
+test('programme staff absences: a full day, recorded on the team absences page, never changes the monthly pay', async () => {
+  const admin = await login('admin', 'admin123');
+  const f = (await admin('POST', '/api/users', { role: 'teacher', username: 'abs-fac', full_name: 'مؤطّرة غياب', password: 'secret1', program_staff: true, monthly_salary: 500 })).body.user;
+  const k = (await admin('POST', '/api/program/classes', { name: 'قسم غياب', teacher_id: f.id })).body.class;
+  const day = new Date().toISOString().slice(0, 10);
+  const wd = new Date(day + 'T00:00:00Z').getUTCDay() || 7;
+  await admin('POST', '/api/program/slots', { class_id: k.id, day: wd, start_time: '09:00', end_time: '11:00', title: 'رسم', teacher_id: f.id });
+  const month = day.slice(0, 7);
+  const before = (await admin('GET', `/api/program/staff-pay?month=${month}`)).body.staff.find((s) => s.id === f.id).expected;
+  let r = (await admin('GET', `/api/teacher-attendance?date=${day}`)).body;
+  let me = r.staff.find((x) => x.id === f.id);
+  assert.deepStrictEqual([me.absent, me.slots.length, me.slots[0].start_time, me.slots[0].class_name], [false, 1, '09:00', 'قسم غياب']);
+  assert.strictEqual((await admin('POST', '/api/teacher-attendance', { date: day, staff_id: f.id, absent: true, note: 'مريضة' })).status, 200);
+  // مرّة ثانية: لا تكرار
+  await admin('POST', '/api/teacher-attendance', { date: day, staff_id: f.id, absent: true, note: 'مريضة' });
+  me = (await admin('GET', `/api/teacher-attendance?date=${day}`)).body.staff.find((x) => x.id === f.id);
+  assert.deepStrictEqual([me.absent, me.note], [true, 'مريضة']);
+  const sp = (await admin('GET', `/api/program/staff-pay?month=${month}`)).body.staff.find((s) => s.id === f.id);
+  assert.deepStrictEqual([sp.absences.length, sp.expected], [1, before]);
+  const stats = (await admin('GET', `/api/board/attendance?month=${month}`)).body;
+  assert.strictEqual(stats.teachers.find((x) => x.id === f.id).n, 1);
+  // مدرّس دعم فقط ليس مؤطّرًا: مرفوض
+  const t = (await admin('POST', '/api/users', { role: 'teacher', username: 'abs-sup', full_name: 'مدرّس دعم', password: 'secret1' })).body.user;
+  assert.strictEqual((await admin('POST', '/api/teacher-attendance', { date: day, staff_id: t.id, absent: true })).status, 400);
+  await admin('POST', '/api/teacher-attendance', { date: day, staff_id: f.id, absent: false });
+  assert.strictEqual((await admin('GET', `/api/teacher-attendance?date=${day}`)).body.staff.find((x) => x.id === f.id).absent, false);
+  // المؤطّر لا يصل لهذه الصفحة
+  const fac = await login('abs-fac', 'secret1');
+  assert.strictEqual((await fac('GET', `/api/teacher-attendance?date=${day}`)).status, 403);
+});

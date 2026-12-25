@@ -753,7 +753,7 @@ const HUBS = {
   ],
   team: [
     { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/team', 'الكل'], ['#/support/teachers', 'مدرّسو الدعم'], ['#/program/staff', 'مؤطّرو التربوي'], ['#/staff', 'الإداريون والعاملون']] },
-    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/support/teachers/absences', 'الغيابات والتعويضات']] },
+    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/support/teachers/absences', 'الدعم والتربوي']] },
     { key: 'pay', icon: '💸', label: 'الخلاص', subs: [['#/salaries', 'كل الأجور'], ['#/payroll', 'الدعم (بالساعة)'], ['#/program/pay', 'التربوي']] },
   ],
   classes: [
@@ -5046,8 +5046,8 @@ const weekdayName = (d) => DAYS_AR[(new Date(d + 'T00:00:00Z').getUTCDay() || 7)
 async function viewTeacherAbsences(el) {
   let day = sessionStorage.getItem('taDay') || today();
   el.innerHTML = `
-    <div class="page-head"><div><h2>غيابات المدرّسين</h2>
-      <p class="muted small">كل مدرّس حاضر افتراضيًا في حصصه. اضغط على الحصة اللي غاب فيها: تُحتسب 0 ساعة في خلاصه.</p></div></div>
+    <div class="page-head"><div><h2>غيابات المدرّسين والمؤطّرين</h2>
+      <p class="muted small">الكل حاضر افتراضيًا. <b>مدرّسو الدعم:</b> اضغط على الحصة اللي غاب فيها، تُحتسب 0 ساعة في خلاصه. <b>مؤطّرو التربوي:</b> غياب اليوم كامل، يُسجَّل للمتابعة فقط ولا ينقص من الأجرة.</p></div></div>
     <div class="ta-day"><button type="button" class="btn ghost small" data-step="-1" aria-label="اليوم السابق">›</button>
       <input type="date" id="ta-date"><button type="button" class="btn ghost small" data-step="1" aria-label="اليوم الموالي">‹</button>
       <button type="button" class="btn ghost small" id="ta-today">اليوم</button></div>
@@ -5072,8 +5072,32 @@ async function viewTeacherAbsences(el) {
                   <span class="ta-state">${x.absent ? '✕ غائب' : '✓ حاضر'}</span></button>`
               )
               .join('')}</div>`
-          : '<div class="card muted">لا حصص مبرمجة في هذا اليوم.</div>'
-      }`;
+          : '<div class="card muted">لا حصص دعم مبرمجة في هذا اليوم.</div>'
+      }
+      ${(r.staff || []).length ? `<h3 class="ta-h">🎨 مؤطّرو البرنامج التربوي <small class="muted">(للمتابعة فقط، الأجرة لا تتبدّل)</small></h3>
+        <div class="ta-list">${r.staff
+          .map(
+            (x) => `<button type="button" class="ta-row ${x.absent ? 'absent' : ''}" data-staff="${x.id}" data-absent="${x.absent ? 1 : 0}">
+              <span class="ta-time">${x.slots.length ? `${esc(x.slots[0].start_time)}<small>${esc(x.slots[x.slots.length - 1].end_time)}</small>` : '<small>—</small>'}</span>
+              <span class="ta-main"><b>${esc(x.full_name)}</b><small>${
+                x.slots.length ? x.slots.map((y) => esc([y.class_name, y.title].filter(Boolean).join(' · '))).join('، ') : `لا حصص له اليوم في الجدول${x.classes ? ` · ${esc(x.classes)}` : ''}`
+              }${x.absent && x.note && x.note !== 'غياب' ? ` · ${esc(x.note)}` : ''}</small></span>
+              <span class="ta-state">${x.absent ? '✕ غائب' : '✓ حاضر'}</span></button>`
+          )
+          .join('')}</div>` : ''}`;
+    $('#ta-list').querySelectorAll('[data-staff]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const absent = b.dataset.absent !== '1';
+        b.disabled = true;
+        try {
+          await api('POST', '/api/teacher-attendance', { date: day, staff_id: b.dataset.staff, absent });
+          toast(absent ? 'سُجّل الغياب (للمتابعة، الأجرة ما تتبدّلش)' : 'أُلغي الغياب');
+        } catch (err) {
+          toast(err.message, true);
+        }
+        load();
+      })
+    );
     $('#ta-list').querySelectorAll('[data-slot]').forEach((b) =>
       b.addEventListener('click', async () => {
         const absent = b.dataset.absent !== '1';
