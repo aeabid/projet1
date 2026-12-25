@@ -3295,3 +3295,10 @@ button.sp-opt:hover { border-color: var(--primary); }
 .slot.sc-program { border-inline-start: 4px solid #db2777; background: #fdf2f8; }
 .slot.sc-bad { outline: 2px solid #dc2626; outline-offset: -2px; }
 .sc-clash ul { margin: .4rem 0 0; padding-inline-start: 1.2rem; line-height: 1.9; }
+.send-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; margin-bottom: 1.2rem; }
+.send-pick a { display: flex; flex-direction: column; gap: .25rem; padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 2px solid transparent; box-shadow: 0 1px 3px rgba(30,20,60,.08); color: inherit; text-decoration: none; }
+.send-pick a span { font-size: 1.5rem; }
+.send-pick a small { color: #6b7280; font-size: .78rem; line-height: 1.5; }
+.send-pick a.on { border-color: #6d28d9; background: #f5f3ff; }
+.send-body > h2, .send-body > .page-head h2 { font-size: 1.15rem; }
+@media (max-width: 640px) { .send-pick { grid-template-columns: 1fr 1fr; } .send-pick a small { display: none; } }

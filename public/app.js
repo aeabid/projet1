@@ -541,11 +541,12 @@ const routes = [
   [/^#\/attendance$/, viewAttendance],
   [/^#\/levels$/, (el) => viewLevels(el)],
   [/^#\/period\/([\w-]+)$/, (el, id) => viewPeriodGrid(el, id)],
-  [/^#\/broadcast\/(teachers|staff)$/, (el, k) => viewStaffBroadcast(el, k)],
+  [/^#\/broadcast\/(teachers|staff)$/, (el, k) => (state.user.role === 'admin' ? location.replace('#/send/' + k) : viewStaffBroadcast(el, k))],
+  [/^#\/send(?:\/(\w+))?$/, (el, to) => viewSend(el, to)],
   [/^#\/tasks$/, viewTasks],
   [/^#\/timetable$/, viewTimetable],
   [/^#\/whatsapp$/, viewWhatsappGroups],
-  [/^#\/broadcast$/, viewBroadcast],
+  [/^#\/broadcast$/, (el) => (state.user.role === 'admin' ? location.replace('#/send/parents') : viewBroadcast(el))],
   [/^#\/payroll$/, viewPayroll],
   [/^#\/home$/, (el) =>
     state.user.role === 'teacher' ? (state.user.program_staff ? viewFacilitatorHome(el) : viewTeacherHome(el)) : state.user.role === 'parent' ? viewParentHome(el) : viewHome(el)],
@@ -564,7 +565,7 @@ const routes = [
   [/^#\/support\/teachers$/, (el) => viewUsers(el, 'teacher', 'support')],
   [/^#\/support\/teachers\/timetable$/, (el) => viewTimetable(el, 'teacher')],
   [/^#\/support\/teachers\/absences$/, (el) => viewTeacherAbsences(el)],
-  [/^#\/group-message$/, (el) => viewGroupMessage(el)],
+  [/^#\/group-message$/, (el) => (state.user.role === 'admin' ? location.replace('#/send/class') : viewGroupMessage(el))],
   [/^#\/partners$/, (el) => viewPartners(el)],
   [/^#\/salaries$/, (el) => viewSalaries(el)],
   [/^#\/board(?:\/(today|cash|month|absences|notices))?$/, (el, tab) => viewBoardHub(el, tab || '')],
@@ -708,7 +709,7 @@ const HASH_PERM = {
   '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/schedule': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
-  '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
+  '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/send': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
 };
 const GROUP_PERM = { 'دروس الدعم': 'school', 'الدورات والأنشطة': 'school', 'البرنامج التربوي': 'school', 'التواصل': 'school' };
 // صفحات المعلم والمؤطّر والولي التي يمكن للمدير إيقافها (صفحة الصلاحيات)
@@ -730,7 +731,7 @@ const navAllowed = (h) => {
     return !!hubFirst(hub, g);
   }
   // صفحات الدمج (كل الفريق، كل الغيابات، جدول المركز): للإدارة فقط
-  if (['#/team', '#/absences', '#/schedule'].includes(h) && state.user?.role !== 'admin') return false;
+  if ((['#/team', '#/absences', '#/schedule', '#/send'].includes(h) || h.startsWith('#/send/')) && state.user?.role !== 'admin') return false;
   if ((FEATURE_HASH[h] || []).some(featureOff)) return false;
   const p = HASH_PERM[h];
   if (!p || state.user?.role !== 'admin') return true;
@@ -744,6 +745,24 @@ const tidyItems = (items) => items.filter(([h], i) => h || (items[i + 1] && item
 // الصفحات القديمة تبقى بعناوينها (#/attendance، #/program/attendance…) وتظهر داخل فضائها
 // كل فضاء: تبويبات (الخدمة)، وتحت كل تبويب أزرار (البرنامج أو الصفحة)
 // ======================================================================
+// 📢 الإرسال الجماعي: صفحة وحدة، تختار لمن ثمّ يظهر النموذج المناسب
+const SEND_TO = {
+  parents: ['👨‍👩‍👧', 'أولياء الدعم', 'واتساب لكل ولي، مع المبلغ المتخلّد إن لزم', (el) => viewBroadcast(el)],
+  class: ['🏫', 'أولياء قسم كامل', 'رسالة داخل التطبيقة (الدعم أو التربوي)، بالصوت ممكن', (el) => viewGroupMessage(el)],
+  teachers: ['📚', 'مدرّسو الدعم', 'واتساب لكل مدرّس', (el) => viewStaffBroadcast(el, 'teachers')],
+  staff: ['🎨', 'مؤطّرو التربوي', 'واتساب لكل مؤطّر', (el) => viewStaffBroadcast(el, 'staff')],
+  workers: ['🏢', 'الإداريون والعاملون', 'واتساب لكل واحد', (el) => viewStaffBroadcast(el, 'workers')],
+};
+async function viewSend(el, to) {
+  if (to && !SEND_TO[to]) return location.replace('#/send');
+  el.innerHTML = `<div class="page-head"><div><h2>📢 إرسال جماعي</h2><p class="muted small">لمن تحبّ تبعث؟</p></div></div>
+    <div class="send-pick">${Object.entries(SEND_TO)
+      .map(([k, [i, l, d]]) => `<a href="#/send/${k}" class="${k === to ? 'on' : ''}"><span>${i}</span><b>${l}</b><small>${d}</small></a>`)
+      .join('')}</div>
+    <div id="send-body" class="send-body">${to ? '' : '<div class="card muted">اختر فوق شكون يوصلو الرسالة.</div>'}</div>`;
+  if (to) await SEND_TO[to][3]($('#send-body'));
+}
+
 const HUBS = {
   board: [
     { key: 'all', icon: '📊', label: 'لوحة القيادة', subs: [['#/board', 'العامّة'], ['#/dashboard', 'دروس الدعم'], ['#/program/board', 'البرنامج التربوي']] },
@@ -777,7 +796,7 @@ const HUBS = {
   ],
   comms: [
     { key: 'messages', icon: '💬', label: 'الرسائل', subs: [['#/messages', 'رسائل الأولياء']] },
-    { key: 'broadcast', icon: '📢', label: 'رسالة جماعية', subs: [['#/broadcast', 'الأولياء (واتساب)'], ['#/group-message', 'قسم كامل'], ['#/broadcast/teachers', 'المدرّسون'], ['#/broadcast/staff', 'المؤطّرون'], ['#/whatsapp', 'مجموعات واتساب']] },
+    { key: 'broadcast', icon: '📢', label: 'رسالة جماعية', subs: [['#/send', 'إرسال جماعي'], ['#/whatsapp', 'مجموعات واتساب']] },
     { key: 'live', icon: '🗳️', label: 'تصويت وامتحانات', subs: [['#/polls', 'تصويت مباشر للأولياء'], ['#/exams', 'امتحانات للعموم']] },
   ],
   admin: [
@@ -789,6 +808,7 @@ const HUBS = {
 const HUB_OF = {};
 for (const [hub, groups] of Object.entries(HUBS)) for (const g of groups) for (const [h] of g.subs) HUB_OF[h] ??= [hub, g];
 for (const t of ['today', 'cash', 'month', 'notices']) HUB_OF['#/board/' + t] = HUB_OF['#/board'];
+for (const t of Object.keys(SEND_TO)) HUB_OF['#/send/' + t] = HUB_OF['#/send'];
 const hubSubAllowed = (h) => (h === '#/money' ? navAllowed(h) : navAllowed(h) && !(h === '#/courses' && !can('school')));
 const hubFirst = (hub, key) => (HUBS[hub] || []).filter((g) => !key || g.key === key).flatMap((g) => g.subs.map(([h]) => h)).find(hubSubAllowed) || null;
 // روابط القائمة: تبويب واحد لكل خدمة (#/h/الفضاء/التبويب)
@@ -801,7 +821,7 @@ async function hubWrap(el, href, run) {
   const found = state.user?.role === 'admin' && HUB_OF[href];
   if (!found) return run(el);
   const [hub, group] = found;
-  const active = href.startsWith('#/board/') ? '#/board' : href;
+  const active = href.startsWith('#/board/') ? '#/board' : href.startsWith('#/send/') ? '#/send' : href;
   const tabs = HUBS[hub].map((g) => [g, hubFirst(hub, g.key)]).filter(([, first]) => first);
   const subs = group.subs.filter(([h]) => hubSubAllowed(h));
   el.innerHTML = `
@@ -4914,17 +4934,20 @@ const STAFF_TEMPLATES = {
 };
 async function viewStaffBroadcast(el, kind) {
   const prog = kind === 'staff';
-  const { users } = await api('GET', '/api/users?role=teacher');
-  const people = users.filter((u) => u.approved !== false && (prog ? u.program_staff || u.also_program : !u.program_staff));
+  const workers = kind === 'workers';
+  const people = workers
+    ? (await api('GET', '/api/staff')).staff.filter((x) => x.active).map((x) => ({ id: x.id, full_name: x.full_name, phone: x.phone }))
+    : (await api('GET', '/api/users?role=teacher')).users.filter((u) => u.approved !== false && (prog ? u.program_staff || u.also_program : !u.program_staff));
+  const who = workers ? 'للإداريين والعاملين' : prog ? 'للمؤطّرين' : 'للمعلمين';
   el.innerHTML = `
-    <div class="page-head"><div><h2>📣 رسالة جماعية ${prog ? 'للمؤطّرين' : 'للمعلمين'}</h2>
+    <div class="page-head"><div><h2>📣 رسالة جماعية ${who}</h2>
       <p class="muted small">اختر النموذج واكتب الرسالة، ثم اختر من تُرسل له. «{الاسم}» يُعوَّض باسم كل واحد، و«{الرابط}» برابط المنصّة.</p></div></div>
     <div class="card">
       <div class="tpl-chips">${Object.entries(STAFF_TEMPLATES).map(([k, [l]], i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-tpl="${k}">${esc(l)}</button>`).join('')}</div>
       <label>الرسالة<textarea id="sb-text" rows="7">${esc(STAFF_TEMPLATES.meeting[1])}</textarea></label>
     </div>
     <div class="card">
-      <div class="section-head"><h3>👥 ${prog ? 'المؤطّرون' : 'المعلمون'} <span class="muted small" id="sb-count"></span></h3>
+      <div class="section-head"><h3>👥 ${workers ? 'الإداريون والعاملون' : prog ? 'المؤطّرون' : 'المعلمون'} <span class="muted small" id="sb-count"></span></h3>
         <label class="check small"><input type="checkbox" id="sb-all" checked> الكل</label></div>
       <ul class="recipients sb-list">${people
         .map((u) => {
