@@ -577,6 +577,7 @@ const routes = [
   [/^#\/finance$/, (el) => viewFinance(el)],
   [/^#\/people$/, (el) => viewPeople(el)],
   [/^#\/team$/, (el) => viewTeamAll(el)],
+  [/^#\/schedule$/, (el) => viewScheduleAll(el)],
   [/^#\/absences$/, (el) => boardAbsences(el)],
   [/^#\/debts$/, (el) => viewDebts(el)],
   [/^#\/receipts$/, (el) => viewReceipts(el)],
@@ -704,7 +705,7 @@ const HASH_PERM = {
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
   '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
-  '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
+  '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/schedule': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
   '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
@@ -728,6 +729,8 @@ const navAllowed = (h) => {
     const [, , hub, g] = h.split('/');
     return !!hubFirst(hub, g);
   }
+  // صفحات الدمج (كل الفريق، كل الغيابات، جدول المركز): للإدارة فقط
+  if (['#/team', '#/absences', '#/schedule'].includes(h) && state.user?.role !== 'admin') return false;
   if ((FEATURE_HASH[h] || []).some(featureOff)) return false;
   const p = HASH_PERM[h];
   if (!p || state.user?.role !== 'admin') return true;
@@ -758,7 +761,7 @@ const HUBS = {
   ],
   classes: [
     { key: 'classes', icon: '🏫', label: 'الأقسام', subs: [['#/levels', 'الدعم'], ['#/program/classes', 'التربوي']] },
-    { key: 'timetable', icon: '🗓️', label: 'جداول الأوقات', subs: [['#/timetable', 'حسب القسم (الدعم)'], ['#/support/teachers/timetable', 'حسب المدرّس (الدعم)'], ['#/program/timetable', 'التربوي']] },
+    { key: 'timetable', icon: '🗓️', label: 'جداول الأوقات', subs: [['#/schedule', 'كل المركز'], ['#/timetable', 'حسب القسم (الدعم)'], ['#/support/teachers/timetable', 'حسب المدرّس (الدعم)'], ['#/program/timetable', 'التربوي']] },
     { key: 'subjects', icon: '📚', label: 'المواد', subs: [['#/subjects', 'المواد']] },
     { key: 'content', icon: '🎒', label: 'أنشطة الأقسام', subs: [['#/tasks', 'تمارين وأنشطة (الدعم)'], ['#/program/posts', 'أنشطة ورسائل (التربوي)']] },
   ],
@@ -4606,6 +4609,63 @@ async function mountPeriods(host, opts) {
   if (!data || !host.isConnected) return;
   host.innerHTML = periodsBox(data, opts);
   host.querySelector('#per-edit')?.addEventListener('click', () => periodsEditor(data, () => mountPeriods(host, opts)));
+}
+
+// 🗓 كل المركز في جدول واحد: الدعم + التربوي، مع فرز بالبرنامج / الشخص / القاعة، وكشف التضارب
+// (نفس الشخص أو نفس القاعة في نفس الوقت). للاطّلاع؛ التعديل من جدول كل برنامج.
+async function viewScheduleAll(el) {
+  el.innerHTML = `<div class="page-head"><div><h2>🗓 جدول المركز كاملًا</h2>
+      <p class="muted small">دروس الدعم والبرنامج التربوي معًا. للتعديل: <a href="#/timetable">جدول الدعم</a> · <a href="#/program/timetable">جدول التربوي</a>.</p></div></div>
+    <div id="sc-body"><p class="muted">جاري التحميل…</p></div>`;
+  const [sup, prog] = await Promise.all([api('GET', '/api/timetable'), api('GET', '/api/program/slots').catch(() => ({ slots: [] }))]);
+  if (!$('#sc-body')) return;
+  const all = [
+    ...sup.slots.map((x) => ({ ...x, kind: 'support', key: 's' + x.id, label: `📚 ${x.subject_name || ''} · ${levelLabel(x.level)}${x.group_name ? ` (فوج ${x.group_name})` : ''}` })),
+    ...prog.slots.map((x) => ({ ...x, kind: 'program', key: 'p' + x.id, label: `🎨 ${x.class_name}${x.title ? ` — ${x.title}` : ''}` })),
+  ].sort((a, b) => a.day - b.day || a.start_time.localeCompare(b.start_time));
+  // التضارب: حصّتان تتداخلان في نفس اليوم لنفس الشخص أو نفس القاعة
+  const roomKey = (r) => String(r || '').trim().toLowerCase();
+  const clashes = [];
+  for (let i = 0; i < all.length; i++)
+    for (let j = i + 1; j < all.length && all[j].day === all[i].day; j++) {
+      const a = all[i], b = all[j];
+      if (!(toMin(a.start_time) < toMin(b.end_time) && toMin(b.start_time) < toMin(a.end_time))) continue;
+      if (a.teacher_id && a.teacher_id === b.teacher_id) clashes.push({ a, b, why: `👤 ${a.teacher_name}` });
+      else if (roomKey(a.room) && roomKey(a.room) === roomKey(b.room)) clashes.push({ a, b, why: `📍 القاعة ${a.room}` });
+    }
+  const bad = new Set(clashes.flatMap((c) => [c.a.key, c.b.key]));
+  const people = [...new Map(all.filter((x) => x.teacher_id).map((x) => [x.teacher_id, x.teacher_name])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ar'));
+  const rooms = [...new Set(all.map((x) => String(x.room || '').trim()).filter(Boolean))].sort();
+  const f = JSON.parse(sessionStorage.getItem('scFilter') || '{}');
+  $('#sc-body').innerHTML = `
+    <div class="filters">
+      <div class="seg" id="sc-kind">${[['', 'الكل'], ['support', '📚 الدعم'], ['program', '🎨 التربوي']].map(([v, l]) => `<button type="button" data-v="${v}" class="${(f.kind || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select id="sc-who" aria-label="الشخص"><option value="">كل المدرّسين والمؤطّرين</option>${people.map(([id, n]) => `<option value="${id}" ${String(f.who) === String(id) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      ${rooms.length ? `<select id="sc-room" aria-label="القاعة"><option value="">كل القاعات</option>${rooms.map((r) => `<option ${f.room === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}
+    </div>
+    ${clashes.length ? `<section class="card warn-box sc-clash"><h3>⚠️ ${clashes.length} تضارب في الجدول</h3><ul>${clashes
+      .map((c) => `<li><b>${DAYS_AR[c.a.day - 1]}</b> · ${esc(c.why)}: <bdi>${esc(c.a.start_time)}–${esc(c.a.end_time)}</bdi> ${esc(c.a.label)} <i>و</i> <bdi>${esc(c.b.start_time)}–${esc(c.b.end_time)}</bdi> ${esc(c.b.label)}</li>`)
+      .join('')}</ul></section>` : ''}
+    <p class="muted small" id="sc-sum"></p>
+    <div class="card" id="sc-week"></div>`;
+  const draw = () => {
+    sessionStorage.setItem('scFilter', JSON.stringify(f));
+    const list = all.filter((x) => (!f.kind || x.kind === f.kind) && (!f.who || String(x.teacher_id) === String(f.who)) && (!f.room || String(x.room || '').trim() === f.room));
+    const mins = list.reduce((t, x) => t + toMin(x.end_time) - toMin(x.start_time), 0);
+    $('#sc-sum').textContent = `${list.length} حصة في الأسبوع · ${(mins / 60).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ساعة`
+      + (f.kind ? '' : ` (الدعم ${list.filter((x) => x.kind === 'support').length} · التربوي ${list.filter((x) => x.kind === 'program').length})`);
+    $('#sc-week').innerHTML = weekView(list.map((x) => ({ ...x, subject_name: x.label, group_name: null })), { showTeacher: !f.who });
+    // تلوين حسب البرنامج + إبراز التضارب
+    const cells = $('#sc-week').querySelectorAll('.slot');
+    const ordered = [...new Set(list.map((x) => x.day))].sort((a, b) => a - b).flatMap((d) => list.filter((x) => x.day === d));
+    cells.forEach((c, i) => { const x = ordered[i]; if (!x) return; c.classList.add('sc-' + x.kind); if (bad.has(x.key)) c.classList.add('sc-bad'); });
+  };
+  $('#sc-kind').querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+    f.kind = b.dataset.v; $('#sc-kind').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b)); draw();
+  }));
+  $('#sc-who').addEventListener('change', (e) => ((f.who = e.target.value), draw()));
+  $('#sc-room')?.addEventListener('change', (e) => ((f.room = e.target.value), draw()));
+  draw();
 }
 
 async function viewTimetable(el, mode = 'level') {
