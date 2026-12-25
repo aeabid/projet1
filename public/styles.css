@@ -3273,3 +3273,19 @@ button.sp-opt:hover { border-color: var(--primary); }
   .sk-card input { border: 0; border-bottom: 1px dotted #999; border-radius: 0; padding: 2px 0; background: none; }
   .sk-photo { width: 80px; height: 80px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- 💰 فضاء المالية ---------- */
+.money-sub { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.4rem 0 1rem; }
+.money-sub a { padding: .4rem .85rem; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-weight: 700; font-size: .85rem; text-decoration: none !important; }
+.money-sub a:hover { color: var(--feed-purple); border-color: var(--feed-purple); }
+.money-sub a.on { background: var(--soft); color: var(--feed-purple); border-color: var(--feed-purple); }
+.ms-list { list-style: none; margin: .4rem 0 0; padding: 0; }
+.ms-list li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .8rem; padding: .55rem .2rem; border-top: 1px solid var(--border); }
+.ms-list li:first-child { border-top: 0; }
+.ms-list li small { color: var(--muted); }
+.ms-list li b { min-width: 6.5rem; text-align: left; }
+.ms-late { color: #c2410c; font-weight: 700; }
+.ms-pointer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--text); margin-bottom: 1rem; }
+.ms-pointer span { margin-inline-start: auto; color: var(--feed-purple); font-size: .9rem; }
+.ms-pointer:hover { text-decoration: none; border-color: var(--feed-purple); }
+@media (max-width: 600px) { .ms-list li { grid-template-columns: 1fr auto; } .ms-list li small { grid-column: 1; grid-row: 2; } .ms-list li b { grid-row: 1 / 3; grid-column: 2; } }

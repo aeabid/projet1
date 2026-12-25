@@ -144,17 +144,111 @@ async function viewBoardHub(el, tab = '') {
     <div id="board-page"></div>`;
   const page = $('#board-page');
   if (tab === 'today') return boardToday(page);
-  if (tab === 'cash') return viewCash(page);
+  if (tab === 'cash') return location.replace('#/cash');
   if (tab === 'month') return boardMonth(page);
   if (tab === 'absences') return boardAbsences(page);
   if (tab === 'notices') return boardNotices(page);
   return boardOverview(page);
 }
 
+// ======================================================================
+// 💰 المالية: فضاء واحد بخمسة تبويبات بدل 13 صفحة متفرّقة في القائمة
+// كل صفحة قديمة تبقى بعنوانها (#/cash، #/ledger…) لكنها تظهر داخل هذا الفضاء
+// ======================================================================
+const MONEY_GROUPS = [
+  { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
+  { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
+  { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/salaries', '📤 الأجور'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
+  { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'فضاء المحاسبة'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
+  { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
+];
+// الصفحة الفرعية ← تبويبها (لإضاءة الرابط الصحيح في القائمة)
+const MONEY_ALIAS = Object.fromEntries(MONEY_GROUPS.flatMap((g) => g.subs.map(([h]) => [h, g.key === 'today' ? '#/money' : '#/money/' + g.key])));
+const moneySummaryAllowed = () => ['cash', 'stats', 'expenses', 'salaries'].some(can);
+const moneySubAllowed = (h) => (h === '#/money' ? moneySummaryAllowed() : navAllowed(h));
+const moneyGroupFirst = (key) => MONEY_GROUPS.find((g) => g.key === key)?.subs.map(([h]) => h).find(moneySubAllowed) || null;
+const MONEY_VIEW = (h) => ({
+  '#/money': moneySummary, '#/cash': viewCash, '#/ledger': viewLedger, '#/receipts': viewReceipts,
+  '#/debts': viewDebts, '#/salaries': viewSalaries, '#/fixed': viewFixed, '#/center-debts': viewCenterDebts,
+  '#/accounting': viewAccounting, '#/finance': viewFinance, '#/partners': viewPartners, '#/fees': viewFees, '#/products': viewProducts,
+})[h];
+
+async function viewMoney(el, href) {
+  if (state.user.role !== 'admin') {
+    el.innerHTML = '<div class="card empty-state"><span>🔒</span><p>هذه الصفحة للإدارة فقط.</p><a class="btn ghost" href="#/home">الرئيسية</a></div>';
+    return;
+  }
+  const group = MONEY_GROUPS.find((g) => g.subs.some(([h]) => h === href));
+  const subs = group.subs.filter(([h]) => moneySubAllowed(h));
+  el.innerHTML = `
+    <div class="board-tabs money-tabs" role="tablist">${MONEY_GROUPS.map((g) => [g, moneyGroupFirst(g.key)])
+      .filter(([, first]) => first)
+      .map(([g, first]) => `<a href="${first}" class="${g === group ? 'on' : ''}" role="tab"><span>${g.icon}</span>${g.label}</a>`)
+      .join('')}</div>
+    ${subs.length > 1 ? `<nav class="money-sub">${subs.map(([h, l]) => `<a href="${h}" class="${h === href ? 'on' : ''}">${l}</a>`).join('')}</nav>` : ''}
+    <div id="money-page"></div>`;
+  await MONEY_VIEW(href)($('#money-page'));
+}
+
+// 🏠 ملخّص المالية: شنوّة عندي، شنوّة لينا، شنوّة علينا — في شاشة وحدة
+async function moneySummary(el) {
+  el.innerHTML = `<div class="page-head"><div><h2>💰 المالية اليوم</h2>
+      <p class="muted small">في شاشة وحدة: شنوّة في الصندوق، شنوّة باقي عند الأولياء، وشنوّة لازم يتخلّص هذا الشهر.</p></div>
+      <div class="actions">${can('expenses') ? '<a class="btn ghost" href="#/ledger">🧾 مدخول / مصروف</a><a class="btn ghost" href="#/fixed">📌 دفع مصروف قارّ</a>' : ''}${can('salaries') ? '<a class="btn ghost" href="#/salaries">👩‍🏫 دفع أجر</a>' : ''}</div></div>
+    <div class="kpis" id="ms-kpis"></div>
+    <div id="ms-due"></div>
+    <div id="ms-cash"></div>
+    <div id="ms-fc"></div>`;
+  const get = (ok, url) => (ok ? api('GET', url).catch(() => null) : Promise.resolve(null));
+  const data = {};
+  const kpi = (href, val, label, cls = '') => `<a class="kpi" href="${href}"><b class="${cls}">${val}</b><span>${label}</span></a>`;
+  // كل قسم يظهر حين تصل معطياته (التوقّع الشهري أبطأ من الباقي)
+  const draw = () => {
+    if (!$('#ms-kpis')) return;
+    const { cash, debts, fc, cd } = data;
+    const owe = fc ? round2(fc.salaries_left + fc.fixed_left + fc.arrears_left) : null;
+    $('#ms-kpis').innerHTML = [
+      cash && cash.balance_today !== null ? kpi('#/cash', fmtMoney(cash.balance_today), '💵 في الصندوق الآن') : '',
+      cash && cash.balance_today === null ? kpi('#/cash', fmtMoney(cash.today.cash_in - cash.today.cash_out), '💵 صافي الصندوق اليوم') : '',
+      debts ? kpi('#/debts', fmtMoney(debts.total), `📥 لينا: متخلّد بذمّة ${debts.families.length} عائلة`, debts.total ? 'out' : '') : '',
+      owe !== null ? kpi('#/salaries', fmtMoney(owe), '📤 علينا: باقي للدفع هذا الشهر', owe ? 'out' : '') : '',
+      fc ? kpi('#/finance', fmtMoney(fc.net_expected), '🔮 الربح الصافي المتوقّع', fc.net_expected < 0 ? 'neg' : '') : '',
+      cd && cd.remaining ? kpi('#/center-debts', fmtMoney(cd.remaining), '🏦 ديون المركز الباقية', 'out') : '',
+    ].join('') || '<p class="muted">جاري التحميل…</p>';
+    const days = (d) => Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5);
+    const when = (d) => { const n = days(d); return n < 0 ? `<span class="ms-late">متأخّر ${-n} يوم</span>` : n === 0 ? '<span class="ms-late">اليوم</span>' : `بعد ${n} يوم`; };
+    const li = ([w, t, a, h, cls = '']) => `<li><a href="${h}">${w}</a><small>${t}</small><b class="${cls}">${fmtMoney(a)}</b></li>`;
+    const out = fc
+      ? [
+          ...fc.fixed_items.slice().sort((x, y) => (x.due_date < y.due_date ? -1 : 1)).map((x) => [`📌 ${esc(x.name)}`, when(x.due_date), x.left, '#/fixed']),
+          ...fc.salaries.filter((g) => g.left).map((g) => [`👩‍🏫 أجور ${esc(g.label)}`, 'آخر الشهر', g.left, '#/salaries']),
+          ...fc.arrears_items.map((x) => [`⏳ ${esc(x.teacher_name)} (${esc(monthLabel(x.month))})`, '<span class="ms-late">متخلّد</span>', x.remaining, '#/payroll']),
+        ]
+      : null;
+    const top = debts ? debts.families.slice().sort((x, y) => y.total - x.total).slice(0, 5) : [];
+    $('#ms-due').innerHTML = out || top.length
+      ? `<div class="board-grid">
+        ${out ? `<section class="card"><div class="section-head"><h3>📤 لازم يتخلّص هذا الشهر</h3><b>${fmtMoney(owe)}</b></div>
+          ${out.length ? `<ul class="ms-list">${out.map(li).join('')}</ul>` : '<p class="muted">كل شي مخلّص ✓</p>'}</section>` : ''}
+        ${top.length ? `<section class="card"><div class="section-head"><h3>📥 أكبر المبالغ عند الأولياء</h3><a class="link small" href="#/debts">الكل ←</a></div>
+          <ul class="ms-list">${top.map((f) => li([esc(f.name || f.items[0]?.student || f.items[0]?.child || f.phone || f.items[0]?.label || '—'), `${f.items.length} مبلغ`, f.total, '#/debts', 'out'])).join('')}</ul></section>` : ''}
+      </div>`
+      : '';
+    $('#ms-cash').innerHTML = cash ? cashTodayHtml(cash) : '';
+    $('#ms-fc').innerHTML = fc ? forecastCard(fc) : '';
+  };
+  draw();
+  await Promise.all(
+    [['cash', can('cash'), '/api/cash'], ['debts', can('school'), '/api/debts'], ['fc', can('stats'), '/api/board/forecast'], ['cd', can('expenses'), '/api/center-debts']].map(([k, ok, url]) =>
+      get(ok, url).then((v) => { data[k] = v; draw(); })
+    )
+  );
+}
+
 // نظرة عامة: مؤشرات اليوم والشهر، ثم السنة (الرسم البياني والجداول)
 async function boardOverview(el) {
   el.innerHTML = `<div id="bo-fc"></div><div id="bo-kpis"></div><div id="bo-year"></div>`;
-  api('GET', '/api/board/forecast').then((f) => $('#bo-fc') && ($('#bo-fc').innerHTML = forecastCard(f))).catch(() => {});
+  api('GET', '/api/board/forecast').then((f) => $('#bo-fc') && ($('#bo-fc').innerHTML = `<a class="card ms-pointer" href="#/money">🔮 الربح الصافي المتوقّع هذا الشهر: <b class="${f.net_expected < 0 ? 'neg' : ''}">${fmtMoney(f.net_expected)}</b><span>التفاصيل في المالية ←</span></a>`)).catch(() => {});
   api('GET', '/api/kpis').then((k) => {
     if (!$('#bo-kpis')) return;
     $('#bo-kpis').innerHTML = `<div class="kpis">

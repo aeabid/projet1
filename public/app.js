@@ -560,33 +560,35 @@ const routes = [
   [/^#\/program\/posts$/, (el) => viewProgramPosts(el)],
   [/^#\/program\/staff$/, (el) => viewUsers(el, 'teacher', 'program')],
   [/^#\/program\/classes$/, (el) => viewProgramClasses(el)],
-  [/^#\/fixed$/, (el) => viewFixed(el)],
+  [/^#\/fixed$/, (el) => viewMoney(el, '#/fixed')],
   [/^#\/support\/teachers$/, (el) => viewUsers(el, 'teacher', 'support')],
   [/^#\/support\/teachers\/timetable$/, (el) => viewTimetable(el, 'teacher')],
   [/^#\/support\/teachers\/absences$/, (el) => viewTeacherAbsences(el)],
   [/^#\/group-message$/, (el) => viewGroupMessage(el)],
-  [/^#\/partners$/, (el) => viewPartners(el)],
-  [/^#\/salaries$/, (el) => viewSalaries(el)],
+  [/^#\/partners$/, (el) => viewMoney(el, '#/partners')],
+  [/^#\/salaries$/, (el) => viewMoney(el, '#/salaries')],
   [/^#\/board(?:\/(today|cash|month|absences|notices))?$/, (el, tab) => viewBoardHub(el, tab || '')],
-  [/^#\/center-debts$/, (el) => viewCenterDebts(el)],
-  [/^#\/products$/, (el) => viewProducts(el)],
+  [/^#\/center-debts$/, (el) => viewMoney(el, '#/center-debts')],
+  [/^#\/products$/, (el) => viewMoney(el, '#/products')],
   [/^#\/courses$/, (el) => viewCourses(el)],
   [/^#\/courses\/(\d+)$/, (el, id) => viewCourse(el, Number(id))],
-  [/^#\/ledger$/, (el) => viewLedger(el)],
+  [/^#\/ledger$/, (el) => viewMoney(el, '#/ledger')],
   [/^#\/staff$/, (el) => viewStaff(el)],
-  [/^#\/finance$/, (el) => viewFinance(el)],
+  [/^#\/finance$/, (el) => viewMoney(el, '#/finance')],
   [/^#\/people$/, (el) => viewPeople(el)],
-  [/^#\/debts$/, (el) => viewDebts(el)],
-  [/^#\/receipts$/, (el) => viewReceipts(el)],
+  [/^#\/debts$/, (el) => viewMoney(el, '#/debts')],
+  [/^#\/receipts$/, (el) => viewMoney(el, '#/receipts')],
   [/^#\/my-receipts$/, (el) => viewMyReceipts(el)],
   [/^#\/permissions$/, (el) => viewPermissions(el)],
-  [/^#\/accounting$/, (el) => viewAccounting(el)],
-  [/^#\/cash$/, (el) => viewCash(el)],
+  [/^#\/accounting$/, (el) => viewMoney(el, '#/accounting')],
+  [/^#\/cash$/, (el) => viewMoney(el, '#/cash')],
+  [/^#\/money$/, (el) => viewMoney(el, '#/money')],
+  [/^#\/money\/(\w+)$/, (el, g) => location.replace(moneyGroupFirst(g) || '#/home')],
   [/^#\/receipt\/(support|program|course|registration)\/(\d+)$/, (el, kind, id) => viewReceipt(el, kind, Number(id))],
   [/^#\/todo$/, (el) => viewTodo(el)],
   [/^#\/meetings$/, (el) => viewMeetings(el)],
   [/^#\/alerts$/, (el) => viewAlerts(el)],
-  [/^#\/fees$/, (el) => viewFees(el)],
+  [/^#\/fees$/, (el) => viewMoney(el, '#/fees')],
   [/^#\/payroll\/(\d+)$/, (el, id) => viewTeacherPay(el, Number(id))],
   [/^#\/my-pay$/, (el) => viewTeacherPay(el, state.user.id)],
   [/^#\/registrations$/, (el) => {
@@ -715,6 +717,9 @@ const FEATURE_HASH = {
 };
 const featureOff = (key) => state.user?.features?.[key] === false;
 const navAllowed = (h) => {
+  // فضاء المالية: التبويب ظاهر إن سُمح بصفحة واحدة منه على الأقل
+  if (h === '#/money') return moneySummaryAllowed();
+  if (h.startsWith('#/money/')) return !!moneyGroupFirst(h.slice(8));
   if ((FEATURE_HASH[h] || []).some(featureOff)) return false;
   const p = HASH_PERM[h];
   if (!p || state.user?.role !== 'admin') return true;
@@ -786,22 +791,11 @@ const NAV = {
     {
       label: 'المالية والمحاسبة',
       items: [
-        ['', 'اليومي'],
-        ['#/cash', 'الصندوق اليومي'],
-        ['#/ledger', 'المداخيل والمصاريف'],
-        ['#/receipts', 'الوصولات'],
-        ['', 'المستحقات'],
-        ['#/debts', 'المتخلّد بذمّة الأولياء'],
-        ['#/salaries', 'الأجور'],
-        ['#/fixed', 'المصاريف القارّة'],
-        ['#/center-debts', 'ديون المركز'],
-        ['', 'الأسعار'],
-        ['#/fees', 'التعريفات والتخفيضات'],
-        ['#/products', 'المنتجات'],
-        ['', 'المحاسبة'],
-        ['#/accounting', 'فضاء المحاسبة'],
-        ['#/finance', 'المردودية المالية'],
-        ['#/partners', 'الشركاء والمرابيح'],
+        ['#/money', '🏠 المالية اليوم'],
+        ['#/money/daily', '💵 الصندوق والمداخيل والوصولات'],
+        ['#/money/dues', '⚖️ لينا وعلينا (المتخلّد، الأجور، القارّة)'],
+        ['#/money/reports', '📊 التقارير والمحاسبة'],
+        ['#/money/prices', '🏷️ الأسعار والمنتجات'],
       ],
     },
     {
@@ -951,7 +945,8 @@ function renderTopbar() {
   }
   bar.hidden = false;
   document.body.classList.add('shell');
-  const current = location.hash.split('?')[0];
+  const current0 = location.hash.split('?')[0];
+  const current = MONEY_ALIAS[current0] || current0;
   const navKey = state.user.role === 'teacher' && state.user.program_staff ? 'program_staff' : state.user.role;
   const exact = JSON.stringify(NAV[navKey]).includes(`"${current}"`);
   const isActive = (href) => current === href || (!exact && href !== '#/' && current.startsWith(href + '/'));
