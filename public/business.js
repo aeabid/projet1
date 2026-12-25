@@ -151,45 +151,6 @@ async function viewBoardHub(el, tab = '') {
   return boardOverview(page);
 }
 
-// ======================================================================
-// 💰 المالية: فضاء واحد بخمسة تبويبات بدل 13 صفحة متفرّقة في القائمة
-// كل صفحة قديمة تبقى بعنوانها (#/cash، #/ledger…) لكنها تظهر داخل هذا الفضاء
-// ======================================================================
-const MONEY_GROUPS = [
-  { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
-  { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
-  { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/salaries', '📤 الأجور'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
-  { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'فضاء المحاسبة'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
-  { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
-];
-// الصفحة الفرعية ← تبويبها (لإضاءة الرابط الصحيح في القائمة)
-const MONEY_ALIAS = Object.fromEntries(MONEY_GROUPS.flatMap((g) => g.subs.map(([h]) => [h, g.key === 'today' ? '#/money' : '#/money/' + g.key])));
-const moneySummaryAllowed = () => ['cash', 'stats', 'expenses', 'salaries'].some(can);
-const moneySubAllowed = (h) => (h === '#/money' ? moneySummaryAllowed() : navAllowed(h));
-const moneyGroupFirst = (key) => MONEY_GROUPS.find((g) => g.key === key)?.subs.map(([h]) => h).find(moneySubAllowed) || null;
-const MONEY_VIEW = (h) => ({
-  '#/money': moneySummary, '#/cash': viewCash, '#/ledger': viewLedger, '#/receipts': viewReceipts,
-  '#/debts': viewDebts, '#/salaries': viewSalaries, '#/fixed': viewFixed, '#/center-debts': viewCenterDebts,
-  '#/accounting': viewAccounting, '#/finance': viewFinance, '#/partners': viewPartners, '#/fees': viewFees, '#/products': viewProducts,
-})[h];
-
-async function viewMoney(el, href) {
-  if (state.user.role !== 'admin') {
-    el.innerHTML = '<div class="card empty-state"><span>🔒</span><p>هذه الصفحة للإدارة فقط.</p><a class="btn ghost" href="#/home">الرئيسية</a></div>';
-    return;
-  }
-  const group = MONEY_GROUPS.find((g) => g.subs.some(([h]) => h === href));
-  const subs = group.subs.filter(([h]) => moneySubAllowed(h));
-  el.innerHTML = `
-    <div class="board-tabs money-tabs" role="tablist">${MONEY_GROUPS.map((g) => [g, moneyGroupFirst(g.key)])
-      .filter(([, first]) => first)
-      .map(([g, first]) => `<a href="${first}" class="${g === group ? 'on' : ''}" role="tab"><span>${g.icon}</span>${g.label}</a>`)
-      .join('')}</div>
-    ${subs.length > 1 ? `<nav class="money-sub">${subs.map(([h, l]) => `<a href="${h}" class="${h === href ? 'on' : ''}">${l}</a>`).join('')}</nav>` : ''}
-    <div id="money-page"></div>`;
-  await MONEY_VIEW(href)($('#money-page'));
-}
-
 // 🏠 ملخّص المالية: شنوّة عندي، شنوّة لينا، شنوّة علينا — في شاشة وحدة
 async function moneySummary(el) {
   el.innerHTML = `<div class="page-head"><div><h2>💰 المالية اليوم</h2>

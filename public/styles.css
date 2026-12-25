@@ -3274,11 +3274,11 @@ button.sp-opt:hover { border-color: var(--primary); }
   .sk-photo { width: 80px; height: 80px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* ---------- 💰 فضاء المالية ---------- */
-.money-sub { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.4rem 0 1rem; }
-.money-sub a { padding: .4rem .85rem; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-weight: 700; font-size: .85rem; text-decoration: none !important; }
-.money-sub a:hover { color: var(--feed-purple); border-color: var(--feed-purple); }
-.money-sub a.on { background: var(--soft); color: var(--feed-purple); border-color: var(--feed-purple); }
+/* ---------- 🧭 الفضاءات: أزرار البرنامج / الصفحة تحت التبويبات ---------- */
+.hub-sub { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.4rem 0 1rem; }
+.hub-sub a { padding: .4rem .85rem; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-weight: 700; font-size: .85rem; text-decoration: none !important; }
+.hub-sub a:hover { color: var(--feed-purple); border-color: var(--feed-purple); }
+.hub-sub a.on { background: var(--soft); color: var(--feed-purple); border-color: var(--feed-purple); }
 .ms-list { list-style: none; margin: .4rem 0 0; padding: 0; }
 .ms-list li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .8rem; padding: .55rem .2rem; border-top: 1px solid var(--border); }
 .ms-list li:first-child { border-top: 0; }

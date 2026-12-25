@@ -560,35 +560,36 @@ const routes = [
   [/^#\/program\/posts$/, (el) => viewProgramPosts(el)],
   [/^#\/program\/staff$/, (el) => viewUsers(el, 'teacher', 'program')],
   [/^#\/program\/classes$/, (el) => viewProgramClasses(el)],
-  [/^#\/fixed$/, (el) => viewMoney(el, '#/fixed')],
+  [/^#\/fixed$/, (el) => viewFixed(el)],
   [/^#\/support\/teachers$/, (el) => viewUsers(el, 'teacher', 'support')],
   [/^#\/support\/teachers\/timetable$/, (el) => viewTimetable(el, 'teacher')],
   [/^#\/support\/teachers\/absences$/, (el) => viewTeacherAbsences(el)],
   [/^#\/group-message$/, (el) => viewGroupMessage(el)],
-  [/^#\/partners$/, (el) => viewMoney(el, '#/partners')],
-  [/^#\/salaries$/, (el) => viewMoney(el, '#/salaries')],
+  [/^#\/partners$/, (el) => viewPartners(el)],
+  [/^#\/salaries$/, (el) => viewSalaries(el)],
   [/^#\/board(?:\/(today|cash|month|absences|notices))?$/, (el, tab) => viewBoardHub(el, tab || '')],
-  [/^#\/center-debts$/, (el) => viewMoney(el, '#/center-debts')],
-  [/^#\/products$/, (el) => viewMoney(el, '#/products')],
+  [/^#\/center-debts$/, (el) => viewCenterDebts(el)],
+  [/^#\/products$/, (el) => viewProducts(el)],
   [/^#\/courses$/, (el) => viewCourses(el)],
   [/^#\/courses\/(\d+)$/, (el, id) => viewCourse(el, Number(id))],
-  [/^#\/ledger$/, (el) => viewMoney(el, '#/ledger')],
+  [/^#\/ledger$/, (el) => viewLedger(el)],
   [/^#\/staff$/, (el) => viewStaff(el)],
-  [/^#\/finance$/, (el) => viewMoney(el, '#/finance')],
+  [/^#\/finance$/, (el) => viewFinance(el)],
   [/^#\/people$/, (el) => viewPeople(el)],
-  [/^#\/debts$/, (el) => viewMoney(el, '#/debts')],
-  [/^#\/receipts$/, (el) => viewMoney(el, '#/receipts')],
+  [/^#\/debts$/, (el) => viewDebts(el)],
+  [/^#\/receipts$/, (el) => viewReceipts(el)],
   [/^#\/my-receipts$/, (el) => viewMyReceipts(el)],
   [/^#\/permissions$/, (el) => viewPermissions(el)],
-  [/^#\/accounting$/, (el) => viewMoney(el, '#/accounting')],
-  [/^#\/cash$/, (el) => viewMoney(el, '#/cash')],
-  [/^#\/money$/, (el) => viewMoney(el, '#/money')],
-  [/^#\/money\/(\w+)$/, (el, g) => location.replace(moneyGroupFirst(g) || '#/home')],
+  [/^#\/accounting$/, (el) => viewAccounting(el)],
+  [/^#\/cash$/, (el) => viewCash(el)],
+  [/^#\/money$/, (el) => moneySummary(el)],
+  [/^#\/money\/(\w+)$/, (el, g) => location.replace(hubFirst('money', g) || '#/home')],
+  [/^#\/h\/(\w+)(?:\/(\w+))?$/, (el, hub, g) => location.replace(hubFirst(hub, g) || '#/home')],
   [/^#\/receipt\/(support|program|course|registration)\/(\d+)$/, (el, kind, id) => viewReceipt(el, kind, Number(id))],
   [/^#\/todo$/, (el) => viewTodo(el)],
   [/^#\/meetings$/, (el) => viewMeetings(el)],
   [/^#\/alerts$/, (el) => viewAlerts(el)],
-  [/^#\/fees$/, (el) => viewMoney(el, '#/fees')],
+  [/^#\/fees$/, (el) => viewFees(el)],
   [/^#\/payroll\/(\d+)$/, (el, id) => viewTeacherPay(el, Number(id))],
   [/^#\/my-pay$/, (el) => viewTeacherPay(el, state.user.id)],
   [/^#\/registrations$/, (el) => {
@@ -677,7 +678,7 @@ async function router() {
       const el = $('#view');
       el.innerHTML = '<p class="muted">جاري التحميل…</p>';
       try {
-        await view(el, ...m.slice(1));
+        await hubWrap(el, hash.split('?')[0], (box) => view(box, ...m.slice(1)));
       } catch (err) {
         // خطأ صفحة غادرها المستعمل قبل أن تكتمل: لا يُكتب فوق الصفحة الجديدة
         if (nav === navCount) {
@@ -706,7 +707,7 @@ const HASH_PERM = {
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
   '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
 };
-const GROUP_PERM = { 'دروس الدعم': 'school', 'الدورات والأنشطة': 'school', 'البرنامج التربوي': 'school', 'التواصل': 'school', 'إدارة المركز': 'school' };
+const GROUP_PERM = { 'دروس الدعم': 'school', 'الدورات والأنشطة': 'school', 'البرنامج التربوي': 'school', 'التواصل': 'school' };
 // صفحات المعلم والمؤطّر والولي التي يمكن للمدير إيقافها (صفحة الصلاحيات)
 const FEATURE_HASH = {
   '#/attendance': ['teacher.attendance'], '#/evaluations': ['teacher.evaluations'], '#/overview': ['teacher.evaluations'],
@@ -718,8 +719,13 @@ const FEATURE_HASH = {
 const featureOff = (key) => state.user?.features?.[key] === false;
 const navAllowed = (h) => {
   // فضاء المالية: التبويب ظاهر إن سُمح بصفحة واحدة منه على الأقل
-  if (h === '#/money') return moneySummaryAllowed();
-  if (h.startsWith('#/money/')) return !!moneyGroupFirst(h.slice(8));
+  // الفضاءات (#/h/…) وملخّص المالية: للإدارة فقط، ويظهر التبويب إن سُمح بصفحة واحدة منه على الأقل
+  if (h === '#/money' || h.startsWith('#/h/')) {
+    if (state.user?.role !== 'admin') return false;
+    if (h === '#/money') return ['cash', 'stats', 'expenses', 'salaries'].some(can);
+    const [, , hub, g] = h.split('/');
+    return !!hubFirst(hub, g);
+  }
   if ((FEATURE_HASH[h] || []).some(featureOff)) return false;
   const p = HASH_PERM[h];
   if (!p || state.user?.role !== 'admin') return true;
@@ -728,100 +734,92 @@ const navAllowed = (h) => {
 // عناوين فرعية بلا عناصر تحتها تُحذف
 const tidyItems = (items) => items.filter(([h], i) => h || (items[i + 1] && items[i + 1][0]));
 
+// ======================================================================
+// 🧭 الفضاءات (للإدارة): كل خدمة في مكان واحد، والبرنامج (الدعم / التربوي / الدورات) فلتر داخلها
+// الصفحات القديمة تبقى بعناوينها (#/attendance، #/program/attendance…) وتظهر داخل فضائها
+// كل فضاء: تبويبات (الخدمة)، وتحت كل تبويب أزرار (البرنامج أو الصفحة)
+// ======================================================================
+const HUBS = {
+  board: [
+    { key: 'all', icon: '📊', label: 'لوحة القيادة', subs: [['#/board', 'العامّة'], ['#/dashboard', 'دروس الدعم'], ['#/program/board', 'البرنامج التربوي']] },
+  ],
+  people: [
+    { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/people', 'الكل'], ['#/students', 'الدعم'], ['#/program', 'التربوي']] },
+    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/attendance', 'الدعم'], ['#/program/attendance', 'التربوي']] },
+    { key: 'eval', icon: '📝', label: 'التقييم والملاحظات', subs: [['#/evaluations', 'إدخال الملاحظات (الدعم)'], ['#/overview', 'الرؤية الإجمالية (الدعم)'], ['#/program/notes', 'ملاحظات المؤطّرين (التربوي)']] },
+    { key: 'requests', icon: '📨', label: 'التسجيلات والطلبات', subs: [['#/parent-requests', 'طلبات الأولياء'], ['#/program/requests', 'طلبات التربوي']] },
+  ],
+  team: [
+    { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/support/teachers', 'مدرّسو الدعم'], ['#/program/staff', 'مؤطّرو التربوي'], ['#/staff', 'الإداريون والعاملون']] },
+    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/support/teachers/absences', 'الغيابات والتعويضات']] },
+    { key: 'pay', icon: '💸', label: 'الخلاص', subs: [['#/salaries', 'كل الأجور'], ['#/payroll', 'الدعم (بالساعة)'], ['#/program/pay', 'التربوي']] },
+  ],
+  classes: [
+    { key: 'classes', icon: '🏫', label: 'الأقسام', subs: [['#/levels', 'الدعم'], ['#/program/classes', 'التربوي']] },
+    { key: 'timetable', icon: '🗓️', label: 'جداول الأوقات', subs: [['#/timetable', 'حسب القسم (الدعم)'], ['#/support/teachers/timetable', 'حسب المدرّس (الدعم)'], ['#/program/timetable', 'التربوي']] },
+    { key: 'subjects', icon: '📚', label: 'المواد', subs: [['#/subjects', 'المواد']] },
+    { key: 'content', icon: '🎒', label: 'أنشطة الأقسام', subs: [['#/tasks', 'تمارين وأنشطة (الدعم)'], ['#/program/posts', 'أنشطة ورسائل (التربوي)']] },
+  ],
+  courses: [
+    { key: 'all', icon: '🏕️', label: 'الدورات والأنشطة', subs: [['#/courses', 'الدورات والأنشطة'], ['#/stay', 'الملتقيات العائلية']] },
+  ],
+  money: [
+    { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
+    { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
+    { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
+    { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'فضاء المحاسبة'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
+    { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
+  ],
+  comms: [
+    { key: 'messages', icon: '💬', label: 'الرسائل', subs: [['#/messages', 'رسائل الأولياء']] },
+    { key: 'broadcast', icon: '📢', label: 'رسالة جماعية', subs: [['#/broadcast', 'الأولياء (واتساب)'], ['#/group-message', 'قسم كامل'], ['#/broadcast/teachers', 'المدرّسون'], ['#/broadcast/staff', 'المؤطّرون'], ['#/whatsapp', 'مجموعات واتساب']] },
+    { key: 'live', icon: '🗳️', label: 'تصويت وامتحانات', subs: [['#/polls', 'تصويت مباشر للأولياء'], ['#/exams', 'امتحانات للعموم']] },
+  ],
+  admin: [
+    { key: 'follow', icon: '🔔', label: 'المتابعة', subs: [['#/alerts', 'التنبيهات'], ['#/todo', 'المهام والمشاكل'], ['#/meetings', 'الاجتماعات والقرارات']] },
+    { key: 'accounts', icon: '🔐', label: 'الحسابات والصلاحيات', subs: [['#/parents', 'الأولياء'], ['#/admins', 'الإدارة'], ['#/permissions', 'الصلاحيات']] },
+  ],
+};
+// الصفحة ← [الفضاء، التبويب]؛ وصفحات فرعية تتبع صفحتها (تبويبات لوحة المشرف)
+const HUB_OF = {};
+for (const [hub, groups] of Object.entries(HUBS)) for (const g of groups) for (const [h] of g.subs) HUB_OF[h] ??= [hub, g];
+for (const t of ['today', 'cash', 'month', 'absences', 'notices']) HUB_OF['#/board/' + t] = HUB_OF['#/board'];
+const hubSubAllowed = (h) => (h === '#/money' ? navAllowed(h) : navAllowed(h) && !(h === '#/courses' && !can('school')));
+const hubFirst = (hub, key) => (HUBS[hub] || []).filter((g) => !key || g.key === key).flatMap((g) => g.subs.map(([h]) => h)).find(hubSubAllowed) || null;
+// روابط القائمة: تبويب واحد لكل خدمة (#/h/الفضاء/التبويب)
+const hubNav = (hub) => HUBS[hub].map((g) => [`#/h/${hub}/${g.key}`, `${g.icon} ${g.label}`]);
+// إضاءة الرابط الصحيح في القائمة وأنت داخل صفحة من الفضاء
+const HUB_ALIAS = Object.fromEntries(
+  Object.entries(HUB_OF).map(([h, [hub, g]]) => [h, h === '#/money' ? '#/money' : HUBS[hub].length === 1 ? `#/h/${hub}` : `#/h/${hub}/${g.key}`])
+);
+async function hubWrap(el, href, run) {
+  const found = state.user?.role === 'admin' && HUB_OF[href];
+  if (!found) return run(el);
+  const [hub, group] = found;
+  const active = href.startsWith('#/board/') ? '#/board' : href;
+  const tabs = HUBS[hub].map((g) => [g, hubFirst(hub, g.key)]).filter(([, first]) => first);
+  const subs = group.subs.filter(([h]) => hubSubAllowed(h));
+  el.innerHTML = `
+    ${tabs.length > 1 ? `<div class="board-tabs hub-tabs" role="tablist">${tabs
+      .map(([g, first]) => `<a href="${first}" class="${g === group ? 'on' : ''}" role="tab"><span>${g.icon}</span>${g.label}</a>`)
+      .join('')}</div>` : ''}
+    ${subs.length > 1 ? `<nav class="hub-sub">${subs.map(([h, l]) => `<a href="${h}" class="${h === active ? 'on' : ''}">${l}</a>`).join('')}</nav>` : ''}
+    <div id="hub-page"></div>`;
+  return run($('#hub-page'));
+}
+
 // القائمة: عناصر أساسية، وبعضها مجموعات بعناصر فرعية
 const NAV = {
   admin: [
     ['#/home', 'الرئيسية'],
-    ['#/board', 'لوحة المشرف'],
-    {
-      label: 'دروس الدعم',
-      items: [
-        ['#/dashboard', 'لوحة دروس الدعم'],
-        ['', 'التلاميذ'],
-        ['#/students', 'قائمة التلاميذ'],
-        ['#/attendance', 'الغيابات'],
-        ['', 'التنظيم'],
-        ['#/timetable', 'جداول الأوقات'],
-        ['#/levels', 'الأقسام'],
-        ['#/subjects', 'المواد'],
-        ['', 'المدرّسون'],
-        ['#/support/teachers', 'قائمة المدرّسين'],
-        ['#/support/teachers/timetable', 'جداول أوقات المدرّسين'],
-        ['#/support/teachers/absences', 'غيابات المدرّسين'],
-        ['#/payroll', 'رواتب مدرّسي الدعم'],
-        ['', 'التقييم'],
-        ['#/evaluations', 'إدخال الملاحظات'],
-        ['#/overview', 'الرؤية الإجمالية'],
-        ['#/tasks', 'تمارين وأنشطة القسم'],
-        ['#/group-message', 'رسالة لكامل القسم'],
-      ],
-    },
-    {
-      label: 'البرنامج التربوي',
-      items: [
-        ['#/program/board', 'لوحة التحكم'],
-        ['#/program', 'قائمة الأطفال'],
-        ['#/program/classes', 'الأقسام'],
-        ['#/program/attendance', 'الغيابات'],
-        ['#/program/timetable', 'جداول الأوقات'],
-        ['#/program/posts', 'أنشطة ورسائل الأقسام'],
-        ['', 'المؤطّرون'],
-        ['#/program/staff', 'قائمة المؤطّرين'],
-        ['#/program/pay', 'خلاص المؤطّرين'],
-        ['#/program/notes', 'ملاحظات المؤطّرين'],
-      ],
-    },
-    {
-      label: 'الدورات والأنشطة',
-      items: [
-        ['#/courses', 'الدورات والأنشطة'],
-        ['#/stay', 'الملتقيات العائلية'],
-      ],
-    },
-    {
-      label: 'إدارة المركز',
-      items: [
-        ['#/alerts', 'التنبيهات'],
-        ['#/todo', 'المهام والمشاكل'],
-        ['#/meetings', 'الاجتماعات والقرارات'],
-        ['#/people', 'كل تلاميذ المركز'],
-        ['#/staff', 'الموارد البشرية'],
-      ],
-    },
-    {
-      label: 'المالية والمحاسبة',
-      items: [
-        ['#/money', '🏠 المالية اليوم'],
-        ['#/money/daily', '💵 الصندوق والمداخيل والوصولات'],
-        ['#/money/dues', '⚖️ لينا وعلينا (المتخلّد، الأجور، القارّة)'],
-        ['#/money/reports', '📊 التقارير والمحاسبة'],
-        ['#/money/prices', '🏷️ الأسعار والمنتجات'],
-      ],
-    },
-    {
-      label: 'التواصل',
-      items: [
-        ['#/messages', 'رسائل الأولياء'],
-        ['#/broadcast', 'رسالة جماعية للأولياء'],
-        ['#/polls', '🗳️ تصويت مباشر للأولياء'],
-        ['#/exams', '📝 امتحانات للعموم'],
-        ['#/broadcast/teachers', 'رسالة جماعية للمعلمين'],
-        ['#/broadcast/staff', 'رسالة جماعية للمؤطّرين'],
-        ['#/whatsapp', 'مجموعات واتساب'],
-      ],
-    },
-    {
-      label: 'الحسابات',
-      items: [
-        ['#/support/teachers', 'مدرّسو دروس الدعم'],
-        ['#/program/staff', 'مؤطّرو البرنامج التربوي'],
-        ['#/parents', 'الأولياء'],
-        ['#/admins', 'الإدارة'],
-        ['#/staff', 'الموارد البشرية'],
-        ['#/permissions', 'الصلاحيات'],
-        ['#/account', 'حسابي'],
-      ],
-    },
+    ['#/h/board', 'لوحة القيادة'],
+    { label: 'التلاميذ والأطفال', items: hubNav('people') },
+    { label: 'المدرّسون والمؤطّرون', items: hubNav('team') },
+    { label: 'الأقسام والجداول', items: hubNav('classes') },
+    ['#/h/courses', 'الدورات والأنشطة'],
+    { label: 'المالية', items: [['#/money', '🏠 المالية اليوم'], ...hubNav('money').slice(1)] },
+    { label: 'التواصل', items: hubNav('comms') },
+    { label: 'إدارة المركز', items: [...hubNav('admin'), ['#/account', '👤 حسابي']] },
   ],
   teacher: [
     ['#/home', 'الرئيسية'],
@@ -898,12 +896,15 @@ const ICON_PATHS = {
 };
 const icon = (name) =>
   `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.grid}</svg>`;
-const GROUP_ICONS = { 'دروس الدعم': 'book', 'الدورات والأنشطة': 'flag', 'البرنامج التربوي': 'spark', 'إدارة المركز': 'building', 'المالية والمحاسبة': 'wallet', 'التواصل': 'chat', 'الحسابات': 'users' };
+const GROUP_ICONS = {
+  'دروس الدعم': 'book', 'الدورات والأنشطة': 'flag', 'البرنامج التربوي': 'spark', 'إدارة المركز': 'building', 'المالية': 'wallet', 'التواصل': 'chat',
+  'التلاميذ والأطفال': 'smile', 'المدرّسون والمؤطّرون': 'users', 'الأقسام والجداول': 'calendar',
+};
 const LINK_ICONS = {
   '#/home': 'home', '#/courses': 'flag', '#/students': 'users', '#/timetable': 'calendar', '#/program/timetable': 'calendar',
   '#/attendance': 'check', '#/program/attendance': 'check', '#/program/classes': 'grid', '#/messages': 'chat', '#/my-pay': 'wallet', '#/program/pay': 'wallet',
   '#/account': 'user', '#/tasks': 'clipboard', '#/evaluations': 'clipboard', '#/overview': 'chart', '#/program/posts': 'star',
-  '#/todo': 'clipboard', '#/program': 'spark', '#/group-message': 'chat', '#/board': 'chart', '#/stay': 'bed',
+  '#/todo': 'clipboard', '#/program': 'spark', '#/group-message': 'chat', '#/board': 'chart', '#/stay': 'bed', '#/h/board': 'chart', '#/h/courses': 'flag',
 };
 // شريط التنقل السفلي في الهاتف: 4 وجهات حسب الدور + «المزيد»
 const TABS = {
@@ -946,7 +947,7 @@ function renderTopbar() {
   bar.hidden = false;
   document.body.classList.add('shell');
   const current0 = location.hash.split('?')[0];
-  const current = MONEY_ALIAS[current0] || current0;
+  const current = (state.user?.role === 'admin' && HUB_ALIAS[current0]) || current0;
   const navKey = state.user.role === 'teacher' && state.user.program_staff ? 'program_staff' : state.user.role;
   const exact = JSON.stringify(NAV[navKey]).includes(`"${current}"`);
   const isActive = (href) => current === href || (!exact && href !== '#/' && current.startsWith(href + '/'));
