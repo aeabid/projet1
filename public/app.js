@@ -576,6 +576,8 @@ const routes = [
   [/^#\/staff$/, (el) => viewStaff(el)],
   [/^#\/finance$/, (el) => viewFinance(el)],
   [/^#\/people$/, (el) => viewPeople(el)],
+  [/^#\/team$/, (el) => viewTeamAll(el)],
+  [/^#\/absences$/, (el) => boardAbsences(el)],
   [/^#\/debts$/, (el) => viewDebts(el)],
   [/^#\/receipts$/, (el) => viewReceipts(el)],
   [/^#\/my-receipts$/, (el) => viewMyReceipts(el)],
@@ -702,7 +704,7 @@ const HASH_PERM = {
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
   '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
-  '#/people': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
+  '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
   '#/levels': 'school', '#/program/classes': 'school', '#/program/requests': 'school', '#/fixed': 'expenses', '#/broadcast/teachers': 'school', '#/broadcast/staff': 'school', '#/receipts': 'accounting', '#/products': 'expenses', '#/todo': 'school', '#/meetings': 'school', '#/alerts': 'school',
@@ -745,12 +747,12 @@ const HUBS = {
   ],
   people: [
     { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/people', 'الكل'], ['#/students', 'الدعم'], ['#/program', 'التربوي']] },
-    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/attendance', 'الدعم'], ['#/program/attendance', 'التربوي']] },
+    { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/attendance', 'الدعم'], ['#/program/attendance', 'التربوي'], ['#/absences', '📉 الكل: إحصائيات الشهر']] },
     { key: 'eval', icon: '📝', label: 'التقييم والملاحظات', subs: [['#/evaluations', 'إدخال الملاحظات (الدعم)'], ['#/overview', 'الرؤية الإجمالية (الدعم)'], ['#/program/notes', 'ملاحظات المؤطّرين (التربوي)']] },
     { key: 'requests', icon: '📨', label: 'التسجيلات والطلبات', subs: [['#/parent-requests', 'طلبات الأولياء'], ['#/program/requests', 'طلبات التربوي']] },
   ],
   team: [
-    { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/support/teachers', 'مدرّسو الدعم'], ['#/program/staff', 'مؤطّرو التربوي'], ['#/staff', 'الإداريون والعاملون']] },
+    { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/team', 'الكل'], ['#/support/teachers', 'مدرّسو الدعم'], ['#/program/staff', 'مؤطّرو التربوي'], ['#/staff', 'الإداريون والعاملون']] },
     { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/support/teachers/absences', 'الغيابات والتعويضات']] },
     { key: 'pay', icon: '💸', label: 'الخلاص', subs: [['#/salaries', 'كل الأجور'], ['#/payroll', 'الدعم (بالساعة)'], ['#/program/pay', 'التربوي']] },
   ],
@@ -783,7 +785,7 @@ const HUBS = {
 // الصفحة ← [الفضاء، التبويب]؛ وصفحات فرعية تتبع صفحتها (تبويبات لوحة المشرف)
 const HUB_OF = {};
 for (const [hub, groups] of Object.entries(HUBS)) for (const g of groups) for (const [h] of g.subs) HUB_OF[h] ??= [hub, g];
-for (const t of ['today', 'cash', 'month', 'absences', 'notices']) HUB_OF['#/board/' + t] = HUB_OF['#/board'];
+for (const t of ['today', 'cash', 'month', 'notices']) HUB_OF['#/board/' + t] = HUB_OF['#/board'];
 const hubSubAllowed = (h) => (h === '#/money' ? navAllowed(h) : navAllowed(h) && !(h === '#/courses' && !can('school')));
 const hubFirst = (hub, key) => (HUBS[hub] || []).filter((g) => !key || g.key === key).flatMap((g) => g.subs.map(([h]) => h)).find(hubSubAllowed) || null;
 // روابط القائمة: تبويب واحد لكل خدمة (#/h/الفضاء/التبويب)
@@ -3363,6 +3365,51 @@ function viewParentsList(el, users, reload, edit) {
   $('#p-act').addEventListener('change', render);
   $('#add-user').addEventListener('click', () => edit(null));
   render();
+}
+
+// 👥 كل الفريق في قائمة وحدة: مدرّسو الدعم، مؤطّرو التربوي، الإداريون والعاملون (للاطّلاع؛ التعديل من قائمة كل صنف)
+async function viewTeamAll(el) {
+  el.innerHTML = `<div class="page-head"><div><h2>👥 كل الفريق</h2>
+      <p class="muted small">كل من يخدم في المركز في قائمة وحدة. للتعديل اضغط على الصنف.</p></div>
+      <input type="search" id="tm-q" placeholder="🔍 بحث بالاسم أو الهاتف"></div><div id="tm-body"><p class="muted">جاري التحميل…</p></div>`;
+  const [{ users }, staff] = await Promise.all([
+    api('GET', '/api/users?role=teacher'),
+    can('salaries') ? api('GET', '/api/staff').then((r) => r.staff.filter((x) => x.active)).catch(() => []) : Promise.resolve([]),
+  ]);
+  const KIND = { support: ['📚 الدعم', '#/support/teachers'], program: ['🎨 التربوي', '#/program/staff'], staff: ['🏢 الإدارة والعاملون', '#/staff'] };
+  const rows = [
+    ...users.map((u) => {
+      const kinds = [...(!u.program_staff ? ['support'] : []), ...(u.program_staff || u.also_program ? ['program'] : [])];
+      const pay = [
+        !u.program_staff && u.hourly_rate != null ? `${fmtMoney(u.hourly_rate)} / ساعة` : '',
+        u.monthly_salary ? `${fmtMoney(u.monthly_salary)} / شهر` : '',
+        u.pay_per_child ? `${fmtMoney(u.pay_per_child)} / طفل` : '',
+      ].filter(Boolean).join(' · ');
+      const what = [...(u.subjects || []).map((x) => x.name), ...(u.program_classes ? [`${u.program_classes} قسم تربوي`] : [])].join('، ');
+      return { name: u.full_name, phone: u.phone, kinds, pay, what, seen: lastSeen(u), pending: u.approved === false, link: !u.program_staff ? `#/payroll/${u.id}` : '#/program/pay' };
+    }),
+    ...staff.map((x) => ({ name: x.full_name, phone: x.phone, kinds: ['staff'], pay: x.monthly_salary ? `${fmtMoney(x.monthly_salary)} / شهر` : '', what: x.role || '',
+      seen: x.user_id ? lastSeen({ last_seen: x.last_seen }) : '<span class="muted">بلا حساب</span>', link: '#/salaries' })),
+  ].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const count = (k) => rows.filter((r) => r.kinds.includes(k)).length;
+  const draw = () => {
+    const q = normName($('#tm-q').value.trim());
+    const list = rows.filter((r) => !q || normName(r.name).includes(q) || String(r.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '\u0000'));
+    $('#tm-body').innerHTML = `
+      <div class="kpis">${Object.entries(KIND).map(([k, [l, h]]) => `<a class="kpi" href="${h}"><b>${count(k)}</b><span>${l}</span></a>`).join('')}</div>
+      ${list.length ? `<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>يخدم في</th><th>المواد / الأقسام / الدور</th><th>الهاتف</th><th>الأجرة</th><th>آخر دخول</th><th></th></tr></thead>
+        <tbody>${list.map((r) => `<tr>
+          <td><b>${esc(r.name)}</b>${r.pending ? ' <span class="badge average">ينتظر الموافقة</span>' : ''}</td>
+          <td>${r.kinds.map((k) => `<a class="pill" href="${KIND[k][1]}">${KIND[k][0]}</a>`).join(' ')}</td>
+          <td class="small">${esc(r.what) || '<span class="muted">—</span>'}</td>
+          <td><span class="phone-line"><span dir="ltr">${esc(r.phone || '—')}</span>${waButton(r.phone)}</span></td>
+          <td class="nowrap">${r.pay || '<span class="muted">—</span>'}</td>
+          <td class="nowrap">${r.seen}</td>
+          <td>${can('salaries') ? `<a class="btn ghost small" href="${r.link}">💸 الخلاص</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="card muted">لا أحد بهذا الاسم.</div>'}`;
+  };
+  $('#tm-q').addEventListener('input', draw);
+  draw();
 }
 
 async function viewUsers(el, role, scope = null) {

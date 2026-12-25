@@ -134,7 +134,6 @@ async function viewHome(el) {
 const BOARD_TABS = [
   ['', '📊', 'نظرة عامة'],
   ['today', '☀️', 'ملخّص اليوم'],
-  ['absences', '📉', 'الغيابات والملاحظات'],
 ];
 async function viewBoardHub(el, tab = '') {
   el.innerHTML = `
@@ -146,7 +145,7 @@ async function viewBoardHub(el, tab = '') {
   if (tab === 'today') return boardToday(page);
   if (tab === 'cash') return location.replace('#/cash');
   if (tab === 'month') return boardMonth(page);
-  if (tab === 'absences') return boardAbsences(page);
+  if (tab === 'absences') return location.replace('#/absences');
   if (tab === 'notices') return boardNotices(page);
   return boardOverview(page);
 }
