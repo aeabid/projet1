@@ -663,6 +663,7 @@ async function router() {
   closeOp();
   renderTopbar();
   syncOpFab();
+  homeTrack(hash.split('?')[0]);
   if (state.user && (hash === '#/' || isPublic)) {
     location.hash = homeFor(state.user);
     return;

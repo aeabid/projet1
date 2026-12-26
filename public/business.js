@@ -80,55 +80,7 @@ async function tryAsModal() {
 }
 
 // ---------- الرئيسية: حوصلة الشهر ثم أيقونات الدخول ----------
-async function viewHome(el) {
-  // الرئيسية: أيقونات الدخول فقط (الإحصائيات في «لوحة المشرف»)
-  const tiles = [
-    can('stats') && ['#/board', '📊', 'لوحة المشرف', 'نظرة عامة، ملخّص اليوم، الغيابات والملاحظات', 'board'],
-    can('school') && ['#/dashboard', '📚', 'دروس الدعم', 'التلاميذ، الجداول، الغيابات، الخلاص، المعلمون'],
-    can('school') && ['#/program', '🎨', 'البرنامج التربوي', 'الأقسام حسب الأعمار، الأطفال، الخلاص الشهري'],
-    can('school') && ['#/courses', '🏕️', 'الدورات والأنشطة', 'دورات العطل والصيف، الأنشطة، الرحلات والمخيمات'],
-    can('school') && ['#/todo', '🗂️', 'إدارة المركز', 'المهام، الاجتماعات والقرارات، التنبيهات', 'alt'],
-    (can('cash') || can('expenses') || can('accounting')) &&
-      [can('cash') ? '#/cash' : can('expenses') ? '#/ledger' : '#/accounting', '💰', 'المالية والمحاسبة', 'الصندوق اليومي، المداخيل والمصاريف، الوصولات، الأجور، فضاء المحاسبة', 'alt'],
-    state.user.super_admin && ['#/try', '👁', 'تجربة الواجهة', 'افتح التطبيقة كأنك معلم، ولي، شريك أو إداري، وشوف بالضبط واش يشوف (للاطّلاع فقط)', 'try'],
-  ].filter(Boolean);
-  el.innerHTML = `
-    ${heroBanner({ sub: 'مركز فيد: اختر الفضاء الذي تريد الدخول إليه.', art: '🌿' })}
-    ${can('expenses') ? `<div class="quick-money">
-        <button type="button" class="qm in" id="qm-in"><span>＋</span><div><b>مدخول</b><small>تسجيل مدخول آخر</small></div></button>
-        <button type="button" class="qm out" id="qm-out"><span>−</span><div><b>مصروف</b><small>تسجيل مصروف</small></div></button>
-      </div>` : ''}
-    <div id="home-db"></div>
-    <div class="home-tiles">${tiles
-      .map(([h, i, t, sub, cls]) => `<a class="home-tile ${cls || ''}" href="${h}"><span class="ico">${i}</span><b>${t}</b><small>${sub}</small></a>`)
-      .join('')}</div>`;
-  el.querySelector('a[href="#/try"]')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    tryAsModal();
-  });
-  // تسجيل مدخول أو مصروف مباشرة من الرئيسية (نفس نافذة «المداخيل والمصاريف»)
-  const done = () => toast('تم التسجيل ✓');
-  $('#qm-in')?.addEventListener('click', () => ledgerForm(null, 'income', done, { activity: 'general' }));
-  $('#qm-out')?.addEventListener('click', () => ledgerForm(null, 'expense', done, { activity: 'general' }));
-  // نقل المعطيات إلى Supabase (يظهر فقط إن كانت قاعدة Supabase فارغة والقديمة فيها معطيات)
-  if (state.user.super_admin)
-    api('GET', '/api/admin/db-status').then((db) => {
-      if (!$('#home-db') || !db.migration_available || db.target_rows > 0 || !db.source_rows) return;
-      $('#home-db').innerHTML = `<div class="card alert-card"><b>🔄 قاعدة Supabase فارغة.</b>
-        <button class="btn" id="db-migrate">نقل كل المعطيات إلى Supabase</button></div>`;
-      $('#db-migrate').addEventListener('click', async (e) => {
-        if (!confirmAction('نقل كل المعطيات من قاعدة Netlify إلى Supabase؟')) return;
-        e.target.disabled = true;
-        try {
-          await api('POST', '/api/admin/migrate-db', {});
-          location.reload();
-        } catch (err) {
-          toast(err.message, true);
-          e.target.disabled = false;
-        }
-      });
-    }).catch(() => {});
-}
+// الرئيسية للإدارة: viewHome في home.js («اليوم»)
 
 // ---------- لوحة المشرف: صفحات الإحصائيات ----------
 const BOARD_TABS = [
