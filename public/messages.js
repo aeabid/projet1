@@ -7,6 +7,7 @@ let mailAt = 0;
 // يُستدعى عند فتح الصفحة، عند العودة إلى التبويب، وعند فتح محادثة (تغيّر العدد) — أبدًا والتبويب مخفي
 async function refreshMail(force = false) {
   if (!state.user || document.hidden || (!force && Date.now() - mailAt < 60000)) return;
+  if (state.user.role === 'admin' && !can('school')) return; // بلا صلاحية الرسائل (الشريك، المحاسبة)
   mailAt = Date.now();
   try {
     const { count } = await api('GET', '/api/threads/unread');

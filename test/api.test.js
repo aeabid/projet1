@@ -3027,3 +3027,23 @@ test('programme staff absences: a full day, recorded on the team absences page, 
   const fac = await login('abs-fac', 'secret1');
   assert.strictEqual((await fac('GET', `/api/teacher-attendance?date=${day}`)).status, 403);
 });
+
+test('partner summary: the partner role sees the overall summary, an admin without the partners permission does not', async () => {
+  const admin = await login('admin', 'admin123');
+  const u = (await admin('POST', '/api/users', { role: 'admin', username: 'sharik-x', full_name: 'شريك', password: 'secret1' })).body.user;
+  assert.strictEqual((await admin('PUT', `/api/users/${u.id}/permissions`, { role: 'partner' })).status, 200);
+  const sh = await login('sharik-x', 'secret1');
+  const r = await sh('GET', '/api/partners/summary?month=2026-12');
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(r.body.activities.map((a) => a.key), ['support', 'program', 'courses', 'general']);
+  assert.ok(Number.isInteger(r.body.counts.students) && Number.isInteger(r.body.counts.children));
+  assert.ok('due' in r.body.salaries && Array.isArray(r.body.salaries.groups));
+  assert.ok('left' in r.body.fixed && r.body.trend.length === 6);
+  assert.ok(!JSON.stringify(r.body.salaries).includes('full_name')); // مجاميع فقط
+  // اطّلاع فقط: ما ينجمش يزيد مصروف
+  assert.strictEqual((await sh('POST', '/api/ledger', { direction: 'expense', amount: 5, category: 'other', activity: 'general' })).status, 403);
+  // إداري بلا صلاحية الشركاء
+  const v = (await admin('POST', '/api/users', { role: 'admin', username: 'sec-y', full_name: 'س', password: 'secret1' })).body.user;
+  await admin('PUT', `/api/users/${v.id}/permissions`, { perms: { school: true } });
+  assert.strictEqual((await (await login('sec-y', 'secret1'))('GET', '/api/partners/summary')).status, 403);
+});

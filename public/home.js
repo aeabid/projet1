@@ -163,6 +163,8 @@ function homeShortcuts() {
 }
 
 async function viewHome(el) {
+  // الشريك (اطّلاع، بلا التلاميذ): الرئيسية متاعو هي الملخّص العام
+  if (!can('school') && can('partners')) return viewPartnerSummary(el);
   const canMoney = can('cash') || can('stats') || can('expenses');
   el.innerHTML = `
     ${todayHead('هذا ما يستحقّ انتباهك اليوم في المركز.')}

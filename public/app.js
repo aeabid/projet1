@@ -567,6 +567,7 @@ const routes = [
   [/^#\/support\/teachers\/absences$/, (el) => viewTeacherAbsences(el)],
   [/^#\/group-message$/, (el) => (state.user.role === 'admin' ? location.replace('#/send/class') : viewGroupMessage(el))],
   [/^#\/partners$/, (el) => viewPartners(el)],
+  [/^#\/summary$/, (el) => viewPartnerSummary(el)],
   [/^#\/salaries$/, (el) => viewSalaries(el)],
   [/^#\/board(?:\/(today|cash|month|absences|notices))?$/, (el, tab) => viewBoardHub(el, tab || '')],
   [/^#\/center-debts$/, (el) => viewCenterDebts(el)],
@@ -621,6 +622,8 @@ const routes = [
 function homeFor(user) {
   // إداري بلا إحصائيات ولا تلاميذ (مثلًا المحاسبة): يبدأ من فضاء المحاسبة
   if (user?.role === 'admin' && !user.super_admin && !user.perms?.stats && !user.perms?.school && user.perms?.accounting) return '#/accounting';
+  // الشريك (اطّلاع): يبدأ من الملخّص العام
+  if (user?.role === 'admin' && !user.super_admin && !user.perms?.school && user.perms?.partners) return '#/summary';
   return '#/home';
 }
 
@@ -708,7 +711,7 @@ const HASH_PERM = {
   '#/board': 'stats', '#/finance': 'stats', '#/general': 'stats', '#/dashboard': 'school', '#/program/board': 'school',
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
-  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
+  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/summary': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
   '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/schedule': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
@@ -794,7 +797,7 @@ const HUBS = {
     { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
     { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
     { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
-    { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'ملفّ المحاسب'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
+    { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/summary', 'الملخّص العام'], ['#/accounting', 'ملفّ المحاسب'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
     { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
   ],
   comms: [

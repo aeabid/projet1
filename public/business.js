@@ -2157,6 +2157,60 @@ async function viewMyProgramPay(el) {
 }
 
 // ---------- الشركاء والمرابيح (المشرف العام فقط) ----------
+// ---------- 🤝 الملخّص العام (للشريك وللإدارة): كل المالية والأعداد في صفحة وحدة ----------
+async function viewPartnerSummary(el) {
+  el.innerHTML = `<div class="page-head"><div><h2>الملخّص العام</h2><p class="muted">مداخيل ومصاريف كل نشاط، الأعداد، الأجور والمصاريف القارّة للشهر.</p></div>
+    <div class="actions">${monthPicker('ps-month')}</div></div><div id="ps-body"><div class="td-stats">${'<div class="td-stat sk"></div>'.repeat(3)}</div></div>`;
+  const draw = async () => {
+    const mo = $('#ps-month').value;
+    const d = await api('GET', '/api/partners/summary?month=' + mo);
+    if (!$('#ps-body')) return;
+    const t = d.totals, c = d.counts;
+    const pct = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
+    const lines = (l) => l.map((x) => `<li><span>${esc(x.label)}</span><b>${fmtMoney(x.amount)}</b></li>`).join('');
+    const maxT = Math.max(1, ...d.trend.map((m) => Math.max(m.income, m.expense)));
+    const FX = { paid: 'خالص', late: 'متأخّر', today: 'اليوم', upcoming: 'قادم', partial: 'جزئي' };
+    $('#ps-body').innerHTML = `
+      <div class="td-stats three">
+        ${tdStat('#/summary', fmtMoney(t.income), 'المداخيل', 'good', esc(monthLabel(d.month)))}
+        ${tdStat('#/summary', fmtMoney(t.expense), 'المصاريف', 'bad', `منها أجور ${fmtMoney(d.salaries.paid)}`)}
+        ${tdStat('#/partners', fmtMoney(Math.abs(t.net)), t.net < 0 ? 'خسارة الشهر' : 'ربح الشهر', t.net < 0 ? 'bad' : 'good', 'نصيب كل شريك ←')}
+      </div>
+      <section class="td-card"><div class="td-card-h"><h2>المركز بالأرقام</h2></div>
+        <div class="ps-counts">
+          <div><b>${c.students}</b><span>تلميذ في الدعم</span>${c.waiting ? `<small>+ ${c.waiting} في الانتظار</small>` : ''}</div>
+          <div><b>${c.children}</b><span>طفل في التربوي</span></div>
+          <div><b>${c.courses}</b><span>دورة ونشاط هالشهر</span>${c.participants ? `<small>${c.participants} مشارك</small>` : ''}</div>
+          <div><b>${c.teachers}</b><span>مدرّس دعم</span></div>
+          <div><b>${c.program_staff}</b><span>مؤطّر تربوي</span></div>
+          <div><b>${c.staff}</b><span>إداري وعامل</span></div>
+        </div></section>
+      <section class="td-card"><div class="td-card-h"><h2>حسب النشاط</h2><small class="muted">${esc(monthLabel(d.month))}</small></div>
+        <div class="ps-acts"><div class="ps-head"><span></span><span>داخل</span><span>خارج</span><span>الصافي</span></div>${d.activities.map((a) => `<details class="ps-act" ${a.income || a.expense ? '' : 'data-empty'}>
+          <summary><span class="ps-an">${esc(a.label)}</span>
+            <span class="ps-v in">${fmtMoney(a.income)}</span><span class="ps-v out">${fmtMoney(a.expense)}</span>
+            <b class="ps-v ${a.net < 0 ? 'neg' : 'pos'}">${a.net < 0 ? '−' : '+'} ${fmtMoney(Math.abs(a.net))}</b></summary>
+          <div class="ps-lines">${a.income_lines.length ? `<ul class="in">${lines(a.income_lines)}</ul>` : ''}${a.expense_lines.length ? `<ul class="out">${lines(a.expense_lines)}</ul>` : ''}
+            ${a.income_lines.length || a.expense_lines.length ? '' : '<p class="muted small">ما فمّا حتى حركة هالشهر.</p>'}</div></details>`).join('')}
+        </div></section>
+      <div class="td-grid">
+        <section class="td-card"><div class="td-card-h"><h2>الأجور</h2><small class="muted">خالص ${fmtMoney(d.salaries.paid)} من ${fmtMoney(d.salaries.due)}</small></div>
+          ${d.salaries.groups.map((g) => `<div class="ps-bar"><div class="ps-bar-h"><span>${esc(g.label)} <small>· ${g.people}</small></span><b>${fmtMoney(g.paid)} / ${fmtMoney(g.due)}</b></div>
+            <div class="fb-progress"><i style="width:${pct(g.paid, g.due)}%"></i></div></div>`).join('')}</section>
+        <section class="td-card"><div class="td-card-h"><h2>المصاريف القارّة</h2><small class="muted">${d.fixed.left > 0 ? `باقي ${fmtMoney(d.fixed.left)}` : 'الكل خالص'}</small></div>
+          ${d.fixed.items.length ? `<ul class="ps-fixed">${d.fixed.items.map((x) => `<li><span>${esc(x.name)}</span><b>${fmtMoney(x.amount)}</b><em class="${x.status}">${FX[x.status] || esc(x.status || '')}</em></li>`).join('')}</ul>
+            <div class="ps-bar"><div class="fb-progress"><i style="width:${pct(d.fixed.paid, d.fixed.total)}%"></i></div></div>` : '<p class="td-empty">ما فمّا حتى مصروف قارّ مسجّل.</p>'}</section>
+      </div>
+      ${d.courses.length ? `<section class="td-card"><div class="td-card-h"><h2>الدورات والأنشطة هالشهر</h2></div><ul class="ps-fixed">${d.courses.map((x) => `<li><span>${esc(x.name)}</span><b>${x.participants} مشارك</b><em>${esc(COURSE_STATUS_LABELS[x.status] || '')}</em></li>`).join('')}</ul></section>` : ''}
+      <section class="td-card"><div class="td-card-h"><h2>آخر 6 أشهر</h2><small class="muted"><i class="ps-dot in"></i> داخل · <i class="ps-dot out"></i> خارج</small></div>
+        <div class="ps-trend">${d.trend.map((m) => `<div class="ps-col ${m.month === d.month ? 'cur' : ''}" title="${esc(monthLabel(m.month))}: داخل ${fmtMoney(m.income)} · خارج ${fmtMoney(m.expense)}">
+          <div class="ps-bars"><i class="in" style="height:${(m.income / maxT) * 100}%"></i><i class="out" style="height:${(m.expense / maxT) * 100}%"></i></div>
+          <b class="${m.net < 0 ? 'neg' : 'pos'}">${m.net < 0 ? '−' : ''}${fmtMoney(Math.abs(m.net)).replace(/\s*د\.ت$/, '')}</b><small>${esc(shortMonth(m.month))}</small></div>`).join('')}</div></section>`;
+  };
+  $('#ps-month').addEventListener('change', draw);
+  await draw();
+}
+
 async function viewPartners(el) {
   const d = await api('GET', '/api/partners');
   const names = [...d.partners.map((p) => p.name), d.owner];
