@@ -3314,15 +3314,17 @@ function viewParentsList(el, users, reload, edit) {
   let view = studentsView('parentsView');
   el.innerHTML = `
     <div class="page-head"><h2>الأولياء <span class="muted small">(${users.length})</span></h2><button class="btn" id="add-user">+ ولي جديد</button></div>
-    <div class="filters">
+    <div id="p-progress"></div>
+    <div class="filters p-filters">
       <input id="pq" type="search" placeholder="بحث بالاسم أو الهاتف أو اسم الابن…">
       <select id="p-prog" aria-label="البرنامج">${parentProgOptions(users)}</select>
       <select id="p-sent" aria-label="بيانات الدخول"><option value="">الدخول: الكل</option><option value="no">✉️ لم تُرسل له بعد</option><option value="yes">✓ أُرسلت له</option></select>
+      <select id="p-seen" aria-label="الدخول للتطبيقة"><option value="">التطبيقة: الكل</option><option value="in">يدخلون للتطبيقة</option><option value="week">دخلوا هالأسبوع</option><option value="never">ما دخلوش أبدًا</option></select>
+      <select id="p-sort" aria-label="الترتيب"><option value="">ترتيب: الاسم</option><option value="seen">آخر دخول: الأحدث</option><option value="seen-old">آخر دخول: الأقدم</option><option value="sent">تاريخ إرسال الدخول</option></select>
       <select id="p-act" aria-label="الحالة"><option value="">الحسابات: الكل</option><option value="on">🟢 مفعّلة</option><option value="off">⛔ موقوفة</option><option value="google">G يدخلون بـ Google</option></select>
       ${viewToggle()}</div>
-    <div id="p-progress"></div>
     <div id="p-list"></div>`;
-  ['p-prog', 'p-sent', 'p-act'].forEach((k) => {
+  ['p-prog', 'p-sent', 'p-act', 'p-seen', 'p-sort'].forEach((k) => {
     const v = sessionStorage.getItem(k);
     if (v !== null && [...$('#' + k).options].some((o) => o.value === v)) $('#' + k).value = v;
   });
@@ -3343,15 +3345,30 @@ function viewParentsList(el, users, reload, edit) {
     const f = $('#p-prog').value;
     const sent = $('#p-sent').value;
     const act = $('#p-act').value;
+    const seen = $('#p-seen').value;
+    const sort = $('#p-sort').value;
+    sessionStorage.setItem('p-seen', seen);
+    sessionStorage.setItem('p-sort', sort);
     sessionStorage.setItem('p-prog', f);
     sessionStorage.setItem('p-sent', sent);
     sessionStorage.setItem('p-act', act);
     const scoped = users.filter((u) => inProg(u, f) && (!q || [u.full_name, u.phone, u.username, u.cin, ...u.children.map((c) => c.full_name), ...(u.program_children || []).map((c) => c.full_name)].some((x) => String(x || '').toLowerCase().includes(q))));
-    const list = scoped.filter((u) => (!sent || (sent === 'yes' ? u.login_sent_at : !u.login_sent_at)) && (!act || (act === 'google' ? u.google_email : act === 'off' ? u.disabled : !u.disabled)));
+    const weekAgo = Date.now() - 7 * 86400000;
+    const ts = (v) => (v ? new Date(v).getTime() : 0);
+    const list = scoped.filter((u) => (!sent || (sent === 'yes' ? u.login_sent_at : !u.login_sent_at)) && (!act || (act === 'google' ? u.google_email : act === 'off' ? u.disabled : !u.disabled))
+      && (!seen || (seen === 'never' ? !u.last_seen : seen === 'week' ? ts(u.last_seen) >= weekAgo : !!u.last_seen)));
+    if (sort === 'seen') list.sort((a, b) => ts(b.last_seen) - ts(a.last_seen));
+    else if (sort === 'seen-old') list.sort((a, b) => (ts(a.last_seen) || Infinity) - (ts(b.last_seen) || Infinity));
+    else if (sort === 'sent') list.sort((a, b) => ts(b.login_sent_at) - ts(a.login_sent_at));
+    const inApp = scoped.filter((u) => u.last_seen).length;
     const done = scoped.filter((u) => u.login_sent_at).length;
     const pct = scoped.length ? Math.round((done / scoped.length) * 100) : 0;
     $('#p-progress').innerHTML = scoped.length
-      ? `<div class="card sent-progress"><div><b>✉️ بيانات الدخول: أُرسلت لـ ${done} من ${scoped.length} ولي</b>${scoped.length - done ? `<small> · باقي ${scoped.length - done}</small>` : ' <small>· الكل ✓</small>'}</div>
+      ? `<div class="card sent-progress"><div class="sp-row"><b>بيانات الدخول: أُرسلت لـ ${done} من ${scoped.length} ولي</b>
+            ${scoped.length - done ? `<button type="button" class="sp-chip warn ${sent === 'no' ? 'on' : ''}" data-sp="sent:no">باقي ${scoped.length - done} ما وصلتهمش ←</button>` : '<small>الكل وصلتهم</small>'}
+            <button type="button" class="sp-chip ${seen === 'in' ? 'on' : ''}" data-sp="seen:in">${inApp} يدخلون للتطبيقة</button>
+            <button type="button" class="sp-chip ${seen === 'never' ? 'on' : ''}" data-sp="seen:never">${scoped.length - inApp} ما دخلوش أبدًا</button>
+            ${sent || seen ? '<button type="button" class="sp-chip ghost" data-sp="clear">إلغاء الفرز</button>' : ''}</div>
           <div class="sp-bar"><i style="width:${pct}%"></i></div></div>`
       : '';
     $('#p-list').innerHTML = !list.length
@@ -3385,6 +3402,18 @@ function viewParentsList(el, users, reload, edit) {
               </tr>`
             )
             .join('')}</tbody></table></div>`;
+    // الأرقام في الأعلى تفرز القائمة وتنزل ليها
+    $('#p-progress').querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => {
+      const [k, v] = b.dataset.sp.split(':');
+      if (k === 'clear') { $('#p-sent').value = ''; $('#p-seen').value = ''; }
+      else {
+        const sel = $(k === 'sent' ? '#p-sent' : '#p-seen');
+        sel.value = sel.value === v ? '' : v;
+        if (k === 'sent') $('#p-seen').value = ''; else $('#p-sent').value = '';
+      }
+      render();
+      $('#p-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
     $('#p-list').querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => edit(users.find((u) => u.id === Number(b.dataset.edit)))));
     $('#p-list').querySelectorAll('[data-fixu]').forEach((b) =>
       b.addEventListener('click', async () => {
@@ -3420,7 +3449,7 @@ function viewParentsList(el, users, reload, edit) {
   $('#pq').addEventListener('input', () => (clearTimeout(timer), (timer = setTimeout(render, 150))));
   $('#p-prog').addEventListener('change', render);
   $('#p-sent').addEventListener('change', render);
-  $('#p-act').addEventListener('change', render);
+  ['#p-act', '#p-seen', '#p-sort'].forEach((k) => $(k).addEventListener('change', render));
   $('#add-user').addEventListener('click', () => edit(null));
   render();
 }
@@ -4669,8 +4698,10 @@ async function mountPeriods(host, opts) {
 // 🗓 كل المركز في جدول واحد: الدعم + التربوي، مع فرز بالبرنامج / الشخص / القاعة، وكشف التضارب
 // (نفس الشخص أو نفس القاعة في نفس الوقت). للاطّلاع؛ التعديل من جدول كل برنامج.
 async function viewScheduleAll(el) {
-  el.innerHTML = `<div class="page-head"><div><h2>🗓 جدول المركز كاملًا</h2>
-      <p class="muted small">دروس الدعم والبرنامج التربوي معًا. للتعديل: <a href="#/timetable">جدول الدعم</a> · <a href="#/program/timetable">جدول التربوي</a>.</p></div></div>
+  const canEdit = state.user.role === 'admin' && can('school');
+  el.innerHTML = `<div class="page-head"><div><h2>جدول المركز كاملًا</h2>
+      <p class="muted small">دروس الدعم والبرنامج التربوي معًا. اضغط «تعديل» أو «حذف» تحت أي حصة.</p></div>
+      ${canEdit ? '<div class="actions"><button class="btn" id="sc-add-s">+ حصة دعم</button><button class="btn ghost" id="sc-add-p">+ حصة تربوي</button></div>' : ''}</div>
     <div id="sc-body"><p class="muted">جاري التحميل…</p></div>`;
   const [sup, prog] = await Promise.all([api('GET', '/api/timetable'), api('GET', '/api/program/slots').catch(() => ({ slots: [] }))]);
   if (!$('#sc-body')) return;
@@ -4709,15 +4740,37 @@ async function viewScheduleAll(el) {
     const mins = list.reduce((t, x) => t + toMin(x.end_time) - toMin(x.start_time), 0);
     $('#sc-sum').textContent = `${list.length} حصة في الأسبوع · ${(mins / 60).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ساعة`
       + (f.kind ? '' : ` (الدعم ${list.filter((x) => x.kind === 'support').length} · التربوي ${list.filter((x) => x.kind === 'program').length})`);
-    $('#sc-week').innerHTML = weekView(list.map((x) => ({ ...x, subject_name: x.label, group_name: null })), { showTeacher: !f.who });
+    $('#sc-week').innerHTML = weekView(list.map((x) => ({ ...x, subject_name: x.label, group_name: null })), { showTeacher: !f.who, editable: canEdit });
+    $('#sc-week').querySelectorAll('.slot-drag, .drag-hint').forEach((n) => n.remove());
     // تلوين حسب البرنامج + إبراز التضارب
     const cells = $('#sc-week').querySelectorAll('.slot');
     const ordered = [...new Set(list.map((x) => x.day))].sort((a, b) => a - b).flatMap((d) => list.filter((x) => x.day === d));
-    cells.forEach((c, i) => { const x = ordered[i]; if (!x) return; c.classList.add('sc-' + x.kind); if (bad.has(x.key)) c.classList.add('sc-bad'); });
+    cells.forEach((c, i) => {
+      const x = ordered[i]; if (!x) return;
+      c.classList.add('sc-' + x.kind); if (bad.has(x.key)) c.classList.add('sc-bad');
+      c.querySelector('[data-edit-slot]')?.addEventListener('click', (e) => (e.stopPropagation(), goEdit(x.kind, x)));
+      c.querySelector('[data-del-slot]')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!confirmAction(x.kind === 'support' ? 'حذف هذه الحصة من الجدول ابتداءً من اليوم؟ (الساعات الماضية تبقى محتسبة للمدرّس)' : 'حذف هذا التوقيت؟')) return;
+        try {
+          await api('DELETE', `/api/${x.kind === 'support' ? 'timetable' : 'program/slots'}/${x.id}`);
+          toast('تحذفت الحصة');
+          viewScheduleAll(el);
+        } catch (err) { toast(err.message, true); }
+      });
+    });
   };
   $('#sc-kind').querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
     f.kind = b.dataset.v; $('#sc-kind').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b)); draw();
   }));
+  // التعديل والإضافة في صفحة الجدول المعني (نفس الاستمارة)
+  const goEdit = (kind, x = null) => {
+    sessionStorage.setItem('ttOpen', JSON.stringify({ kind, id: x?.id || null }));
+    if (kind === 'support' && x?.level) sessionStorage.setItem('ttLevel', x.level);
+    location.hash = kind === 'support' ? '#/timetable' : '#/program/timetable';
+  };
+  $('#sc-add-s')?.addEventListener('click', () => goEdit('support'));
+  $('#sc-add-p')?.addEventListener('click', () => goEdit('program'));
   $('#sc-who').addEventListener('change', (e) => ((f.who = e.target.value), draw()));
   $('#sc-room')?.addEventListener('change', (e) => ((f.room = e.target.value), draw()));
   draw();
@@ -4797,6 +4850,7 @@ async function viewTimetable(el, mode = 'level') {
     <div id="tt-periods"></div>`;
   mountPeriods($('#tt-periods'), { admin: state.user.role === 'admin' && can('school') });
 
+  let lastSlots = [];
   const load = async () => {
     let slots;
     if (byTeacher) {
@@ -4810,6 +4864,7 @@ async function viewTimetable(el, mode = 'level') {
       sessionStorage.setItem('ttLevel', lvl);
       ({ slots } = await api('GET', '/api/timetable?level=' + encodeURIComponent(lvl)));
     }
+    lastSlots = slots;
     $('#tt-week').innerHTML = weekView(slots, { showTeacher: !byTeacher, editable: true, showLevel: byTeacher });
     $('#tt-week').querySelectorAll('[data-edit-slot]').forEach((b) =>
       b.addEventListener('click', () => slotForm(slots.find((x) => x.id === Number(b.dataset.editSlot))))
@@ -4883,6 +4938,18 @@ async function viewTimetable(el, mode = 'level') {
   ($('#tt-level') || $('#tt-teacher')).addEventListener('change', load);
   $('#add-slot').addEventListener('click', () => slotForm(null));
   await load();
+  // جاي من «جدول المركز»: نفتح الحصة للتعديل أو حصة جديدة
+  const open = scheduleHandoff('support');
+  if (open) slotForm(open.id ? lastSlots.find((x) => x.id === open.id) || null : null);
+}
+// تمرير «افتح هذه الحصة» من جدول المركز إلى صفحة الجدول المعني
+function scheduleHandoff(kind) {
+  try {
+    const o = JSON.parse(sessionStorage.getItem('ttOpen') || 'null');
+    if (!o || o.kind !== kind) return null;
+    sessionStorage.removeItem('ttOpen');
+    return o;
+  } catch { return null; }
 }
 
 

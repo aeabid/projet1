@@ -1974,6 +1974,8 @@ async function viewProgramTimetable(el) {
     );
   };
   render();
+  const open = admin && scheduleHandoff('program');
+  if (open) form(open.id ? slots.find((x) => x.id === open.id) : null, classes[0]?.id);
 }
 
 async function viewProgramNotes(el) {
@@ -2158,6 +2160,24 @@ async function viewMyProgramPay(el) {
 
 // ---------- الشركاء والمرابيح (المشرف العام فقط) ----------
 // ---------- 🤝 الملخّص العام (للشريك وللإدارة): كل المالية والأعداد في صفحة وحدة ----------
+// 🤝 حساب كل شريك: نصيبو، الأقساط اللي خذاها، والباقي (للشريك والمدير)
+async function partnerAccounts(box) {
+  if (!box) return;
+  let d;
+  try { d = await api('GET', '/api/partners'); } catch { return; }
+  if (!box.isConnected || !d.partners?.length) return;
+  const pays = (name, from) => d.payments.filter((x) => x.partner === name && x.paid_on >= `${from}-01`);
+  box.innerHTML = `<section class="td-card"><div class="td-card-h"><h2>الشركاء: الأقساط والباقي</h2>${navAllowed('#/partners') ? '<a href="#/partners" class="td-more">التفاصيل</a>' : ''}</div>
+    <div class="pa-grid">${d.summary.map((s) => {
+      const list = pays(s.name, s.from);
+      return `<article class="pa-card"><header><b>${esc(s.name)}</b><small>${s.share}%</small></header>
+        <div class="pa-nums"><div><small>نصيبو</small><b>${fmtMoney(s.due)}</b></div><div><small>الأقساط</small><b>${fmtMoney(s.paid)}</b></div>
+          <div><small>${s.balance >= 0 ? 'باقيلو' : 'عليه'}</small><b class="${s.balance >= 0 ? 'pos' : 'neg'}">${fmtMoney(Math.abs(s.balance))}</b></div></div>
+        ${list.length ? `<details><summary>${list.length} ${list.length === 1 ? 'قسط' : 'أقساط'}</summary><ul class="ps-fixed">${list.slice().reverse().map((x) => `<li><span>${fmtDate(x.paid_on)}${x.note ? ` · ${esc(x.note)}` : ''}</span><b>${fmtMoney(x.amount)}</b>${x.offset ? '<em>معاليم أبنائه</em>' : '<em></em>'}</li>`).join('')}</ul></details>` : '<p class="muted small">ما خذا حتى قسط بعد.</p>'}
+      </article>`;
+    }).join('')}</div></section>`;
+}
+
 async function viewPartnerSummary(el) {
   el.innerHTML = `<div class="page-head"><div><h2>الملخّص العام</h2><p class="muted">مداخيل ومصاريف كل نشاط، الأعداد، الأجور والمصاريف القارّة للشهر.</p></div>
     <div class="actions">${monthPicker('ps-month')}</div></div><div id="ps-body"><div class="td-stats">${'<div class="td-stat sk"></div>'.repeat(3)}</div></div>`;
@@ -2176,6 +2196,8 @@ async function viewPartnerSummary(el) {
         ${tdStat('#/summary', fmtMoney(t.expense), 'المصاريف', 'bad', `منها أجور ${fmtMoney(d.salaries.paid)}`)}
         ${tdStat('#/partners', fmtMoney(Math.abs(t.net)), t.net < 0 ? 'خسارة الشهر' : 'ربح الشهر', t.net < 0 ? 'bad' : 'good', 'نصيب كل شريك ←')}
       </div>
+      ${d.month === today().slice(0, 7) ? '<div id="ps-month-left"></div>' : ''}
+      <div id="ps-partners"></div>
       <section class="td-card"><div class="td-card-h"><h2>المركز بالأرقام</h2></div>
         <div class="ps-counts">
           <div><b>${c.students}</b><span>تلميذ في الدعم</span>${c.waiting ? `<small>+ ${c.waiting} في الانتظار</small>` : ''}</div>
@@ -2206,6 +2228,8 @@ async function viewPartnerSummary(el) {
         <div class="ps-trend">${d.trend.map((m) => `<div class="ps-col ${m.month === d.month ? 'cur' : ''}" title="${esc(monthLabel(m.month))}: داخل ${fmtMoney(m.income)} · خارج ${fmtMoney(m.expense)}">
           <div class="ps-bars"><i class="in" style="height:${(m.income / maxT) * 100}%"></i><i class="out" style="height:${(m.expense / maxT) * 100}%"></i></div>
           <b class="${m.net < 0 ? 'neg' : 'pos'}">${m.net < 0 ? '−' : ''}${fmtMoney(Math.abs(m.net)).replace(/\s*د\.ت$/, '')}</b><small>${esc(shortMonth(m.month))}</small></div>`).join('')}</div></section>`;
+    monthLeftCard($('#ps-month-left'));
+    partnerAccounts($('#ps-partners'));
   };
   $('#ps-month').addEventListener('change', draw);
   await draw();

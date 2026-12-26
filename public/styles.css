@@ -3540,6 +3540,7 @@ body.sheet-open #op-fab { display: none; }
 #topbar .bell { display: inline-grid; place-items: center; color: #4A1F73; }
 #topbar .bell svg.i { width: 21px; height: 21px; }
 #view h2 { color: #2a1145; letter-spacing: -.01em; }
+#view .hero h2, #view .st-hero h2, #view .hero h3 { color: #fff; }
 #view .page-head h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); margin: .1rem 0 .25rem; }
 #view .page-head > div > p.muted { max-width: 70ch; font-size: .92rem; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #view .page-head > div > a.muted.small:first-child { display: none; } /* «→ الرئيسية»: القائمة تكفي */
@@ -3658,3 +3659,40 @@ body.sheet-open #op-fab { display: none; }
 .st-ph-strip figure button, .st-ph-strip figure span { position: absolute; bottom: 3px; inset-inline-start: 3px; border: 0; border-radius: 8px; background: rgba(42,17,69,.78); color: #fff; font-size: .7rem; padding: .1rem .35rem; cursor: pointer; }
 .st-ph-strip figure .del { inset-inline-start: auto; inset-inline-end: 3px; top: 3px; bottom: auto; }
 .st-ph-add { width: 96px; height: 72px; border: 2px dashed #AC93C5; border-radius: 12px; display: grid; place-items: center; color: #794B99; font-weight: 700; cursor: pointer; font-size: .85rem; }
+/* هالشهر: قدّاش باقي */
+.ml-card { margin-bottom: 1rem; }
+.ml-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; }
+.ml-list { display: grid; gap: .1rem; }
+.ml-row { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem .4rem; border-bottom: 1px solid #f0eaf6; color: inherit; text-decoration: none; border-radius: 10px; }
+a.ml-row:hover { background: #faf7fd; }
+.ml-row span { display: grid; min-width: 0; }
+.ml-row small { color: #6b6276; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-row b { white-space: nowrap; }
+.ml-row b.due { color: #a8321f; } .ml-row b.ok { color: #17663a; font-size: .85rem; }
+.ml-row.total { border-bottom: 0; border-top: 2px solid #e4dbef; margin-top: .2rem; font-weight: 700; }
+.ml-res { display: grid; gap: .6rem; align-content: start; }
+.ml-res > div { background: #f8f5fb; border-radius: 18px; padding: .8rem .9rem; display: grid; gap: .1rem; }
+.ml-res > div.big { background: linear-gradient(135deg, #4A1F73, #794B99); color: #fff; }
+.ml-res small { font-size: .78rem; opacity: .85; }
+.ml-res b { font-size: 1.25rem; } .ml-res .big b { font-size: 1.6rem; color: #fff; }
+.ml-res b.pos { color: #17663a; } .ml-res b.neg { color: #a8321f; }
+.ml-res .big b.neg { color: #ffd2c8; }
+.ml-res i { font-style: normal; font-size: .72rem; opacity: .8; }
+@media (max-width: 720px) { .ml-grid { grid-template-columns: minmax(0, 1fr); } }
+.pa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .8rem; }
+.pa-card { border: 1px solid #ece4f4; border-radius: 18px; padding: .8rem .9rem; display: grid; gap: .5rem; }
+.pa-card header { display: flex; justify-content: space-between; align-items: baseline; }
+.pa-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.pa-nums div { display: grid; } .pa-nums small { font-size: .72rem; color: #6b6276; } .pa-nums b { font-size: .95rem; white-space: nowrap; }
+.pa-nums .pos { color: #17663a; } .pa-nums .neg { color: #a8321f; }
+.pa-card summary { cursor: pointer; color: #794B99; font-size: .85rem; font-weight: 600; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.sp-chip { border: 1.5px solid #e4dbef; background: #fff; border-radius: 99px; padding: .25rem .7rem; font: inherit; font-size: .82rem; cursor: pointer; color: #4A1F73; }
+.sp-chip.warn { border-color: #F5B83D; background: #fff8e8; color: #7a4d00; font-weight: 700; }
+.sp-chip.on { background: #794B99; border-color: #794B99; color: #fff; }
+.sp-chip.ghost { border-style: dashed; }
+@media (max-width: 720px) {
+  #view .p-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+  #view .p-filters > input, #view .p-filters > :last-child { grid-column: 1 / -1; }
+  #view .p-filters select { min-width: 0; width: 100%; font-size: .85rem; }
+}

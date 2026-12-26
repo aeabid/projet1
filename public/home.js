@@ -165,6 +165,34 @@ function homeShortcuts() {
   return [...new Map([...learned, ...defaults].map((p) => [p.h, p])).values()].filter((p) => navAllowed(p.h) && hubSubAllowed(p.h)).slice(0, 6);
 }
 
+// 💼 هالشهر: قدّاش باقي نخلّصو (الأجور الكل، المصاريف القارّة، المتخلّد القديم) والربح المنتظر
+async function monthLeftCard(box) {
+  if (!box) return;
+  box.innerHTML = '<section class="td-card ml-card"><div class="sk-line"></div><div class="sk-line"></div></section>';
+  let f;
+  try { f = await api('GET', '/api/board/forecast'); } catch { box.innerHTML = ''; return; }
+  if (!box.isConnected) return;
+  const left = (f.salaries_left || 0) + (f.fixed_left || 0) + (f.arrears_left || 0);
+  const row = (label, v, href, sub = '') => {
+    const tag = href && navAllowed(href) ? 'a' : 'div';
+    return `<${tag} class="ml-row"${tag === 'a' ? ` href="${href}"` : ''}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b class="${v > 0 ? 'due' : 'ok'}">${v > 0 ? fmtMoney(v) : 'خالص'}</b></${tag}>`;
+  };
+  box.innerHTML = `<section class="td-card ml-card">
+    <div class="td-card-h"><h2>${esc(monthLabel(f.month))}: قدّاش باقي؟</h2><small class="muted">يتحدّث مع كل خلاص</small></div>
+    <div class="ml-grid">
+      <div class="ml-list">
+        ${(f.salaries || []).map((g) => row(`أجور ${esc(g.label)}`, g.left, '#/salaries', g.expected ? `من ${fmtMoney(g.expected)}` : '')).join('')}
+        ${f.arrears_left ? row('متخلّد المدرّسين من الأشهر اللي فاتت', f.arrears_left, '#/salaries') : ''}
+        ${row('المصاريف القارّة', f.fixed_left, '#/fixed', (f.fixed_items || []).slice(0, 3).map((x) => esc(x.name)).join('، '))}
+        <div class="ml-row total"><span>الجملة الباقية للخلاص</span><b>${fmtMoney(left)}</b></div>
+      </div>
+      <div class="ml-res">
+        <div><small>الصافي توّا</small><b class="${f.net_now < 0 ? 'neg' : 'pos'}">${f.net_now < 0 ? '− ' : ''}${fmtMoney(Math.abs(f.net_now))}</b><i>داخل ${fmtMoney(f.income)} · خارج ${fmtMoney(f.expense)}</i></div>
+        <div class="big"><small>${f.net_expected < 0 ? 'الخسارة المنتظرة آخر الشهر' : 'الربح المنتظر آخر الشهر'}</small><b class="${f.net_expected < 0 ? 'neg' : 'pos'}">${fmtMoney(Math.abs(f.net_expected))}</b><i>الصافي توّا − اللي باقي نخلّصوه</i></div>
+      </div>
+    </div></section>`;
+}
+
 async function viewHome(el) {
   // الشريك (اطّلاع، بلا التلاميذ): الرئيسية متاعو هي الملخّص العام
   if (!can('school') && can('partners')) return viewPartnerSummary(el);
@@ -172,6 +200,7 @@ async function viewHome(el) {
   el.innerHTML = `
     ${todayHead('هذا المطلوب منك اليوم في المركز.')}
     <div class="td-stats" id="td-stats">${canMoney ? '<div class="td-stat sk"></div>'.repeat(4) : ''}</div>
+    ${can('stats') ? '<div id="td-month"></div>' : ''}
     <div class="td-grid">
       ${can('school') ? `<section class="td-card"><div class="td-card-h"><h2>المطلوب اليوم</h2>${navAllowed('#/alerts') ? '<a href="#/alerts" class="td-more">الكل</a>' : ''}</div><div id="td-alerts"><div class="sk-line"></div><div class="sk-line"></div></div></section>` : ''}
       <section class="td-card"><div class="td-card-h"><h2>اختصاراتك</h2><small class="muted">تتعلّم من استعمالك</small></div>
@@ -181,6 +210,7 @@ async function viewHome(el) {
     </div>
     ${state.user.super_admin ? '<p class="td-foot"><a href="#/try" id="td-try">👁 تجربة الواجهة كمعلّم أو وليّ</a></p><div id="home-db"></div>' : ''}`;
   $('#td-try')?.addEventListener('click', (e) => { e.preventDefault(); tryAsModal(); });
+  monthLeftCard($('#td-month'));
   const day = today();
   // أرقام اليوم
   Promise.all([
