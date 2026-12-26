@@ -152,9 +152,10 @@ async function viewBoardHub(el, tab = '') {
 
 // 🏠 ملخّص المالية: شنوّة عندي، شنوّة لينا، شنوّة علينا — في شاشة وحدة
 async function moneySummary(el) {
+  el.addEventListener('click', (e) => e.target.closest('#ms-op') && openOp());
   el.innerHTML = `<div class="page-head"><div><h2>💰 المالية اليوم</h2>
       <p class="muted small">في شاشة وحدة: شنوّة في الصندوق، شنوّة باقي عند الأولياء، وشنوّة لازم يتخلّص هذا الشهر.</p></div>
-      <div class="actions">${can('expenses') ? '<a class="btn ghost" href="#/ledger">🧾 مدخول / مصروف</a><a class="btn ghost" href="#/fixed">📌 دفع مصروف قارّ</a>' : ''}${can('salaries') ? '<a class="btn ghost" href="#/salaries">👩‍🏫 دفع أجر</a>' : ''}</div></div>
+      <div class="actions"><button type="button" class="btn" id="ms-op">+ عملية جديدة</button>${can('expenses') ? '<a class="btn ghost" href="#/fixed">📌 المصاريف القارّة</a>' : ''}</div></div>
     <div class="kpis" id="ms-kpis"></div>
     <div id="ms-due"></div>
     <div id="ms-cash"></div>
@@ -2825,4 +2826,241 @@ async function viewBoard(el) {
     sessionStorage.setItem('boardYear', b.dataset.year);
     viewBoard(el);
   }));
+}
+
+// ======================================================================
+// ➕ «عملية جديدة»: مدخل واحد لكل العمليات المالية اليومية
+// خلاص ولي (نفس ورقة الخلاص والوصل الموحّد) · مصروف · خلاص أجرة (الدعم، التربوي، الإدارة)
+// ======================================================================
+const OP_ICONS = {
+  in: '<path d="M12 3v14"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/>',
+  out: '<path d="M12 21V7"/><path d="m6 13 6-6 6 6"/><path d="M4 3h16"/>',
+  pay: '<rect x="2" y="6" width="20" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 9.5h.01M18 15.5h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  back: '<path d="m9 18 6-6-6-6"/>',
+};
+const opIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OP_ICONS[k]}</svg>`;
+const OP_TYPES = [
+  ['parent', 'in', 'خلاص وليّ', 'معلوم دروس الدعم أو التربوي، بوصل واحد للعائلة', 'cash'],
+  ['expense', 'out', 'مصروف', 'كراء، فواتير، لوازم، نظافة…', 'expenses'],
+  ['salary', 'pay', 'خلاص أجرة', 'مدرّس، مؤطّر، أو إداري: كامل أو تسبقة', 'salaries'],
+];
+const opAllowed = () => state.user?.role === 'admin' && OP_TYPES.some(([, , , , p]) => can(p));
+
+function syncOpFab() {
+  let fab = document.getElementById('op-fab');
+  if (!opAllowed()) return fab?.remove();
+  if (fab) return;
+  fab = document.createElement('button');
+  fab.id = 'op-fab';
+  fab.type = 'button';
+  fab.title = 'عملية جديدة (N)';
+  fab.innerHTML = `${opIcon('plus')}<span>عملية</span>`;
+  fab.addEventListener('click', () => openOp());
+  document.body.appendChild(fab);
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || !opAllowed()) return;
+  if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open], .op-sheet')) return;
+  e.preventDefault();
+  openOp();
+});
+
+function closeOp() {
+  const s = document.querySelector('.op-wrap');
+  if (!s) return;
+  s.classList.add('op-closing');
+  setTimeout(() => s.remove(), 180);
+}
+
+async function openOp(type = null) {
+  closeOp();
+  const wrap = document.createElement('div');
+  wrap.className = 'op-wrap';
+  wrap.innerHTML = `<div class="op-scrim"></div><section class="op-sheet" role="dialog" aria-modal="true" aria-labelledby="op-title">
+    <div class="op-grab" aria-hidden="true"></div>
+    <header class="op-head"><button type="button" class="op-back" hidden aria-label="رجوع">${opIcon('back')}</button>
+      <h2 id="op-title">عملية جديدة</h2><button type="button" class="op-x" aria-label="إغلاق">✕</button></header>
+    <div class="op-body"></div></section>`;
+  document.body.appendChild(wrap);
+  const body = wrap.querySelector('.op-body');
+  const title = wrap.querySelector('#op-title');
+  const back = wrap.querySelector('.op-back');
+  wrap.querySelector('.op-scrim').addEventListener('click', closeOp);
+  wrap.querySelector('.op-x').addEventListener('click', closeOp);
+  wrap.addEventListener('keydown', (e) => e.key === 'Escape' && closeOp());
+  const refresh = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+  const done = (msg) => { toast(msg); closeOp(); refresh(); };
+
+  const home = () => {
+    title.textContent = 'عملية جديدة';
+    back.hidden = true;
+    body.innerHTML = `<p class="op-lead">شنوّة تحبّ تسجّل؟</p><div class="op-types">${OP_TYPES.filter(([, , , , p]) => can(p))
+      .map(([k, i, l, d], n) => `<button type="button" class="op-type op-${i}" data-t="${k}"><span class="op-ico">${opIcon(i)}</span><b>${l}</b><small>${d}</small><kbd>${n + 1}</kbd></button>`)
+      .join('')}</div><p class="op-tip">اختصار: اضغط <kbd>N</kbd> من أيّ صفحة</p>`;
+    body.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => go(b.dataset.t)));
+    body.querySelector('[data-t]')?.focus();
+  };
+  wrap.addEventListener('keydown', (e) => {
+    if (!back.hidden || !/^[1-3]$/.test(e.key)) return;
+    body.querySelectorAll('[data-t]')[Number(e.key) - 1]?.click();
+  });
+  const go = (t) => {
+    back.hidden = false;
+    back.onclick = home;
+    ({ parent: parentStep, expense: expenseStep, salary: salaryStep })[t]();
+  };
+
+  // ---------- خلاص وليّ: بحث بالتلميذ/الطفل/الولي/الهاتف ثمّ ورقة الخلاص المعتادة ----------
+  const parentStep = async () => {
+    title.textContent = 'خلاص وليّ';
+    body.innerHTML = `<label class="op-search">${opIcon('search')}<input id="op-q" type="search" placeholder="اسم التلميذ، الطفل، الولي أو الهاتف" autocomplete="off"></label>
+      <div id="op-res"><p class="muted">جاري التحميل…</p></div>`;
+    const q = $('#op-q');
+    q.focus();
+    const [{ students = [] }, prog] = await Promise.all([
+      api('GET', '/api/students?status=studying').catch(() => ({})),
+      api('GET', '/api/program').catch(() => ({ children: [] })),
+    ]);
+    if (!q.isConnected) return;
+    const people = [
+      ...students.map((s) => ({ kind: 'support', id: s.id, name: s.full_name, sub: levelLabel(s.level), parent: s.parent_name, phone: s.parent_phone, owe: s.balance || 0 })),
+      ...(prog.children || []).filter((c) => c.status === 'active').map((c) => ({ kind: 'program', id: c.id, name: c.full_name, sub: c.class_name || 'التربوي', parent: c.contact_name, phone: c.contact_phone, owe: c.balance || 0 })),
+    ];
+    const row = (p) => `<button type="button" class="op-row" data-k="${p.kind}" data-id="${p.id}">
+        <span class="op-av ${p.kind}">${esc(opInitial(p.name))}</span>
+        <span class="op-who"><b>${esc(p.name)}</b><small>${p.kind === 'program' ? 'التربوي' : 'الدعم'} · ${esc(p.sub || '')}${p.parent ? ` · ${esc(p.parent)}` : ''}</small></span>
+        ${p.owe > 0 ? `<span class="op-owe">${fmtMoney(p.owe)}</span>` : '<span class="op-ok">خالص</span>'}</button>`;
+    const draw = () => {
+      const t = normName(q.value.trim());
+      const digits = q.value.replace(/\D/g, '');
+      const list = t
+        ? people.filter((p) => normName(`${p.name} ${p.parent || ''}`).includes(t) || (digits.length >= 3 && String(p.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 12)
+        : people.filter((p) => p.owe > 0).sort((a, b) => b.owe - a.owe).slice(0, 6);
+      $('#op-res').innerHTML = list.length
+        ? `${t ? '' : '<p class="op-sec">الأكثر تخلّدًا</p>'}<div class="op-list">${list.map(row).join('')}</div>`
+        : `<p class="op-empty">${t ? 'لا أحد بهذا الاسم.' : 'لا أحد عليه فلوس 🎉'}</p>`;
+      $('#op-res').querySelectorAll('[data-k]').forEach((b) =>
+        b.addEventListener('click', () => {
+          closeOp();
+          paySheet(b.dataset.k, Number(b.dataset.id), refresh).catch((err) => toast(err.message, true));
+        })
+      );
+    };
+    q.addEventListener('input', draw);
+    q.addEventListener('keydown', (e) => e.key === 'Enter' && $('#op-res .op-row')?.click());
+    draw();
+  };
+
+  // ---------- مصروف ----------
+  const QUICK_CATS = ['rent', 'utilities', 'supplies', 'cleaning', 'maintenance', 'printing', 'food', 'marketing'];
+  const expenseStep = async () => {
+    title.textContent = 'مصروف';
+    const meta = await financeMeta();
+    const cats = meta.categories.expense;
+    const quick = QUICK_CATS.filter((k) => cats[k]);
+    body.innerHTML = `<form class="op-form" id="op-f">
+      <div class="op-amount"><input name="amount" inputmode="decimal" placeholder="0" required aria-label="المبلغ"><span>د.ت</span></div>
+      <p class="op-sec">الصنف</p>
+      <div class="op-chips">${quick.map((k, i) => `<label><input type="radio" name="category" value="${k}" ${i ? '' : 'checked'}><span>${esc(cats[k])}</span></label>`).join('')}
+</div>
+      <select name="category_more" class="op-more" aria-label="صنف آخر"><option value="">أو اختر صنفًا آخر…</option>${Object.entries(cats).filter(([k]) => !quick.includes(k) && k !== 'salary').map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+      <label>البيان<input name="description" placeholder="مثال: فاتورة الكهرباء لشهر ديسمبر"></label>
+      <div class="op-2"><label>النشاط<select name="activity">${Object.entries(meta.activities).filter(([k]) => k !== 'courses').map(([k, v]) => `<option value="${k}" ${k === 'general' ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label>التاريخ<input type="date" name="date" value="${today()}"></label></div>
+      <p class="op-sec">دُفع من</p>
+      <div class="op-seg">${Object.entries(PAID_FROM_LABELS).map(([k, v], i) => `<label><input type="radio" name="paid_from" value="${k}" ${i ? '' : 'checked'}><span>${esc(v.replace(/ \(.+\)/, ''))}</span></label>`).join('')}</div>
+      <button class="op-go op-out">تسجيل المصروف</button></form>`;
+    const f = $('#op-f');
+    f.amount.focus();
+    f.category_more.addEventListener('change', () => f.category_more.value && f.querySelectorAll('[name=category]').forEach((r) => (r.checked = false)));
+    f.querySelectorAll('[name=category]').forEach((r) => r.addEventListener('change', () => (f.category_more.value = '')));
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = formData(f);
+      const btn = f.querySelector('.op-go');
+      btn.disabled = true;
+      try {
+        await api('POST', '/api/ledger', { direction: 'expense', activity: d.activity, category: d.category_more || d.category, amount: d.amount, date: d.date, description: d.description, paid_from: d.paid_from });
+        done(`سُجّل المصروف: ${fmtMoney(Number(String(d.amount).replace(',', '.')))}`);
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  };
+
+  // ---------- خلاص أجرة ----------
+  const salaryStep = async () => {
+    title.textContent = 'خلاص أجرة';
+    const cur = today().slice(0, 7);
+    const prev = addMonthsIso(cur, -1);
+    // أوّل الشهر: الخلاص عادةً على الشهر الفائت
+    let month = Number(today().slice(8, 10)) <= 10 ? prev : cur;
+    const load = async () => {
+      body.innerHTML = `<div class="op-seg op-month">${[[prev, 'الشهر الفائت'], [cur, 'هذا الشهر']]
+        .map(([m, l]) => `<label><input type="radio" name="m" value="${m}" ${m === month ? 'checked' : ''}><span>${l}<small>${esc(monthLabel(m))}</small></span></label>`).join('')}</div>
+        <label class="op-search">${opIcon('search')}<input id="op-q" type="search" placeholder="ابحث بالاسم" autocomplete="off"></label>
+        <div id="op-res"><p class="muted">جاري التحميل…</p></div>`;
+      body.querySelectorAll('[name=m]').forEach((r) => r.addEventListener('change', () => ((month = r.value), load())));
+      const r = await api('GET', '/api/salaries?month=' + month);
+      if (!$('#op-res')) return;
+      const LBL = { support: 'الدعم', program: 'التربوي', admin: 'الإدارة' };
+      const people = r.groups.flatMap((g) => g.people.map((p) => ({ ...p, g: g.key, left: opRound(Math.max((p.due || 0) - (p.paid || 0), 0)) })));
+      const draw = () => {
+        const t = normName($('#op-q').value.trim());
+        const list = people.filter((p) => !t || normName(p.name).includes(t)).sort((a, b) => b.left - a.left);
+        $('#op-res').innerHTML = list.length
+          ? `<div class="op-list">${list.map((p, i) => `<button type="button" class="op-row" data-i="${people.indexOf(p)}">
+              <span class="op-av ${p.g}">${esc(opInitial(p.name))}</span>
+              <span class="op-who"><b>${esc(p.name)}</b><small>${LBL[p.g]} · ${esc(p.basis || '')}</small></span>
+              ${p.left > 0 ? `<span class="op-owe">${fmtMoney(p.left)}</span>` : p.due > 0 ? '<span class="op-ok">خالص</span>' : '<span class="op-none">—</span>'}</button>`).join('')}</div>`
+          : '<p class="op-empty">لا أحد.</p>';
+        $('#op-res').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => payForm(people[Number(b.dataset.i)])));
+      };
+      $('#op-q').addEventListener('input', draw);
+      draw();
+    };
+    const payForm = (p) => {
+      back.onclick = () => ((back.onclick = home), load());
+      const url = p.g === 'support' ? `/api/payroll/${p.id}/payments` : p.pay;
+      const full = !p.payment_id;
+      body.innerHTML = `<form class="op-form" id="op-f">
+        <div class="op-person"><span class="op-av ${p.g}">${esc(opInitial(p.name))}</span><div><b>${esc(p.name)}</b><small>${esc(monthLabel(month))} · ${esc(p.basis || '')}</small></div></div>
+        <div class="op-facts"><div><small>المستحق</small><b>${fmtMoney(p.due || 0)}</b></div><div><small>المدفوع</small><b>${fmtMoney(p.paid || 0)}</b></div><div class="hl"><small>الباقي</small><b>${fmtMoney(p.left)}</b></div></div>
+        <div class="op-seg">${full ? '<label><input type="radio" name="kind" value="full" checked><span>خلاص الشهر</span></label>' : ''}<label><input type="radio" name="kind" value="advance" ${full ? '' : 'checked'}><span>تسبقة</span></label></div>
+        <div class="op-amount"><input name="amount" inputmode="decimal" value="${p.left > 0 && full ? p.left : ''}" placeholder="0" required aria-label="المبلغ"><span>د.ت</span></div>
+        <label>التاريخ<input type="date" name="date" value="${today()}"></label>
+        <button class="op-go op-pay">تأكيد الخلاص</button></form>`;
+      const f = $('#op-f');
+      f.amount.select();
+      f.querySelectorAll('[name=kind]').forEach((r) => r.addEventListener('change', () => { if (r.value === 'advance' && r.checked) { f.amount.value = ''; f.amount.focus(); } else f.amount.value = p.left || ''; }));
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = formData(f);
+        const btn = f.querySelector('.op-go');
+        btn.disabled = true;
+        try {
+          await api('POST', url, { month, amount: d.amount, kind: d.kind, paid_on: d.date, date: d.date });
+          done(`${d.kind === 'advance' ? 'سُجّلت التسبقة' : 'سُجّل الخلاص'}: ${p.name}`);
+        } catch (err) {
+          toast(err.message, true);
+          btn.disabled = false;
+        }
+      });
+    };
+    load();
+  };
+
+  if (type) go(type);
+  else home();
+  requestAnimationFrame(() => wrap.classList.add('op-open'));
+}
+const opInitial = (n) => (String(n || '؟').replace(/^(أ|ا)\.\s*/, '').trim()[0] || '؟');
+const opRound = (n) => Math.round(n * 1000) / 1000;
+function addMonthsIso(m, k) {
+  const d = new Date(m + '-01T00:00:00Z');
+  d.setUTCMonth(d.getUTCMonth() + k);
+  return d.toISOString().slice(0, 7);
 }

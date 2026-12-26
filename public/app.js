@@ -660,7 +660,9 @@ async function router() {
     }
   }
   if ($('#modal').open) $('#modal').close();
+  closeOp();
   renderTopbar();
+  syncOpFab();
   if (state.user && (hash === '#/' || isPublic)) {
     location.hash = homeFor(state.user);
     return;
