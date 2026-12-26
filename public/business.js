@@ -2160,45 +2160,34 @@ async function viewMyProgramPay(el) {
 async function viewPartners(el) {
   const d = await api('GET', '/api/partners');
   const names = [...d.partners.map((p) => p.name), d.owner];
+  const sign = (n) => `<bdi>${n < 0 ? `− ${fmtMoney(-n)}` : fmtMoney(n)}</bdi>`;
+  const partnerCard = (s) => {
+    const off = d.payments.filter((x) => x.offset && x.partner === s.name && x.paid_on >= `${s.from}-01`).reduce((t, x) => t + x.amount, 0);
+    const owed = s.balance >= 0;
+    return `<section class="pt-card">
+      <header><div><h3>${esc(s.name)}</h3><small>${s.share}% من الربح والخسارة · منذ ${esc(monthLabel(s.from))}</small></div>
+        <div class="pt-bal ${owed ? 'owe' : 'over'}"><small>${owed ? `باقيلو بذمّة ${esc(d.owner)}` : `عليه لـ ${esc(d.owner)}`}</small><b>${fmtMoney(Math.abs(s.balance))}</b></div></header>
+      <ol class="pt-eq">
+        ${s.opening ? `<li><small>الباقي من قبل ${esc(monthLabel(s.from))}</small><b>${sign(s.opening)}</b></li>` : ''}
+        <li class="${s.due < 0 ? 'neg' : ''}"><small>${s.due < 0 ? 'نصيبو من الخسارة' : 'نصيبو من الربح'}</small><b>${sign(s.due)}</b></li>
+        <li class="minus"><small>الأقساط اللي خذاها${off ? ` (منها ${fmtMoney(off)} معاليم أبنائه)` : ''}</small><b>− ${fmtMoney(s.paid)}</b></li>
+        <li class="eq"><small>${owed ? 'الباقي ليه' : 'الباقي عليه'}</small><b>${fmtMoney(Math.abs(s.balance))}</b></li>
+      </ol></section>`;
+  };
+  const fc = d.forecast;
   el.innerHTML = `
-    <div class="page-head"><div><a href="#/home" class="muted small">→ الرئيسية</a><h2>🤝 الشركاء والمرابيح</h2>
-      <p class="muted">مرابيح كل شهر = مداخيله − مصاريفه، وكل مبلغ يُحتسب في الشهر الذي يخصّه (دفعة متأخرة تُضاف إلى شهرها فيتحدّث نصيب الشريك).
-        ما يُعطى للشريك يُسجَّل «تسبقة»، والباقي = المتخلّد الإجمالي − التسبقات.</p></div>
-      ${state.user.super_admin ? '<div class="actions"><button class="btn ghost" id="pt-settings">⚙️ النسب</button><button class="btn" id="pt-pay">+ تسبقة للشريك</button></div>' : ''}</div>
-    <div class="fb-kpis">${d.summary
-      .map(
-        (s) => `<div class="fb-kpi net"><span>${esc(s.name)} — ${s.share}% منذ ${esc(monthLabel(s.from))}</span>
-          <b>${fmtMoney(s.balance)}</b><small>${s.balance >= 0 ? `الباقي بذمّة ${esc(d.owner)} لـ ${esc(s.name)}` : `${esc(s.name)} أخذ أكثر من مستحقاته`}</small></div>
-        <div class="fb-kpi out"><span>المتخلّد الإجمالي لـ ${esc(s.name)}</span><b>${fmtMoney(round2(s.opening + s.due))}</b>
-          <small>الباقي من السجلّ القديم ${fmtMoney(s.opening)} + ${s.share}% من مرابيح ${esc(monthLabel(s.from))} إلى اليوم ${fmtMoney(s.due)}</small></div>
-        <div class="fb-kpi in"><span>التسبقات المدفوعة</span><b>${fmtMoney(s.paid)}</b><small>منذ ${esc(monthLabel(s.from))}${(() => {
-          const off = d.payments.filter((x) => x.offset && x.partner === s.name && x.paid_on >= `${s.from}-01`).reduce((t, x) => t + x.amount, 0);
-          return off ? ` · منها ${fmtMoney(off)} معاليم أبنائه` : '';
-        })()}</small></div>`
-      )
-      .join('')}</div>
-    ${
-      d.forecast
-        ? `<section class="card forecast"><div class="section-head"><h3>🔮 ${esc(monthLabel(d.forecast.month))}: الربح الحالي والمتوقّع</h3></div>
-            <div class="fc-grid">
-              <div><small>الربح الحالي</small><b class="${d.forecast.net_now < 0 ? 'neg' : ''}">${fmtMoney(d.forecast.net_now)}</b><i>المداخيل − المصاريف المدفوعة إلى اليوم</i></div>
-              <div class="minus"><small>− الأجور المتبقّية إلى آخر الشهر</small><b>${fmtMoney(d.forecast.salaries_left)}</b><i>كل الحصص المبرمجة، دون غيابات</i></div>
-              <div class="minus"><small>− المصاريف القارّة الباقية</small><b>${fmtMoney(d.forecast.fixed_left || 0)}</b><i>الكراء، المحاسبة، الفواتير…</i></div>
-              ${d.forecast.arrears_left ? `<div class="minus"><small>− مستحقات مدرّسين متخلّدة</small><b>${fmtMoney(d.forecast.arrears_left)}</b><i>أشهر سابقة لم تُخلَّص</i></div>` : ''}
-              <div class="eq"><small>= الربح الصافي المتوقّع</small><b class="${d.forecast.net_expected < 0 ? 'neg' : ''}">${fmtMoney(d.forecast.net_expected)}</b>
-                <i>${Object.entries(d.forecast.shares).map(([n, v]) => `${esc(n)}: ${fmtMoney(v)}`).join(' · ')}</i></div>
-            </div></section>`
-        : ''
-    }
-    ${
-      d.owner_summary && state.user.super_admin
-        ? `<section class="card owner-card"><div class="section-head"><h3>👤 حساب ${esc(d.owner)} (صاحب المشروع)</h3><a class="link small" href="#/cash">الصندوق ←</a></div>
-            <div class="owner-grid one">
-              <div><small>نصيبك من المرابيح منذ ${esc(monthLabel(d.partners[0]?.from || ''))}</small><b>${fmtMoney(d.owner_summary.due)}</b></div>
-            </div></section>`
-        : ''
-    }
-    <section class="card"><h3>📆 المرابيح شهرًا بشهر</h3>
+    <div class="page-head"><div><h2>الشركاء والمرابيح</h2>
+      <p class="muted">كل شريك يشارك في الربح والخسارة متاع كل شهر، وكل قسط تعطيه ينقص من الباقي ليه.
+        <button type="button" class="link small" id="pt-how">كيفاش يتحسب؟</button></p></div>
+      ${state.user.super_admin ? '<div class="actions"><button class="btn ghost" id="pt-settings">النسب</button><button class="btn" id="pt-pay">+ قسط للشريك</button></div>' : ''}</div>
+    <div class="pt-grid">${d.summary.map(partnerCard).join('')}
+      ${fc ? `<section class="pt-card pt-fc"><header><div><h3>${esc(monthLabel(fc.month))}</h3><small>الشهر الجاري</small></div></header>
+        <div class="pt-fc-row"><span>توّا</span><b class="${fc.net_now < 0 ? 'neg' : 'pos'}">${fc.net_now < 0 ? 'خسارة' : 'ربح'} ${fmtMoney(Math.abs(fc.net_now))}</b></div>
+        <div class="pt-fc-row big"><span>متوقّع آخر الشهر</span><b class="${fc.net_expected < 0 ? 'neg' : 'pos'}">${fc.net_expected < 0 ? 'خسارة' : 'ربح'} ${fmtMoney(Math.abs(fc.net_expected))}</b></div>
+        <p class="muted small">بعد ما نحسبو الأجور الباقية ${fmtMoney(fc.salaries_left)}${fc.fixed_left ? ` والمصاريف القارّة ${fmtMoney(fc.fixed_left)}` : ''}${fc.arrears_left ? ` ومستحقات قديمة ${fmtMoney(fc.arrears_left)}` : ''}.
+          ${Object.entries(fc.shares).map(([n, v]) => `${esc(n)}: ${sign(v)}`).join(' · ')}</p></section>` : ''}
+    </div>
+    <section class="card"><h3>المرابيح شهر بشهر</h3>
       <div class="table-wrap"><table class="fin">
         <thead><tr><th>الشهر</th><th>المداخيل</th><th>المصاريف</th><th>المرابيح</th>${names.map((n) => `<th>${esc(n)}</th>`).join('')}</tr></thead>
         <tbody>${d.months
@@ -2214,7 +2203,7 @@ async function viewPartners(el) {
       </table></div></section>
     ${
       d.history.length
-        ? `<details class="card"><summary><b>🗂 السجلّ القديم (قبل ${esc(monthLabel(d.partners[0]?.from || ''))})</b></summary>
+        ? `<details class="card"><summary><b>السجلّ القديم (قبل ${esc(monthLabel(d.partners[0]?.from || ''))})</b></summary>
             <div class="table-wrap"><table class="fin">
               <thead><tr><th>الشهر</th><th>الربح الصافي</th><th>نصيب ${esc(d.partners[0]?.name || '')}</th><th>المسلّم</th><th>المتخلّد</th><th>ملاحظات</th></tr></thead>
               <tbody>${[...d.history]
@@ -2231,8 +2220,8 @@ async function viewPartners(el) {
                 <th>${fmtMoney(d.history[d.history.length - 1]?.balance || 0)}</th><th class="muted small">الباقي يُنقل إلى ${esc(monthLabel(d.partners[0]?.from || ''))}</th></tr></tfoot></table></div></details>`
         : ''
     }
-    ${d.partners.some((p) => p.parent_id) ? `<p class="card muted small">🤝 ${d.partners.filter((p) => p.parent_id).map((p) => esc(p.name)).join('، ')} وليّ في المركز أيضًا: عند خلاص أبنائه اختر طريقة الدفع «🤝 خصم من نصيب الشريك»، فيُطرح المبلغ من نصيبه وحده (لا يدخل الصندوق).</p>` : ''}
-    <section class="card"><h3>💵 التسبقات المدفوعة للشركاء <span class="muted small">منذ ${esc(monthLabel(d.partners[0]?.from || ''))}</span></h3>${
+    ${d.partners.some((p) => p.parent_id) ? `<p class="card muted small">${d.partners.filter((p) => p.parent_id).map((p) => esc(p.name)).join('، ')} وليّ في المركز أيضًا: عند خلاص أبنائه اختر طريقة الدفع «🤝 خصم من نصيب الشريك»، فيُطرح المبلغ من نصيبه وحده (لا يدخل الصندوق).</p>` : ''}
+    <section class="card"><h3>الأقساط المدفوعة للشركاء <span class="muted small">منذ ${esc(monthLabel(d.partners[0]?.from || ''))}</span></h3>${
       d.payments.filter((p) => p.paid_on >= `${d.partners[0]?.from || '0000-00'}-01`).length
         ? `<ul class="levels">${d.payments
             .filter((p) => p.paid_on >= `${d.partners[0]?.from || '0000-00'}-01`)
@@ -2241,11 +2230,11 @@ async function viewPartners(el) {
                 <span><b>${fmtMoney(p.amount)}</b>${p.offset ? ' <span class="badge">خصم معلوم</span>' : state.user.super_admin ? ` <button class="link danger small" data-del="${p.id}">حذف</button>` : ''}</span></li>`
             )
             .join('')}</ul>`
-        : '<p class="muted">لا تسبقات بعد.</p>'
+        : '<p class="muted">ما فمّا حتى قسط بعد.</p>'
     }</section>`;
   $('#pt-pay')?.addEventListener('click', () =>
     openModal(
-      'تسبقة للشريك',
+      'قسط للشريك',
       `<div class="row"><label>الشريك<select name="partner">${d.partners.map((p) => `<option>${esc(p.name)}</option>`).join('')}</select></label>
          <label>المبلغ (د.ت)<input name="amount" inputmode="decimal" required></label></div>
        <label>تاريخ الدفع<input type="date" name="paid_on" value="${today()}"></label>
@@ -2257,6 +2246,14 @@ async function viewPartners(el) {
       }
     )
   );
+  $('#pt-how').addEventListener('click', () => {
+    openModal('كيفاش يتحسب نصيب الشريك؟', `<ol class="pt-how">
+      <li><b>ربح الشهر</b> = مداخيل الشهر − مصاريفه. دفعة متأخّرة تتحسب في الشهر متاعها، فيتحدّث نصيبو وحدو.</li>
+      <li><b>نصيب الشريك</b> = النسبة متاعو من ربح كل شهر، وكي يكون الشهر خسارة ينقص من نصيبو بنفس النسبة.</li>
+      <li><b>الأقساط</b>: كل مبلغ تعطيهولو (ولا معاليم أبنائه كي يكون وليّ) ينقص من الجملة.</li>
+      <li><b>الباقي</b> = الباقي من قبل + نصيبو من الربح والخسارة − الأقساط.</li></ol>`, async () => {});
+    $('#modal-form button[type=submit]').textContent = 'فهمت';
+  });
   $('#pt-settings')?.addEventListener('click', async () => {
     const { users: parents } = await api('GET', '/api/users?role=parent').catch(() => ({ users: [] }));
     openModal(

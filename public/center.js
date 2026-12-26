@@ -947,12 +947,12 @@ async function viewAccounting(el) {
   el.innerHTML = `
     <section class="acc-hero">
       <div class="ah-top">
-        <div><h2>🏦 فضاء المحاسبة</h2><p>كل ما يحتاجه المحاسب: مداخيل البنك، مدفوعات القباضة والمحاسب والـ Bilan، والملفات.</p></div>
+        <div><h2>ملفّ المحاسب</h2><p>كل شهر: مداخيل البنك بوصولاتها، الأداءات (القباضة، المحاسب، الـ Bilan…)، والملفات.</p></div>
         <div class="ah-acts">${monthPicker('ac-month')}</div>
       </div>
       <div class="ah-kpis" id="ac-kpis"></div>
     </section>
-    ${fileTabs([['bank', '🏦 مداخيل البنك'], ['pay', '📊 مدفوعات المحاسبة'], ['files', '🗂 الملفات']])}
+    ${fileTabs([['bank', '1 · مداخيل البنك'], ['pay', '2 · الأداءات والمحاسب'], ['files', '3 · الملفات']])}
     <div class="tab-panel" data-panel="bank"><div id="ac-bank"><p class="muted">جاري التحميل…</p></div></div>
     <div class="tab-panel" data-panel="pay"><div id="ac-year"></div><div id="ac-exp"></div></div>
     <div class="tab-panel" data-panel="files"><div id="ac-files"></div></div>`;
@@ -986,15 +986,21 @@ async function viewAccounting(el) {
     const docsFor = (pred) => data.documents.filter(pred);
     const cats = { ...data.expense_categories };
     const expTotal = data.expenses.reduce((t, x) => t + x.amount, 0);
-    const missing = data.bank.filter((l) => !docsFor((d) => d.receipt_no === l.receipt_no).length).length + data.expenses.filter((x) => !docsFor((d) => d.ledger_id === x.id).length).length;
+    const missBank = data.bank.filter((l) => !docsFor((d) => d.receipt_no === l.receipt_no).length).length;
+    const missExp = data.expenses.filter((x) => !docsFor((d) => d.ledger_id === x.id).length).length;
+    const missing = missBank + missExp;
+    const step = (n, tab, title, val, sub, ok) => `<button type="button" class="ak ac-step ${ok ? 'ok' : 'warn'}" data-go="${tab}">
+        <span><i class="ac-n">${ok ? '✓' : n}</i>${title}</span><b>${val}</b><small>${sub}</small></button>`;
     $('#ac-kpis').innerHTML = `
-      <div class="ak in"><span>🏦 مداخيل البنك · ${esc(shortMonth(mo))}</span><b>${fmtMoney(data.bank_total)}</b><small>${data.bank.length} معاملة</small></div>
-      <div class="ak"><span>💵 نقدًا (خارج البنك)</span><b>${fmtMoney(data.by_method.cash || 0)}</b><small>كل المداخيل ${fmtMoney(data.total)}</small></div>
-      <div class="ak out"><span>🧾 مدفوعات المحاسبة</span><b>${fmtMoney(expTotal)}</b><small>${data.expenses.length} عملية هذا الشهر</small></div>
-      <div class="ak ${missing ? 'warn' : 'ok'}"><span>📎 الوصولات</span><b>${missing ? `${missing} ناقصة` : 'كاملة ✓'}</b><small>${data.documents.length} ملف مرفق</small></div>`;
+      ${step(1, 'bank', `مداخيل البنك · ${esc(shortMonth(mo))}`, fmtMoney(data.bank_total), missBank ? `${missBank} وصل ناقص من ${data.bank.length}` : `${data.bank.length} عملية · الوصولات كاملة`, !missBank)}
+      ${step(2, 'pay', 'الأداءات والمحاسب', fmtMoney(expTotal), missExp ? `${missExp} وصل ناقص من ${data.expenses.length}` : data.expenses.length ? `${data.expenses.length} عملية · الوصولات كاملة` : 'ما فمّا حتى دفعة هالشهر', !missExp)}
+      ${step(3, 'files', 'الملفات', `${data.documents.length}`, 'ملف مرفق هالشهر', data.documents.length > 0)}
+      <div class="ak ac-ready ${missing ? 'warn' : 'ok'}"><span>${missing ? 'باقي ناقص' : 'جاهز للمحاسب'}</span><b>${missing ? `${missing} وصل` : '✓'}</b>
+        <small>نقدًا خارج البنك: ${fmtMoney(data.by_method.cash || 0)} من ${fmtMoney(data.total)}</small></div>`;
+    $('#ac-kpis').querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => el.querySelector(`.file-tabs [data-tab="${b.dataset.go}"]`)?.click()));
     // البنك
     $('#ac-bank').innerHTML = `<section class="card">
-      <div class="section-head"><div><h3>🏦 ما دخل عبر حساب المركز البنكي · ${esc(monthLabel(mo))}</h3><p class="muted small">الدفوعات المسجّلة بـ«بنك الشركة» فقط (التحويلات والصكوك الأخرى لا تُحتسب هنا). أرفق وصل كل معاملة.</p></div>
+      <div class="section-head"><div><h3>ما دخل لحساب المركز في البنك · ${esc(monthLabel(mo))}</h3><p class="muted small">الدفوعات المسجّلة بـ«بنك الشركة» فقط (التحويلات والصكوك الأخرى لا تُحتسب هنا). أرفق وصل كل معاملة.</p></div>
         <button class="btn ghost small" id="ac-csv">⬇ Excel</button></div>
       ${
         data.bank.length
@@ -1012,7 +1018,7 @@ async function viewAccounting(el) {
     </section>`;
     // تفاصيل الشهر
     $('#ac-exp').innerHTML = `<section class="card">
-      <div class="section-head"><h3>🧾 مدفوعات ${esc(monthLabel(mo))}</h3><button class="btn small" id="ac-add">+ دفعة</button></div>
+      <div class="section-head"><h3>الأداءات والمحاسب · ${esc(monthLabel(mo))}</h3><button class="btn small" id="ac-add">+ دفعة</button></div>
       ${
         data.expenses.length
           ? `<ul class="acc-list">${data.expenses
@@ -1066,7 +1072,7 @@ async function viewAccounting(el) {
       )
       .join('');
     $('#ac-year').innerHTML = `<section class="card">
-      <div class="section-head"><div><h3>📊 جدول المدفوعات · السنة ${esc(year.year)}</h3><p class="muted small">كل خانة = ما دُفع في ذلك الشهر (د.ت). اضغط على شهر لرؤية تفاصيله.</p></div>
+      <div class="section-head"><div><h3>الأداءات على كامل العام ${esc(year.year)}</h3><p class="muted small">كل خانة = ما دُفع في ذلك الشهر (د.ت). اضغط على شهر لرؤية تفاصيله.</p></div>
         <button class="btn small" id="ac-add2">+ دفعة</button></div>
       <div class="yr-wrap"><table class="yr-table">
         <thead><tr><th class="rl">النوع</th>${head}<th class="tot">المجموع</th></tr></thead>
@@ -1092,7 +1098,7 @@ async function viewAccounting(el) {
     const list = data?.new_categories || [];
     const mo = month();
     openModal(
-      '🧾 دفعة للمحاسبة',
+      'دفعة: أداء ولا محاسب',
       `<div class="cat-pick">${list
         .map((k, i) => `<label><input type="radio" name="category" value="${k}" ${i ? '' : 'checked'}><span><i>${ACC_CAT_ICON[k] || '🧾'}</i>${esc(cats[k] || k)}</span></label>`)
         .join('')}</div>

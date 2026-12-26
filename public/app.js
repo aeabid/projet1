@@ -794,7 +794,7 @@ const HUBS = {
     { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
     { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
     { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
-    { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'فضاء المحاسبة'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
+    { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/accounting', 'ملفّ المحاسب'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
     { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
   ],
   comms: [
@@ -829,9 +829,9 @@ async function hubWrap(el, href, run) {
   const subs = group.subs.filter(([h]) => hubSubAllowed(h));
   el.innerHTML = `
     ${tabs.length > 1 ? `<div class="board-tabs hub-tabs" role="tablist">${tabs
-      .map(([g, first]) => `<a href="${first}" class="${g === group ? 'on' : ''}" role="tab"><span>${g.icon}</span>${g.label}</a>`)
+      .map(([g, first]) => `<a href="${first}" class="${g === group ? 'on' : ''}" role="tab">${icon(EMOJI_ICON[g.icon] || 'grid')}${g.label}</a>`)
       .join('')}</div>` : ''}
-    ${subs.length > 1 ? `<nav class="hub-sub">${subs.map(([h, l]) => `<a href="${h}" class="${h === active ? 'on' : ''}">${l}</a>`).join('')}</nav>` : ''}
+    ${subs.length > 1 ? `<nav class="hub-sub">${subs.map(([h, l]) => `<a href="${h}" class="${h === active ? 'on' : ''}">${esc(noEmoji(l))}</a>`).join('')}</nav>` : ''}
     <div id="hub-page"></div>`;
   return run($('#hub-page'));
 }
@@ -922,6 +922,25 @@ const ICON_PATHS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
 };
+// أيقونات إضافية (التبويبات والشريط الفوقاني) + تحويل إيموجي التبويبات القديمة إلى خطوط
+Object.assign(ICON_PATHS, {
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+  vote: '<path d="m9 12 2 2 4-4"/><path d="M5 7h14v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3h8v4H8z"/>',
+  bag: '<path d="M6 7h12l1 14H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+});
+const EMOJI_ICON = { '📊': 'chart', '📋': 'list', '✅': 'check', '📝': 'clipboard', '📨': 'inbox', '💸': 'wallet', '🏫': 'building', '🗓️': 'calendar',
+  '📚': 'book', '🎒': 'bag', '🏕️': 'flag', '🏠': 'home', '💵': 'cash', '⚖️': 'scale', '🏷️': 'tag', '💬': 'chat', '📢': 'send', '🗳️': 'vote', '🔔': 'bell', '🔐': 'lock' };
+// يحذف الإيموجي من أوّل العنوان (العناوين الداخلية تولّي نصّ نظيف)
+const noEmoji = (t) => String(t).replace(/^(?:[\p{Extended_Pictographic}\u200d\ufe0f]+\s*)+/u, '');
 const icon = (name) =>
   `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.grid}</svg>`;
 const GROUP_ICONS = {
@@ -1141,7 +1160,7 @@ document.fonts?.ready.then(fitNav);
 
 // عنصر قائمة فرعية؛ href فارغ = عنوان فرعي داخل المجموعة (مثل «المالية» تحت «إدارة المركز»)
 const navItem = (href, label, isActive) =>
-  href ? `<a href="${href}" class="${isActive(href) ? 'active' : ''}">${label}</a>` : `<div class="nav-sub">${label}</div>`;
+  href ? `<a href="${href}" class="${isActive(href) ? 'active' : ''}">${noEmoji(label)}</a>` : `<div class="nav-sub">${noEmoji(label)}</div>`;
 
 function openSubnav(btn, group, isActive) {
   closeSubnav();
@@ -6048,3 +6067,19 @@ new MutationObserver(() => document.querySelectorAll('.table-wrap table:not([dat
   childList: true,
   subtree: true,
 });
+
+
+// ✨ العناوين داخل الصفحات بلا إيموجي في أوّلها (h1-h3 وعناوين البطاقات)، وحدها كي تتعبّى الصفحة
+(() => {
+  const view = document.getElementById('view');
+  if (!view || !window.MutationObserver) return;
+  const clean = (root) => root.querySelectorAll?.('h1, h2, h3, .section-head h3, .card > summary b').forEach((h) => {
+    const n = [...h.childNodes].find((x) => x.nodeType === 3 ? x.textContent.trim() : x.nodeType === 1);
+    if (n?.nodeType === 3) {
+      const t = noEmoji(n.textContent.replace(/^\s+/, ''));
+      if (t !== n.textContent.replace(/^\s+/, '')) n.textContent = t;
+    }
+  });
+  let q = false;
+  new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; clean(view); }); }).observe(view, { childList: true, subtree: true });
+})();
