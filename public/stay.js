@@ -1019,6 +1019,7 @@ async function stayFinance(box, ev, bookings) {
   const m = (n) => `${stayNum(n)} د.ت`;
   box.innerHTML = `
     <div class="st-fin-head"><h3>مالية الملتقى</h3><button class="btn small" id="sx-add">+ مصروف</button></div>
+    <p class="muted small">حساب خاص بالملتقى: ما يدخلش في الصندوق العام متاع المركز. النتيجة النهائية تدخلها انت بيدك في المالية.</p>
     <div class="sx-sum">
       <div class="in"><small>المداخيل (الحجوزات المؤكّدة)</small><b>${m(billed)}</b><span>مقبوض ${m(collected)} · باقي ${m(Math.max(0, r3(billed - collected)))}</span></div>
       <div class="out"><small>المصاريف</small><b>${m(exp)}</b><span>مدفوع ${m(expPaid)} · متخلّد ${m(r3(exp - expPaid))}</span></div>
