@@ -3075,3 +3075,29 @@ test('stay hub: expenses give each gathering its financial result, a new gatheri
   assert.strictEqual((await admin('PUT', `/api/stay/events/${nw.id}`, { photos: [up.body.url, 'https://evil.example/x.jpg'] })).body.settings.photos.length, 1);
   assert.strictEqual((await call('GET', up.body.url)).headers.get('content-type'), 'image/png');
 });
+
+test('forms: the admin builds a form, anyone answers it at /f/<slug>, answers are checked', async () => {
+  const admin = await login('admin', 'admin123');
+  const r = await admin('POST', '/api/forms', { title: 'رحلة', slug: 'Trip 2027!', fields: [
+    { type: 'text', label: 'الاسم', required: true }, { type: 'radio', label: 'الحافلة', options: ['نعم', 'لا'], required: true },
+    { type: 'checkbox', label: 'الأنشطة', options: ['سباحة', 'رسم'] }, { type: 'section', label: 'فقرة' }] });
+  assert.strictEqual(r.status, 201);
+  const f = r.body.form;
+  assert.strictEqual(f.slug, 'trip-2027');
+  assert.strictEqual((await admin('POST', '/api/forms', { title: 'x', fields: [{ type: 'select', label: 'بلا اختيارات' }] })).status, 400);
+  const pub = await call('GET', '/api/public/forms?slug=trip-2027');
+  assert.strictEqual(pub.status, 200);
+  const [k1, k2, k3] = pub.body.form.fields.map((x) => x.key);
+  assert.strictEqual((await call('POST', '/api/public/forms', { slug: 'trip-2027', answers: { [k2]: 'نعم' } })).status, 400); // الاسم ناقص
+  assert.strictEqual((await call('POST', '/api/public/forms', { slug: 'trip-2027', answers: { [k1]: 'سامي', [k2]: 'ربّما' } })).status, 400);
+  assert.strictEqual((await call('POST', '/api/public/forms', { slug: 'trip-2027', answers: { [k1]: 'سامي', [k2]: 'لا', [k3]: ['رسم', 'قفز'] } })).status, 201);
+  const res = (await admin('GET', `/api/forms/${f.id}/responses`)).body.responses;
+  assert.deepStrictEqual(res[0].data[k3], ['رسم']);
+  assert.strictEqual((await admin('PUT', `/api/form-responses/${res[0].id}`, { status: 'done' })).body.response.status, 'done');
+  // مسكّرة: ما عادش تقبل
+  await admin('PUT', `/api/forms/${f.id}`, { active: false });
+  assert.strictEqual((await call('GET', '/api/public/forms?slug=trip-2027')).status, 404);
+  // الوليّ ما يشوفش الاستمارات
+  const parent = await login('wali.trabelsi', '123456').catch(() => null);
+  if (parent) assert.strictEqual((await parent('GET', '/api/forms')).status, 403);
+});

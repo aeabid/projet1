@@ -104,7 +104,7 @@ async function viewDebts(el) {
           .map(
             (f, i) => `<article class="card debt ${f.severity}">
               <div class="debt-top">
-                <div class="debt-who"><b>${f.severity === 'high' ? '⛔' : f.severity === 'medium' ? '⚠️' : '🕓'} ${esc(f.name || `ولي ${f.items[0].student}`)}</b>
+                <div class="debt-who"><a class="debt-name" href="${f.parent_id ? `#/parents/${f.parent_id}` : f.items[0].link}" title="${f.parent_id ? 'ملف الوليّ' : 'ملف الابن'}">${f.severity === 'high' ? '⛔' : f.severity === 'medium' ? '⚠️' : '🕓'} ${esc(f.name || `ولي ${f.items[0].student}`)}</a>
                   <small>${f.months_late ? `متأخر منذ ${f.months_late} شهر (منذ ${esc(monthLabel(f.oldest))})` : 'الشهر الحالي'}</small></div>
                 <b class="debt-amt">${fmtMoney(f.total)}</b>
               </div>

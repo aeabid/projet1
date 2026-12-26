@@ -537,6 +537,7 @@ const routes = [
   [/^#\/parent-requests$/, (el) => viewParentRequests(el)],
   [/^#\/register$/, viewRegister],
   [/^#\/register-program$/, (el) => viewRegisterProgram(el)],
+  [/^#\/forms$/, (el) => viewForms(el)],
   [/^#\/program\/requests$/, (el) => viewProgramRequests(el)],
   [/^#\/attendance$/, viewAttendance],
   [/^#\/levels$/, (el) => viewLevels(el)],
@@ -630,7 +631,12 @@ function homeFor(user) {
 
 let navCount = 0;
 async function router() {
+  // روابط التسجيل النظيفة: education.feed.tn/register → نفس الصفحة
+  const reg = location.pathname.match(/^\/(register|register-program|register-teacher)\/?$/);
+  if (reg) history.replaceState(null, '', `/#/${reg[1]}`);
   const hash = location.hash || '#/';
+  // 📝 استمارة للعموم: education.feed.tn/f/<slug>
+  const pubForm = location.pathname.match(/^\/f\/([a-z0-9-]+)\/?$/);
   // 🗳️ تصويت الأولياء: صفحة عامة دون حساب ودون قوائم
   // رابط قصير: education.feed.tn/vote/123456 أو /exam/123456 (والروابط القديمة #/vote/… تبقى تعمل)
   const short = location.pathname.match(/^\/(vote|exam)\/(\d+)\/?$/);
@@ -639,14 +645,15 @@ async function router() {
   const vote = short?.[1] === 'vote' ? [null, short[2]] : hash.match(/^#\/vote\/(\d+)$/);
   // 📝 امتحان للعموم: نفس الشيء (صفحة عامة دون حساب)
   const pubExam = short?.[1] === 'exam' ? [null, short[2]] : hash.match(/^#\/exam\/(\d+)$/);
-  document.body.classList.toggle('vote-mode', !!(vote || pubExam || pubRooms));
-  if (vote || pubExam || pubRooms) {
+  document.body.classList.toggle('vote-mode', !!(vote || pubExam || pubRooms || pubForm));
+  if (vote || pubExam || pubRooms || pubForm) {
     if ($('#modal').open) $('#modal').close();
     $('#topbar').hidden = true;
     $('#tabbar').hidden = true;
     $('#vmenu').hidden = true;
     document.body.classList.remove('shell');
-    if (pubRooms) await viewPublicStay($('#view'));
+    if (pubForm) await viewPublicForm($('#view'), pubForm[1]);
+    else if (pubRooms) await viewPublicStay($('#view'));
     else if (vote) await viewVote($('#view'), vote[1]);
     else await viewPublicExam($('#view'), pubExam[1]);
     return;
@@ -712,7 +719,7 @@ const HASH_PERM = {
   '#/board': 'stats', '#/finance': 'stats', '#/general': 'stats', '#/dashboard': 'school', '#/program/board': 'school',
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
-  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/partners': 'partners', '#/summary': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
+  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/forms': 'school', '#/partners': 'partners', '#/summary': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
   '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/schedule': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
@@ -778,7 +785,7 @@ const HUBS = {
     { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/people', 'الكل'], ['#/students', 'الدعم'], ['#/program', 'التربوي']] },
     { key: 'attendance', icon: '✅', label: 'الحضور والغياب', subs: [['#/attendance', 'الدعم'], ['#/program/attendance', 'التربوي'], ['#/absences', '📉 الكل: إحصائيات الشهر']] },
     { key: 'eval', icon: '📝', label: 'التقييم والملاحظات', subs: [['#/evaluations', 'إدخال الملاحظات (الدعم)'], ['#/overview', 'الرؤية الإجمالية (الدعم)'], ['#/program/notes', 'ملاحظات المؤطّرين (التربوي)']] },
-    { key: 'requests', icon: '📨', label: 'التسجيلات والطلبات', subs: [['#/parent-requests', 'طلبات الأولياء'], ['#/program/requests', 'طلبات التربوي']] },
+    { key: 'requests', icon: '📨', label: 'التسجيلات والطلبات', subs: [['#/parent-requests', 'طلبات الأولياء'], ['#/program/requests', 'طلبات التربوي'], ['#/forms', 'الاستمارات']] },
   ],
   team: [
     { key: 'list', icon: '📋', label: 'القائمة', subs: [['#/team', 'الكل'], ['#/support/teachers', 'مدرّسو الدعم'], ['#/program/staff', 'مؤطّرو التربوي'], ['#/staff', 'الإداريون والعاملون']] },
@@ -1367,9 +1374,9 @@ function regLinksCard(kind = null) {
   const links = REG_LINKS.filter(([k]) => !kind || k === kind);
   return `<section class="card reg-links"><h3>🔗 ${links.length > 1 ? 'روابط' : 'رابط'} التسجيل للأولياء الجدد${links.length === 1 ? ` · ${links[0][1]}` : ''}</h3>
     <p class="muted small">ابعث الرابط للولي: يعمّر معطياته ومعطيات أبنائه، ثم تأكّد الإدارة التسجيل وتلحق كل ابن بمجموعته.</p>
-    ${links.map(([k, l, h, msg]) => `<div class="rl-row"><b>${l}</b><code dir="ltr">${PUBLIC_URL}/${h}</code>
+    ${links.map(([k, l, h, msg]) => `<div class="rl-row"><b>${l}</b><code dir="ltr">${PUBLIC_URL}/${h.slice(2)}</code>
       <span class="rl-acts"><button type="button" class="btn small ghost" data-copy-reg="${k}">نسخ</button>
-      <a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${msg}\n${PUBLIC_URL}/${h}`)}">${WA_ICON} واتساب</a></span></div>`).join('')}
+      <a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${msg}\n${PUBLIC_URL}/${h.slice(2)}`)}">${WA_ICON} واتساب</a></span></div>`).join('')}
   </section>`;
 }
 function bindRegLinks(el) {
@@ -1377,7 +1384,7 @@ function bindRegLinks(el) {
     b.addEventListener('click', async () => {
       const h = REG_LINKS.find((x) => x[0] === b.dataset.copyReg)[2];
       try {
-        await navigator.clipboard.writeText(`${PUBLIC_URL}/${h}`);
+        await navigator.clipboard.writeText(`${PUBLIC_URL}/${h.slice(2)}`);
         toast('تم نسخ الرابط');
       } catch {
         toast('انسخ الرابط يدويًا', true);
