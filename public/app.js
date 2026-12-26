@@ -936,7 +936,8 @@ const LINK_ICONS = {
 };
 // شريط التنقل السفلي في الهاتف: 4 وجهات حسب الدور + «المزيد»
 const TABS = {
-  admin: [['#/home', 'الرئيسية', 'home'], ['#/students', 'الدعم', 'book'], ['#/program', 'التربوي', 'spark'], ['#/messages', 'الرسائل', 'chat']],
+  // الإدارة: حسب نوع الخدمة (نفس تقسيم القائمة)، والرسائل في الأيقونة ✉️ فوق
+  admin: [['#/home', 'الرئيسية', 'home'], ['#/people', 'التلاميذ', 'smile', 'people'], ['#/team', 'الفريق', 'users', 'team'], ['#/money', 'المالية', 'wallet', 'money']],
   teacher: [['#/home', 'الرئيسية', 'home'], ['#/students', 'تلاميذي', 'users'], ['#/attendance', 'الغيابات', 'check'], ['#/messages', 'الرسائل', 'chat']],
   program_staff: [['#/home', 'الرئيسية', 'home'], ['#/program', 'أطفالي', 'smile'], ['#/program/attendance', 'الغيابات', 'check'], ['#/program/posts', 'الأنشطة', 'star']],
   parent: [['#/home', 'الرئيسية', 'home'], ['#/students', 'أبنائي', 'smile'], ['#/timetable', 'الجدول', 'calendar'], ['#/messages', 'الرسائل', 'chat']],
@@ -1023,10 +1024,12 @@ function renderTopbar() {
   $('#side-logout').addEventListener('click', () => $('#logout').click());
   // شريط التنقل السفلي (الهاتف)
   const tabs = (TABS[navKey] || TABS.parent).filter(([h]) => navAllowed(h));
+  // تبويب الفضاء يضيء في كل صفحاته (مثلا «المالية» وأنت في الصندوق)
+  const tabOn = (h, hub) => (hub ? HUB_OF[current0]?.[0] === hub : isActive(h));
   $('#tabbar').hidden = false;
   $('#tabbar').innerHTML =
-    tabs.map(([h, l, ic]) => `<a href="${h}" class="${isActive(h) ? 'on' : ''}">${icon(ic)}<span>${l}</span></a>`).join('') +
-    `<button type="button" id="tab-more" class="${tabs.some(([h]) => isActive(h)) ? '' : 'on'}">${icon('grid')}<span>المزيد</span></button>`;
+    tabs.map(([h, l, ic, hub]) => `<a href="${h}" class="${tabOn(h, hub) ? 'on' : ''}">${icon(ic)}<span>${l}</span></a>`).join('') +
+    `<button type="button" id="tab-more" class="${tabs.some(([h, , , hub]) => tabOn(h, hub)) ? '' : 'on'}">${icon('grid')}<span>المزيد</span></button>`;
   $('#tab-more').addEventListener('click', (e) => {
     e.stopPropagation();
     const open = $('#vmenu').hidden;
@@ -1126,7 +1129,11 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeVmenu());
 let fitTimer;
+let fitW = innerWidth;
 window.addEventListener('resize', () => {
+  // في الهاتف يتبدّل الطول وحدو (شريط العنوان، لوحة المفاتيح): ما نسكّروش القائمة
+  if (innerWidth === fitW) return;
+  fitW = innerWidth;
   clearTimeout(fitTimer);
   fitTimer = setTimeout(fitNav, 100);
 });
