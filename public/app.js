@@ -608,7 +608,8 @@ const routes = [
   [/^#\/arena$/, (el) => viewArena(el)],
   [/^#\/polls$/, (el) => viewPolls(el)],
   [/^#\/exams$/, (el) => viewExams(el)],
-  [/^#\/stay$/, (el) => viewStay(el)],
+  [/^#\/stay$/, (el) => (state.user?.role === 'admin' ? viewStayHub(el) : viewStay(el))],
+  [/^#\/stay\/(\d+)$/, (el, id) => (setStayEvent(id), viewStay(el))],
   [/^#\/polls\/(\d+)$/, (el, id) => viewPollLive(el, id)],
   [/^#\/arena\/play\/(\d+)$/, (el, id) => viewArenaPlay(el, id)],
   [/^#\/messages\/(\d+)$/, (el, id) => viewThread(el, Number(id))],
@@ -796,7 +797,7 @@ const HUBS = {
   money: [
     { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
     { key: 'daily', icon: '💵', label: 'اليومي', subs: [['#/cash', 'الصندوق'], ['#/ledger', 'المداخيل والمصاريف'], ['#/receipts', 'الوصولات']] },
-    { key: 'dues', icon: '⚖️', label: 'لينا وعلينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
+    { key: 'dues', icon: '⚖️', label: 'ما لنا وما علينا', subs: [['#/debts', '📥 المتخلّد بذمّة الأولياء'], ['#/fixed', '📤 المصاريف القارّة'], ['#/center-debts', '📤 ديون المركز']] },
     { key: 'reports', icon: '📊', label: 'التقارير', subs: [['#/summary', 'الملخّص العام'], ['#/accounting', 'ملفّ المحاسب'], ['#/finance', 'المردودية المالية'], ['#/partners', 'الشركاء والمرابيح']] },
     { key: 'prices', icon: '🏷️', label: 'الأسعار', subs: [['#/fees', 'التعريفات والتخفيضات'], ['#/products', 'المنتجات']] },
   ],
@@ -824,6 +825,7 @@ const HUB_ALIAS = Object.fromEntries(
   Object.entries(HUB_OF).map(([h, [hub, g]]) => [h, h === '#/money' ? '#/money' : HUBS[hub].length === 1 ? `#/h/${hub}` : `#/h/${hub}/${g.key}`])
 );
 async function hubWrap(el, href, run) {
+  if (/^#\/stay\/\d+$/.test(href)) href = '#/stay';
   const found = state.user?.role === 'admin' && HUB_OF[href];
   if (!found) return run(el);
   const [hub, group] = found;

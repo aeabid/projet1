@@ -3047,3 +3047,31 @@ test('partner summary: the partner role sees the overall summary, an admin witho
   await admin('PUT', `/api/users/${v.id}/permissions`, { perms: { school: true } });
   assert.strictEqual((await (await login('sec-y', 'secret1'))('GET', '/api/partners/summary')).status, 403);
 });
+
+test('stay hub: expenses give each gathering its financial result, a new gathering copies a template', async () => {
+  const admin = await login('admin', 'admin123');
+  const ev = (await admin('POST', '/api/stay/events', { title: 'ملتقى أ', venue: 'نزل تجريبي', start_date: '2027-01-10', end_date: '2027-01-12', deposit: 80 })).body.event;
+  assert.strictEqual(ev.deposit, 80);
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/expenses`, { label: 'كراء', category: 'venue', amount: 1000, paid: 400 })).status, 201);
+  assert.strictEqual((await admin('POST', `/api/stay/events/${ev.id}/expenses`, { label: 'نقل', amount: 50, paid: 80 })).status, 400); // المدفوع أكثر
+  const x = (await admin('POST', `/api/stay/events/${ev.id}/expenses`, { label: 'نقل', category: 'transport', amount: 200 })).body.expense;
+  assert.strictEqual(x.left, 200);
+  assert.strictEqual((await admin('PUT', `/api/stay/expenses/${x.id}`, { paid: 200 })).body.expense.left, 0);
+  const list = (await admin('GET', '/api/stay/events')).body.events;
+  const s = list.find((e) => e.id === ev.id).stats;
+  assert.strictEqual(s.expenses, 1200);
+  assert.strictEqual(s.expenses_paid, 600);
+  assert.strictEqual(s.result, -1200);
+  // قالب: المكان والدفعة وقائمة المصاريف (بلا مبالغ)
+  const nw = (await admin('POST', '/api/stay/events', { title: 'ملتقى ب', start_date: '2027-05-01', end_date: '2027-05-03', copy_from: ev.id, copy_info: true, copy_expenses: true })).body.event;
+  assert.strictEqual(nw.venue, 'نزل تجريبي');
+  assert.strictEqual(nw.deposit, 80);
+  const ex = (await admin('GET', `/api/stay/events/${nw.id}/expenses`)).body.expenses;
+  assert.deepStrictEqual(ex.map((e) => [e.label, e.amount, e.paid]), [['كراء', 0, 0], ['نقل', 0, 0]]);
+  // صورة مرفوعة
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const up = await admin('POST', '/api/stay/media', { data: png, event_id: nw.id });
+  assert.strictEqual(up.status, 201);
+  assert.strictEqual((await admin('PUT', `/api/stay/events/${nw.id}`, { photos: [up.body.url, 'https://evil.example/x.jpg'] })).body.settings.photos.length, 1);
+  assert.strictEqual((await call('GET', up.body.url)).headers.get('content-type'), 'image/png');
+});

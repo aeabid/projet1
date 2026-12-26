@@ -129,13 +129,16 @@ const firstName = () => {
 const shortDate = (d) => (String(d).slice(0, 4) === today().slice(0, 4) ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : fmtDate(d));
 function todayHead(sub, actions = '') {
   const h = new Date().getHours();
-  const hello = h < 12 ? 'صباح الخير' : h < 18 ? 'نهارك زين' : 'مساء الخير';
+  const hello = h < 12 ? 'صباح الخير' : h < 18 ? 'السلام عليكم' : 'مساء الخير';
   const day = new Date().toLocaleDateString('ar-TN', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<header class="td-head"><div><small>${esc(day)}</small><h1>${hello}${firstName() ? `، ${esc(firstName())}` : ''}</h1>${sub ? `<p>${sub}</p>` : ''}</div>
     ${actions ? `<div class="td-acts">${actions}</div>` : ''}</header>`;
 }
-const tdStat = (href, val, label, tone = '', sub = '') =>
-  `<a class="td-stat ${tone}" href="${href}"><b>${val}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</a>`;
+// رقم يهزّ لصفحتو، كان الحساب عندو صلاحية عليها؛ وإلا يطلع رقم برك
+const tdStat = (href, val, label, tone = '', sub = '') => {
+  const tag = navAllowed(href.split('?')[0]) ? 'a' : 'div';
+  return `<${tag} class="td-stat ${tone}"${tag === 'a' ? ` href="${href}"` : ''}><b>${val}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</${tag}>`;
+};
 const stripEmoji = (t) => String(t || '').replace(/^[^\p{L}\p{N}]+/u, '');
 const timeMin = (t) => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + b; };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -159,7 +162,7 @@ function homeShortcuts() {
   const v = JSON.parse(localStorage.getItem('homeVisits') || '{}');
   const learned = Object.entries(v).sort((a, b) => b[1] - a[1]).map(([h]) => byHref.get(h)).filter(Boolean);
   const defaults = ['#/attendance', '#/students', '#/debts', '#/cash', '#/timetable', '#/send', '#/program', '#/salaries'].map((h) => byHref.get(h)).filter(Boolean);
-  return [...new Map([...learned, ...defaults].map((p) => [p.h, p])).values()].slice(0, 6);
+  return [...new Map([...learned, ...defaults].map((p) => [p.h, p])).values()].filter((p) => navAllowed(p.h) && hubSubAllowed(p.h)).slice(0, 6);
 }
 
 async function viewHome(el) {
@@ -167,14 +170,14 @@ async function viewHome(el) {
   if (!can('school') && can('partners')) return viewPartnerSummary(el);
   const canMoney = can('cash') || can('stats') || can('expenses');
   el.innerHTML = `
-    ${todayHead('هذا ما يستحقّ انتباهك اليوم في المركز.')}
+    ${todayHead('هذا المطلوب منك اليوم في المركز.')}
     <div class="td-stats" id="td-stats">${canMoney ? '<div class="td-stat sk"></div>'.repeat(4) : ''}</div>
     <div class="td-grid">
-      <section class="td-card"><div class="td-card-h"><h2>يستحقّ انتباهك</h2><a href="#/alerts" class="td-more">الكل</a></div><div id="td-alerts"><div class="sk-line"></div><div class="sk-line"></div></div></section>
+      ${can('school') ? `<section class="td-card"><div class="td-card-h"><h2>المطلوب اليوم</h2>${navAllowed('#/alerts') ? '<a href="#/alerts" class="td-more">الكل</a>' : ''}</div><div id="td-alerts"><div class="sk-line"></div><div class="sk-line"></div></div></section>` : ''}
       <section class="td-card"><div class="td-card-h"><h2>اختصاراتك</h2><small class="muted">تتعلّم من استعمالك</small></div>
         <div class="td-short">${homeShortcuts().map((p) => { let [g, l] = p.t.includes(' · ') ? p.t.split(' · ') : [p.s, p.t];
           if (/^(الدعم|التربوي|الكل|القائمة|العامّة|كل .+|.*\(.+\))$/.test(l)) [g, l] = [l, g];
-          return `<a href="${p.h}"><b>${esc(l)}</b><small>${esc(g || p.s || '')}</small></a>`; }).join('')}</div></section>
+          return `<a href="${p.h}" class="td-btn" role="button"><span><b>${esc(l)}</b><small>${esc(g || p.s || '')}</small></span>${tdIcon('arrow')}</a>`; }).join('')}</div></section>
     </div>
     ${state.user.super_admin ? '<p class="td-foot"><a href="#/try" id="td-try">👁 تجربة الواجهة كمعلّم أو وليّ</a></p><div id="home-db"></div>' : ''}`;
   $('#td-try')?.addEventListener('click', (e) => { e.preventDefault(); tryAsModal(); });
@@ -197,7 +200,7 @@ async function viewHome(el) {
     ].filter(Boolean).join('');
   });
   // ما يحتاج تدخّلك: من التنبيهات (العاجل أوّلًا)
-  api('GET', '/api/alerts').then(({ alerts }) => {
+  if (can('school')) api('GET', '/api/alerts').then(({ alerts }) => {
     if (!$('#td-alerts')) return;
     const rank = { urgent: 0, warning: 1, info: 2 };
     const list = alerts.filter((a) => a.level !== 'info').sort((a, b) => rank[a.level] - rank[b.level]).slice(0, 6);

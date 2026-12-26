@@ -246,7 +246,7 @@ function stayAdmin(el, data) {
         <span class="st-hero-n ${settings.enabled ? 'on' : ''}">${settings.enabled ? `🟢 الصفحة ظاهرة: ${esc(settings.audience.map((a) => ({ support: 'أولياء الدعم', program: 'أولياء التربوي', teachers: 'المدرّسون', public: 'الرابط العمومي' })[a]).join('، '))}` : '🔒 الصفحة مخفيّة: لا يراها أحد'}</span></div>
       ${isSuper ? `<button class="btn ${settings.enabled ? 'ghost' : ''}" id="st-toggle">${settings.enabled ? 'إخفاء الصفحة' : '🚀 تفعيل الصفحة'}</button>` : ''}
     </section>
-    ${stayEventsBar(data, true)}
+    <a href="#/stay" class="st-back">→ كل الملتقيات</a>
     <div class="st-kpis">
       <div><b>${live.length}/${rooms.length}</b><span>غرفة محجوزة</span></div>
       <div><b>${live.filter((b) => b.status === 'pending').length}</b><span>في انتظار التأكيد</span></div>
@@ -265,13 +265,16 @@ function stayAdmin(el, data) {
         ${settings.enabled ? '' : '<p class="muted small">الرابط يعمل بعد تفعيل الصفحة.</p>'}` : ''}
     </div>
     <div class="card st-inv" id="st-inv"><h3>🔑 المدعوّون بحساب</h3><p class="muted small">…</p></div>
+    <section class="card" id="st-fin"></section>
     <div id="st-prog"></div>
     <details class="card st-settings"><summary>⚙️ إعدادات الملتقى: العنوان، المكان، التواريخ</summary>
       <div class="form-grid"><label>العنوان<input id="st-title" value="${esc(settings.title)}" maxlength="120"></label>
         <label>المكان<input id="st-venue" value="${esc(settings.venue || '')}" maxlength="120" placeholder="مثال: دار أوغوز"></label>
         <label>من<input type="date" id="st-start" value="${esc(settings.start_date || '')}"></label>
         <label>إلى<input type="date" id="st-end" value="${esc(settings.end_date || '')}"></label>
-        <label>وحدة السعر<input id="st-unit" value="${esc(settings.unit)}" maxlength="40" placeholder="د.ت / الليلة"></label></div>
+        <label>وحدة السعر<input id="st-unit" value="${esc(settings.unit)}" maxlength="40" placeholder="د.ت / الليلة"></label>
+        <label>الدفعة الأولى المطلوبة (د.ت)<input type="number" id="st-deposit" min="0" step="any" value="${settings.deposit ?? ''}" placeholder="مثال: 100"></label></div>
+      <div class="st-ev-photos"><b>صور المكان</b><div id="st-ev-photos"></div></div>
       <p class="muted small">المبلغ الجملي لكل عائلة = سعر الليلة × ${settings.nights} ${settings.nights > 2 ? 'ليالٍ' : 'ليلة'}، ويمكنك تعديله لكل عائلة.</p>
       <label>معلومات للأولياء (التواريخ، ما يشمله السعر، طريقة الخلاص…)<textarea id="st-info" rows="3" maxlength="1500">${esc(settings.info || '')}</textarea></label>
       <div class="actions"><button class="btn" id="st-save">حفظ</button>
@@ -296,6 +299,10 @@ function stayAdmin(el, data) {
                   <span class="st-unit">د.ت</span>
                   <button type="button" class="st-save" data-save-price="${r.id}" disabled>حفظ</button>
                 </div>
+              </div>
+              <div class="st-arow">
+                <span class="st-albl">📷 الصور (${(r.photos || []).length})</span>
+                <button type="button" class="btn small ghost" data-room-photos="${r.id}">إضافة / ترتيب</button>
               </div>
               <div class="st-arow">
                 <span class="st-albl">👁️ ظاهرة في الحجز</span>
@@ -401,7 +408,7 @@ function stayAdmin(el, data) {
   $('#st-copy')?.addEventListener('click', () => navigator.clipboard?.writeText(`${location.origin}/rooms`).then(() => toast('نُسخ الرابط')));
   $('#st-save')?.addEventListener('click', () =>
     act(
-      () => api('PUT', evUrl, { title: $('#st-title').value, venue: $('#st-venue').value, start_date: $('#st-start').value, end_date: $('#st-end').value, unit: $('#st-unit').value, info: $('#st-info').value }),
+      () => api('PUT', evUrl, { title: $('#st-title').value, venue: $('#st-venue').value, start_date: $('#st-start').value, end_date: $('#st-end').value, unit: $('#st-unit').value, info: $('#st-info').value, deposit: $('#st-deposit').value }),
       'حُفظ'
     )
   );
@@ -409,26 +416,24 @@ function stayAdmin(el, data) {
     if (!settings.archived && !confirm('أرشفة هذا الملتقى؟ يُخفى عن الجميع ويبقى سجلّه وخلاصه.')) return;
     act(() => api('PUT', evUrl, { archived: !settings.archived, ...(settings.archived ? {} : { enabled: false }) }), settings.archived ? 'أُرجع الملتقى' : '🗄️ أُرشف الملتقى');
   });
-  // ➕ ملتقى جديد
-  $('#st-new-ev')?.addEventListener('click', () =>
-    openModal(
-      '🏕️ ملتقى جديد',
-      `<label>العنوان<input name="title" required maxlength="120" placeholder="مثال: الملتقى العائلي - ربيع 2027"></label>
-       <label>المكان<input name="venue" maxlength="120" placeholder="مثال: دار أوغوز"></label>
-       <div class="row"><label>من<input type="date" name="start_date" required></label><label>إلى<input type="date" name="end_date" required></label></div>
-       <label>الغرف<select name="copy_from"><option value="">بدون غرف (أضيفها بنفسي)</option>${(data.events || [])
-         .map((e) => `<option value="${e.id}" ${e.id === data.event.id ? 'selected' : ''}>نسخ غرف «${esc(e.title)}» (الصور والجولة 360°)</option>`)
-         .join('')}</select></label>
-       <label class="check"><input type="checkbox" name="copy_prices" value="1"> نسخ الأسعار أيضًا</label>
-       <p class="muted small">الملتقى الجديد يبقى مخفيًّا حتى تفعّله.</p>`,
-      async (f) => {
-        const { event } = await api('POST', '/api/stay/events', { ...f, copy_from: Number(f.copy_from) || null, copy_prices: !!f.copy_prices });
-        setStayEvent(event.id);
-        toast('✅ أُنشئ الملتقى');
+  // ➕ ملتقى جديد من قالب
+  $('#st-new-ev')?.addEventListener('click', () => stayNewEvent(data.events || [], data.event.id));
+  // 📷 صور الغرفة
+  el.querySelectorAll('[data-room-photos]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const r = rooms.find((x) => x.id === Number(b.dataset.roomPhotos));
+      stayPhotoEditor(`صور ${stayName(r)}`, r.photos || [], settings.id, async (photos) => {
+        await api('PUT', `/api/stay/rooms/${r.id}`, { photos });
         reload();
-      }
-    )
+      });
+    })
   );
+  // 🖼️ صور المكان + 💸 مالية الملتقى
+  if ($('#st-ev-photos')) stayPhotoStrip($('#st-ev-photos'), settings.photos || [], settings.id, async (photos) => {
+    await api('PUT', evUrl, { photos });
+    settings.photos = photos;
+  });
+  if ($('#st-fin')) stayFinance($('#st-fin'), settings, bookings);
   // ➕ غرفة جديدة
   $('#st-add-room')?.addEventListener('click', () =>
     openModal(
@@ -909,4 +914,174 @@ async function stayProgram(box, eventId, { admin = false, guest = false } = {}) 
     box.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => run(() => api('POST', `/api/stay/polls/${b.dataset.vote}/vote`, { option: Number(b.dataset.opt) }), '✔ تمّ التصويت')));
   }
   draw();
+}
+
+// ======================================================================
+// 🏕️ الملتقيات: الصفحة الأولى (الحالية والسابقة)، القالب، الصور، المالية
+// ======================================================================
+async function stayResize(file, max = 1400) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('تعذّرت قراءة الصورة، جرّب JPG أو PNG.')); i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+async function stayUpload(files, eventId) {
+  const out = [];
+  for (const f of files) {
+    const data = await stayResize(f);
+    out.push((await api('POST', '/api/stay/media', { data, event_id: eventId })).url);
+  }
+  return out;
+}
+// شريط صور قابل للتعديل: إضافة، حذف، جعل صورة الغلاف (الأولى)
+function stayPhotoStrip(box, photos, eventId, save) {
+  let list = [...photos];
+  const draw = () => {
+    box.innerHTML = `<div class="st-ph-strip">${list.map((u, i) => `<figure class="${i ? '' : 'cover'}"><img src="${esc(u)}" alt="" loading="lazy">
+        ${i ? `<button type="button" data-first="${i}" title="اجعلها الغلاف">★</button>` : '<span>الغلاف</span>'}<button type="button" class="del" data-del="${i}" title="حذف">✕</button></figure>`).join('')}
+      <label class="st-ph-add"><input type="file" accept="image/*" multiple hidden><span>+ صور</span></label></div>`;
+    box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => commit(list.filter((_, i) => i !== Number(b.dataset.del)))));
+    box.querySelectorAll('[data-first]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.first);
+      commit([list[i], ...list.filter((_, j) => j !== i)]);
+    }));
+    box.querySelector('input[type=file]').addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      box.querySelector('.st-ph-add span').textContent = 'جاري الرفع…';
+      try { commit([...list, ...(await stayUpload(files, eventId))]); } catch (err) { toast(err.message, true); draw(); }
+    });
+  };
+  const commit = async (next) => {
+    try { await save(next); list = next; } catch (err) { toast(err.message, true); }
+    draw();
+  };
+  draw();
+}
+function stayPhotoEditor(title, photos, eventId, save) {
+  openModal(title, '<div id="st-ph-modal"></div><p class="muted small">الصورة الأولى هي اللي تطلع في البطاقة. ★ تخلّي الصورة هي الأولى.</p>', async () => {});
+  $('#modal-form button[type=submit]').textContent = 'تمّ';
+  stayPhotoStrip($('#st-ph-modal'), photos, eventId, save);
+}
+
+// ➕ ملتقى جديد: من الصفر أو من قالب ملتقى سابق
+function stayNewEvent(events, pre = null) {
+  const opts = events.map((e) => `<option value="${e.id}" ${e.id === pre ? 'selected' : ''}>${esc(e.title)}</option>`).join('');
+  openModal(
+    'ملتقى جديد',
+    `<label>العنوان<input name="title" required maxlength="120" placeholder="مثال: الملتقى العائلي - ربيع 2027"></label>
+     <div class="row"><label>من<input type="date" name="start_date" required></label><label>إلى<input type="date" name="end_date" required></label></div>
+     <label>القالب<select name="copy_from" id="st-tpl"><option value="">ملتقى فارغ (مكان جديد)</option>${opts}</select></label>
+     <fieldset class="st-tpl" id="st-tpl-opts">
+       <legend>شنوّة ناخذو من القالب؟</legend>
+       <label class="check"><input type="checkbox" name="copy_info" value="1" checked> المكان، النصّ، صور المكان والدفعة الأولى</label>
+       <label class="check"><input type="checkbox" name="copy_rooms" value="1" checked> الغرف بصورها وجولة 360°</label>
+       <label class="check"><input type="checkbox" name="copy_prices" value="1"> الأسعار (الغرف والمصاريف)</label>
+       <label class="check"><input type="checkbox" name="copy_agenda" value="1"> جدول الأعمال (يتزحزح للتواريخ الجديدة)</label>
+       <label class="check"><input type="checkbox" name="copy_expenses" value="1" checked> قائمة المصاريف (البيانات، تعمّر المبالغ)</label>
+     </fieldset>
+     <div class="row"><label>المكان<input name="venue" maxlength="120" placeholder="يتعبّى من القالب"></label>
+       <label>الدفعة الأولى (د.ت)<input type="number" name="deposit" min="0" step="any" placeholder="من القالب"></label></div>
+     <p class="muted small">الملتقى الجديد يبقى مخفي حتى تفعّلو. الحجوزات والخلاص ما يتنسخوش.</p>`,
+    async (f) => {
+      const yes = (k) => f[k] === '1' || f[k] === true;
+      const body = { title: f.title, start_date: f.start_date, end_date: f.end_date, copy_from: Number(f.copy_from) || null,
+        copy_info: yes('copy_info'), copy_rooms: yes('copy_rooms'), copy_prices: yes('copy_prices'), copy_agenda: yes('copy_agenda'), copy_expenses: yes('copy_expenses') };
+      if (f.venue) body.venue = f.venue;
+      if (f.deposit !== '' && f.deposit != null) body.deposit = f.deposit;
+      const { event } = await api('POST', '/api/stay/events', body);
+      toast('أُنشئ الملتقى');
+      location.hash = `#/stay/${event.id}`;
+    }
+  );
+  const sync = () => ($('#st-tpl-opts').hidden = !$('#st-tpl').value);
+  $('#st-tpl').addEventListener('change', sync);
+  sync();
+}
+
+// 💸 مالية الملتقى: المداخيل (من الحجوزات) − المصاريف = النتيجة
+async function stayFinance(box, ev, bookings) {
+  const { expenses, categories } = await api('GET', `/api/stay/events/${ev.id}/expenses`);
+  const conf = bookings.filter((b) => b.status === 'confirmed' && b.booker !== 'admin');
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  const billed = r3(conf.reduce((t, b) => t + (b.total || 0), 0));
+  const collected = r3(bookings.reduce((t, b) => t + (b.paid || 0), 0));
+  const exp = r3(expenses.reduce((t, x) => t + x.amount, 0));
+  const expPaid = r3(expenses.reduce((t, x) => t + x.paid, 0));
+  const result = r3(billed - exp);
+  const m = (n) => `${stayNum(n)} د.ت`;
+  box.innerHTML = `
+    <div class="st-fin-head"><h3>مالية الملتقى</h3><button class="btn small" id="sx-add">+ مصروف</button></div>
+    <div class="sx-sum">
+      <div class="in"><small>المداخيل (الحجوزات المؤكّدة)</small><b>${m(billed)}</b><span>مقبوض ${m(collected)} · باقي ${m(Math.max(0, r3(billed - collected)))}</span></div>
+      <div class="out"><small>المصاريف</small><b>${m(exp)}</b><span>مدفوع ${m(expPaid)} · متخلّد ${m(r3(exp - expPaid))}</span></div>
+      <div class="res ${result < 0 ? 'neg' : 'pos'}"><small>${result < 0 ? 'خسارة الملتقى' : 'ربح الملتقى'}</small><b>${m(Math.abs(result))}</b><span>في الصندوق توّا: ${m(r3(collected - expPaid))}</span></div>
+    </div>
+    ${expenses.length ? `<div class="table-wrap"><table class="st-table sx-table"><thead><tr><th>البيان</th><th>الصنف</th><th>المبلغ</th><th>المدفوع</th><th>الباقي</th><th></th></tr></thead><tbody>
+      ${expenses.map((x) => `<tr class="${x.left > 0 ? 'owe' : ''}"><td><b>${esc(x.label)}</b>${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ''}</td><td>${esc(x.category_label)}</td>
+        <td>${stayNum(x.amount)}</td><td>${stayNum(x.paid)}</td><td>${x.left > 0 ? `<b class="sx-left">${stayNum(x.left)}</b>` : '<span class="sx-ok">خالص</span>'}</td>
+        <td class="nowrap">${x.left > 0 ? `<button class="btn small" data-sx-pay="${x.id}">خلاص</button>` : ''}<button class="link small" data-sx-edit="${x.id}">تعديل</button><button class="link danger small" data-sx-del="${x.id}">حذف</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">ما زلت ما زدت حتى مصروف. زيد الكراء، الأكل، النقل، الأنشطة… باش تعرف قدّاش خرج الملتقى.</p>'}`;
+  const reload = () => stayFinance(box, ev, bookings);
+  const form = (x = {}) => `
+    <label>البيان<input name="label" required maxlength="120" value="${esc(x.label || '')}" placeholder="مثال: كراء النزل"></label>
+    <div class="row"><label>الصنف<select name="category">${Object.entries(categories).map(([k, l]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label>التاريخ<input type="date" name="date" value="${esc(x.date || '')}"></label></div>
+    <div class="row"><label>المبلغ (د.ت)<input type="number" name="amount" min="0" step="any" required value="${x.amount ?? ''}"></label>
+      <label>المدفوع منو (د.ت)<input type="number" name="paid" min="0" step="any" value="${x.paid ?? 0}"></label></div>
+    <label>ملاحظة<input name="note" maxlength="200" value="${esc(x.note || '')}"></label>
+    <p class="muted small">الباقي (المبلغ − المدفوع) يتحسب متخلّد بذمّة المركز.</p>`;
+  $('#sx-add', box)?.addEventListener('click', () =>
+    openModal('مصروف للملتقى', form(), async (f) => { await api('POST', `/api/stay/events/${ev.id}/expenses`, f); toast('تسجّل'); reload(); }));
+  box.querySelectorAll('[data-sx-edit]').forEach((b) => b.addEventListener('click', () => {
+    const x = expenses.find((e) => e.id === Number(b.dataset.sxEdit));
+    openModal('تعديل المصروف', form(x), async (f) => { await api('PUT', `/api/stay/expenses/${x.id}`, f); toast('تسجّل'); reload(); });
+  }));
+  box.querySelectorAll('[data-sx-pay]').forEach((b) => b.addEventListener('click', () => {
+    const x = expenses.find((e) => e.id === Number(b.dataset.sxPay));
+    openModal(`خلاص: ${x.label}`, `<label>المبلغ المدفوع توّا (د.ت)<input type="number" name="add" min="0" step="any" value="${x.left}" required></label><p class="muted small">الباقي توّا ${stayNum(x.left)} د.ت.</p>`,
+      async (f) => { await api('PUT', `/api/stay/expenses/${x.id}`, { paid: Math.min(x.amount, x.paid + Number(f.add || 0)) }); toast('تسجّل'); reload(); });
+  }));
+  box.querySelectorAll('[data-sx-del]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirmAction('حذف هذا المصروف؟')) return;
+    await api('DELETE', `/api/stay/expenses/${b.dataset.sxDel}`).catch((err) => toast(err.message, true));
+    reload();
+  }));
+}
+
+// 🏕️ الصفحة الأولى للإدارة: الملتقيات الحالية والقادمة، والسابقة كل واحد في خانتو
+async function viewStayHub(el) {
+  const { events } = await api('GET', '/api/stay/events');
+  const now = today();
+  const past = (e) => e.archived || (e.end_date && e.end_date < now);
+  const cur = events.filter((e) => !past(e)), old = events.filter(past);
+  const m = (n) => `${stayNum(n)} د.ت`;
+  const card = (e) => {
+    const s = e.stats || {};
+    const cover = (e.photos || [])[0];
+    return `<a class="sh-card" href="#/stay/${e.id}">
+      <div class="sh-cover" ${cover ? `style="background-image:url('${esc(cover)}')"` : ''}>${cover ? '' : '<span>🏕️</span>'}
+        <em class="${e.archived ? 'arch' : e.enabled ? 'on' : 'off'}">${e.archived ? 'مؤرشف' : e.enabled ? 'ظاهر للحجز' : 'مخفي'}</em></div>
+      <div class="sh-body"><h3>${esc(e.title)}</h3><p>${stayWhen(e) || '—'}</p>
+        <div class="sh-n"><span><b>${s.bookings || 0}</b>/${s.rooms || 0} غرفة</span><span><b>${s.persons || 0}</b> شخص</span>${e.deposit ? `<span>دفعة أولى <b>${stayNum(e.deposit)}</b></span>` : ''}</div>
+        <div class="sh-money">
+          <div><small>المداخيل</small><b class="in">${m(s.billed || 0)}</b><i>مقبوض ${m(s.collected || 0)}</i></div>
+          <div><small>المصاريف</small><b class="out">${m(s.expenses || 0)}</b><i>${(s.expenses || 0) - (s.expenses_paid || 0) > 0 ? `متخلّد ${m((s.expenses || 0) - (s.expenses_paid || 0))}` : 'خالصة'}</i></div>
+          <div><small>${(s.result || 0) < 0 ? 'خسارة' : 'ربح'}</small><b class="${(s.result || 0) < 0 ? 'out' : 'in'}">${m(Math.abs(s.result || 0))}</b></div>
+        </div></div></a>`;
+  };
+  el.innerHTML = `
+    <div class="page-head"><div><h2>الملتقيات العائلية</h2><p class="muted">كل ملتقى بحجوزاتو ومداخيلو ومصاريفو. ملتقى جديد ينجم يتعمل من قالب ملتقى سابق.</p></div>
+      ${state.user.super_admin ? '<div class="actions"><button class="btn" id="sh-new">+ ملتقى جديد</button></div>' : ''}</div>
+    <h3 class="sh-sec">الحالية والقادمة</h3>
+    ${cur.length ? `<div class="sh-grid">${cur.map(card).join('')}</div>` : '<div class="card muted">ما فمّا حتى ملتقى قادم. اعمل واحد جديد من قالب.</div>'}
+    ${old.length ? `<h3 class="sh-sec">الملتقيات السابقة</h3><div class="sh-grid old">${old.map(card).join('')}</div>` : ''}`;
+  $('#sh-new')?.addEventListener('click', () => stayNewEvent(events, (old[0] || cur[0])?.id));
 }
