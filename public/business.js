@@ -3064,3 +3064,203 @@ function addMonthsIso(m, k) {
   d.setUTCMonth(d.getUTCMonth() + k);
   return d.toISOString().slice(0, 7);
 }
+
+// ======================================================================
+// 🔍 البحث الشامل (لوحة أوامر): الصفحات، التلاميذ، الأطفال، الأولياء، الفريق، والإجراءات
+// Ctrl+K أو «/» من أيّ صفحة. الأسهم للتنقّل، Enter للفتح، Esc للغلق.
+// ======================================================================
+let gsCache = null;
+const GS_SVG = {
+  bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+};
+const GS_KINDS = {
+  action: ['إجراءات سريعة', '#F5B83D'], page: ['الصفحات', '#794B99'], student: ['تلاميذ الدعم', '#7c3aed'], child: ['أطفال التربوي', '#db2777'],
+  parent: ['الأولياء', '#0f9d6b'], team: ['الفريق', '#0e7490'],
+};
+const gsRecent = () => JSON.parse(localStorage.getItem('gsRecent') || '[]');
+function gsRemember(it) {
+  const list = [{ k: it.k, t: it.t, s: it.s, h: it.h }, ...gsRecent().filter((x) => x.h !== it.h)].slice(0, 6);
+  localStorage.setItem('gsRecent', JSON.stringify(list));
+}
+// كل الصفحات المسموحة من القائمة والفضاءات، بعنوان مفهوم (الفضاء · المجموعة · الصفحة)
+function gsPages() {
+  const seen = new Set();
+  const out = [];
+  const add = (h, t, s) => {
+    if (seen.has(h) || !navAllowed(h)) return;
+    seen.add(h);
+    out.push({ k: 'page', t, s, h });
+  };
+  const hubLabel = { board: 'لوحة القيادة', people: 'التلاميذ والأطفال', team: 'المدرّسون والمؤطّرون', classes: 'الأقسام والجداول', courses: 'الدورات والأنشطة', money: 'المالية', comms: 'التواصل', admin: 'إدارة المركز' };
+  for (const [hub, groups] of Object.entries(HUBS))
+    for (const g of groups)
+      for (const [h, l] of g.subs) {
+        if (!hubSubAllowed(h)) continue;
+        const t = l.replace(/^\S*[^\s\u0600-\u06FF\w]\S*\s/u, ''); // بلا رمز في الأوّل
+        add(h, t === g.label || g.subs.length === 1 ? g.label : `${g.label} · ${t}`, hubLabel[hub] || '');
+      }
+  add('#/money', 'المالية اليوم', 'المالية');
+  add('#/account', 'حسابي', 'إدارة المركز');
+  return out;
+}
+async function gsLoad() {
+  if (gsCache && Date.now() - gsCache.at < 60000) return gsCache.items;
+  const [st, pr, pa, te, sf] = await Promise.all([
+    api('GET', '/api/students').catch(() => ({ students: [] })),
+    api('GET', '/api/program').catch(() => ({ children: [] })),
+    api('GET', '/api/users?role=parent').catch(() => ({ users: [] })),
+    api('GET', '/api/users?role=teacher').catch(() => ({ users: [] })),
+    can('salaries') ? api('GET', '/api/staff').catch(() => ({ staff: [] })) : Promise.resolve({ staff: [] }),
+  ]);
+  const STATUS = { studying: '', waiting: 'في الانتظار', left: 'انقطع' };
+  const items = [
+    ...(st.students || []).map((x) => ({ k: 'student', t: x.full_name, s: [levelLabel(x.level), x.parent_name, STATUS[x.status]].filter(Boolean).join(' · '), q: `${x.parent_name || ''} ${x.parent_phone || ''}`, h: `#/students/${x.id}`, owe: x.balance > 0 ? x.balance : 0, dim: x.status !== 'studying' })),
+    ...(pr.children || []).map((x) => ({ k: 'child', t: x.full_name, s: [x.class_name || 'التربوي', x.contact_name, x.status !== 'active' ? 'غير نشط' : ''].filter(Boolean).join(' · '), q: `${x.contact_name || ''} ${x.contact_phone || ''}`, h: `#/program/child/${x.id}`, owe: x.balance > 0 ? x.balance : 0, dim: x.status !== 'active' })),
+    ...(pa.users || []).map((x) => ({ k: 'parent', t: x.full_name, s: (x.children || []).map((c) => c.full_name).join('، ') || 'وليّ', q: `${x.phone || ''} ${x.username || ''} ${(x.children || []).map((c) => c.full_name).join(' ')}`, h: `#/parents/${x.id}` })),
+    ...(te.users || []).map((x) => ({ k: 'team', t: x.full_name, s: x.program_staff ? 'مؤطّر التربوي' : `مدرّس دعم${(x.subjects || []).length ? ` · ${x.subjects.map((y) => y.name).join('، ')}` : ''}`, q: `${x.phone || ''} ${x.username || ''}`, h: x.program_staff ? '#/program/staff' : `#/payroll/${x.id}` })),
+    ...(sf.staff || []).filter((x) => x.active).map((x) => ({ k: 'team', t: x.full_name, s: x.role || 'الإدارة', q: x.phone || '', h: '#/staff' })),
+  ];
+  gsCache = { at: Date.now(), items };
+  return items;
+}
+function gsActions() {
+  const a = [];
+  if (opAllowed()) {
+    if (can('cash')) a.push({ k: 'action', t: 'تسجيل خلاص وليّ', s: '+ عملية', run: () => openOp().then(() => document.querySelector('[data-t=parent]')?.click()), q: 'دفع فلوس خلاص' });
+    if (can('expenses')) a.push({ k: 'action', t: 'تسجيل مصروف', s: '+ عملية', run: () => openOp().then(() => document.querySelector('[data-t=expense]')?.click()), q: 'مصاريف' });
+    if (can('salaries')) a.push({ k: 'action', t: 'خلاص أجرة أو تسبقة', s: '+ عملية', run: () => openOp().then(() => document.querySelector('[data-t=salary]')?.click()), q: 'راتب رواتب تسبقة أجور' });
+  }
+  if (can('school')) {
+    a.push({ k: 'action', t: 'إرسال رسالة جماعية', s: 'التواصل', h: '#/send', q: 'واتساب ارسال' });
+    a.push({ k: 'action', t: 'تسجيل الحضور اليوم', s: 'التلاميذ', h: '#/attendance', q: 'غياب غيابات' });
+  }
+  return a;
+}
+
+function openSearch() {
+  if (document.querySelector('.gs-wrap') || state.user?.role !== 'admin') return;
+  closeOp();
+  const wrap = document.createElement('div');
+  wrap.className = 'op-wrap gs-wrap';
+  wrap.innerHTML = `<div class="op-scrim"></div><section class="op-sheet gs-sheet" role="dialog" aria-modal="true" aria-label="بحث شامل">
+    <label class="gs-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="gs-q" type="search" placeholder="اسم، رقم هاتف أو صفحة…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="gs-res">
+      <button type="button" class="gs-esc" aria-label="إغلاق"><span class="gs-esc-k">Esc</span><span class="gs-esc-m">إلغاء</span></button></label>
+    <div id="gs-res" class="gs-res" role="listbox"></div>
+    <footer class="gs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> تنقّل</span><span><kbd>Enter</kbd> فتح</span><span><kbd>Esc</kbd> غلق</span></footer></section>`;
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('op-open'));
+  const close = () => { wrap.classList.add('op-closing'); setTimeout(() => wrap.remove(), 160); };
+  wrap.querySelector('.op-scrim').addEventListener('click', close);
+  wrap.querySelector('.gs-esc').addEventListener('click', close);
+  const q = $('#gs-q');
+  q.focus();
+  const pages = gsPages();
+  const actions = gsActions();
+  let people = null;
+  let shown = [];
+  let sel = 0;
+  const open = (it) => {
+    if (!it) return;
+    close();
+    if (it.k !== 'action') gsRemember(it);
+    if (it.run) it.run();
+    else location.hash = it.h;
+  };
+  const score = (it, t, digits) => {
+    const name = normName(it.t);
+    if (name === t) return 100;
+    if (name.startsWith(t)) return 80;
+    if (name.split(/\s+/).some((w) => w.startsWith(t))) return 60;
+    if (name.includes(t)) return 40;
+    if (normName(`${it.s || ''} ${it.q || ''}`).includes(t)) return 20;
+    if (digits.length >= 3 && String(it.q || '').replace(/\D/g, '').includes(digits)) return 50;
+    // تقريبي للصفحات والإجراءات: الحروف بالترتيب (جدول ← جداول، غيابات ← الغياب)
+    if ((it.k === 'page' || it.k === 'action') && t.length >= 3) {
+      const hay = normName(`${it.t} ${it.s || ''} ${it.q || ''}`);
+      // هيكل الكلمة دون حروف المدّ: مصروف/مصاريف ← مصرف، جدول/جداول ← جدل
+      const skel = (w) => w.replace(/^ال/, '').replace(/[اويىء]/g, '');
+      const ts = skel(t);
+      if (ts.length >= 3 && hay.split(/\s+/).some((w) => skel(w).startsWith(ts))) return 12;
+      const stem = t.replace(/(ات|ون|ين)$/, '');
+      if (stem.length >= 3 && hay.includes(stem)) return 15;
+      let j = 0;
+      for (const ch of hay) if (ch === t[j]) j++;
+      if (j === t.length && hay.split(/\s+/).some((w) => w[0] === t[0])) return 10;
+    }
+    return 0;
+  };
+  const hl = (txt, t) => {
+    if (!t) return esc(txt);
+    const i = normName(txt).indexOf(t);
+    return i < 0 ? esc(txt) : `${esc(txt.slice(0, i))}<mark>${esc(txt.slice(i, i + t.length))}</mark>${esc(txt.slice(i + t.length))}`;
+  };
+  const draw = () => {
+    const raw = q.value.trim();
+    const t = normName(raw);
+    const digits = raw.replace(/\D/g, '');
+    let groups;
+    if (!t) {
+      const rec = gsRecent();
+      groups = [['recent', rec], ['action', actions]];
+    } else {
+      const all = [...actions, ...pages, ...(people || [])].map((it) => [it, score(it, t, digits)]).filter(([, s]) => s > 0);
+      all.sort((a, b) => b[1] - a[1] || (a[0].dim ? 1 : 0) - (b[0].dim ? 1 : 0));
+      groups = Object.keys(GS_KINDS).map((k) => [k, all.filter(([it]) => it.k === k).slice(0, k === 'page' ? 6 : 5).map(([it]) => it)]);
+      // المجموعة الأقوى (أفضل نتيجة) في الأعلى
+      const best = (k) => Math.max(0, ...all.filter(([it]) => it.k === k).map(([, s]) => s));
+      groups.sort((a, b) => best(b[0]) - best(a[0]));
+    }
+    shown = groups.flatMap(([, l]) => l);
+    sel = Math.min(sel, Math.max(shown.length - 1, 0));
+    let n = 0;
+    $('#gs-res').innerHTML = shown.length
+      ? groups.filter(([, l]) => l.length).map(([k, l]) => `<p class="gs-sec">${k === 'recent' ? 'آخر ما فتحت' : GS_KINDS[k][0]}</p>${l
+          .map((it) => {
+            const i = n++;
+            const [, c] = GS_KINDS[it.k] || GS_KINDS.page;
+            return `<button type="button" class="gs-item ${i === sel ? 'on' : ''} ${it.dim ? 'dim' : ''}" data-i="${i}" role="option" aria-selected="${i === sel}">
+              <span class="gs-dot" style="--c:${c}">${it.k === 'action' ? GS_SVG.bolt : it.k === 'page' ? GS_SVG.page : it.h && !it.k ? '' : esc(opInitial(it.t))}</span>
+              <span class="gs-txt"><b>${hl(it.t, t)}</b><small>${esc(it.s || '')}</small></span>
+              ${it.owe ? `<span class="op-owe">${fmtMoney(it.owe)}</span>` : ''}<span class="gs-enter" aria-hidden="true">↵</span></button>`;
+          })
+          .join('')}`).join('')
+      : `<div class="gs-empty">${t ? (people ? `لا نتيجة لـ «${esc(raw)}»` : 'جاري البحث…') : 'اكتب للبحث'}</div>`;
+    $('#gs-res').querySelectorAll('[data-i]').forEach((b) => {
+      b.addEventListener('click', () => open(shown[Number(b.dataset.i)]));
+      b.addEventListener('mousemove', () => { if (sel !== Number(b.dataset.i)) { sel = Number(b.dataset.i); mark(); } });
+    });
+  };
+  const mark = () => $('#gs-res').querySelectorAll('[data-i]').forEach((b) => {
+    const on = Number(b.dataset.i) === sel;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on);
+    if (on) b.scrollIntoView({ block: 'nearest' });
+  });
+  q.addEventListener('input', () => { sel = 0; draw(); });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return close();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!shown.length) return;
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
+      mark();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      open(shown[sel]);
+    }
+  });
+  draw();
+  gsLoad().then((items) => { people = items; if (q.isConnected) draw(); }).catch(() => { people = []; });
+}
+document.addEventListener('keydown', (e) => {
+  if (state.user?.role !== 'admin') return;
+  const k = e.key.toLowerCase();
+  const typing = e.target.closest('input, textarea, select, [contenteditable]');
+  if (((e.ctrlKey || e.metaKey) && k === 'k') || (k === '/' && !typing && !document.querySelector('dialog[open], .op-wrap'))) {
+    e.preventDefault();
+    openSearch();
+  }
+});
+document.addEventListener('click', (e) => e.target.closest('#gs-btn') && openSearch());

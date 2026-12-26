@@ -1046,6 +1046,7 @@ function renderTopbar() {
     : state.user.role === 'parent' ? !featureOff('parent.game')
     : state.user.role === 'teacher' && (state.user.subjects || []).length > 0 && !featureOff('teacher.game'));
   $('#bell').hidden = state.user.role !== 'admin' || !can('school');
+  $('#gs-btn').hidden = state.user.role !== 'admin';
   // العدّادات (الرسائل والجرس): مرّة واحدة عند فتح الصفحة، لا عند كل تنقّل داخل التطبيقة
   if (countersFor !== state.user.id) {
     countersFor = state.user.id;
