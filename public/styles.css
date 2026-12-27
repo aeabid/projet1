@@ -3759,3 +3759,7 @@ a.ml-row:hover { background: #faf7fd; }
 .tp-row { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #f0eaf6; }
 .tp-row span { color: #6b6276; } .tp-row b { text-align: end; overflow-wrap: anywhere; }
 .tp-note { background: #f8f5fb; border-radius: 12px; padding: .6rem .8rem; white-space: pre-line; margin: .5rem 0 0; }
+.td-nudge { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; padding: .85rem 1rem; border-radius: 18px; background: #fff8e8; border: 1.5px solid #F5B83D; color: #5a3b00; text-decoration: none; }
+.td-nudge b { white-space: nowrap; } .td-nudge span { flex: 1; font-size: .88rem; }
+.td-nudge svg { width: 18px; height: 18px; flex: none; }
+#me-prof .form-grid .span2 { grid-column: 1 / -1; }

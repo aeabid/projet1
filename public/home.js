@@ -34,6 +34,7 @@ async function viewTeacherHome(el) {
   ].sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 6);
   el.innerHTML = `
     ${todayHead(slots.length ? `عندك <b>${slots.length}</b> ${slots.length === 1 ? 'حصّة' : 'حصص'} اليوم.` : '')}
+    <div id="td-prof"></div>
     ${focus}
     <div class="td-stats three">
       ${tdStat('#/students', h.students, 'تلميذ')}
@@ -45,6 +46,10 @@ async function viewTeacherHome(el) {
         ${slots.length ? `<ol class="td-time">${slots.map((s) => {
           const st = timeMin(s.end_time) <= now ? 'done' : s === cur ? 'now' : '';
           return `<li class="${st}"><time>${esc(s.start_time)}</time><div><b>${esc(s.subject_name || '')}</b><small>${lvl(s)} · حتى ${esc(s.end_time)}</small></div>${st === 'done' ? `<span class="td-ok">${tdIcon('check')}</span>` : ''}</li>`;
+  api('GET', '/api/me/profile').then(({ profile: p }) => {
+    if (p.cin && p.birth_date && $('#td-prof')) return;
+    $('#td-prof') && ($('#td-prof').innerHTML = `<a class="td-nudge" href="#/account"><b>كمّل معطياتك</b><span>بطاقة التعريف وتاريخ الولادة ناقصين. تعمّرهم في دقيقة من «حسابي».</span>${tdIcon('arrow')}</a>`);
+  }).catch(() => {});
         }).join('')}</ol>` : '<p class="td-empty">لا حصص اليوم.</p>'}</section>
       <section class="td-card"><div class="td-card-h"><h2>آخر نشاطي</h2><a class="td-more" href="#/evaluations">الملاحظات</a></div>
         ${feed.length ? `<ul class="td-feed">${feed.map((f) => `<li><a href="${f.h}"><span class="td-fi ${f.tone}">${tdIcon(f.ic)}</span>

@@ -5900,6 +5900,29 @@ async function viewRegister(el) {
 }
 
 // ---------- حسابي ----------
+// 🪪 المدرّس يعمّر معطياتو: بطاقة التعريف، الهاتف، البريد، العنوان، تاريخ الولادة
+async function meProfileForm(box) {
+  let p;
+  try { ({ profile: p } = await api('GET', '/api/me/profile')); } catch { box.remove(); return; }
+  if (!box.isConnected) return;
+  box.innerHTML = `<h3>معطياتي</h3><p class="muted small">تعمّرها مرّة وحدة، والإدارة تشوفها في ملفّك (للعقد والخلاص).</p>
+    <form id="me-prof-form" class="form-grid">
+      <label>بطاقة التعريف (CIN)<input name="cin" value="${esc(p.cin)}" dir="ltr" inputmode="numeric" maxlength="20"></label>
+      <label>الهاتف<input name="phone" value="${esc(p.phone)}" dir="ltr" maxlength="60"></label>
+      <label>البريد<input name="email" type="email" value="${esc(p.email)}" dir="ltr" maxlength="60"></label>
+      <label>تاريخ الولادة<input name="birth_date" type="date" value="${esc(p.birth_date)}"></label>
+      <label class="span2">العنوان<input name="address" value="${esc(p.address)}" maxlength="300"></label>
+      <div class="actions"><button class="btn">حفظ معطياتي</button></div>
+    </form>`;
+  $('#me-prof-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await api('PUT', '/api/me/profile', Object.fromEntries(new FormData(e.target)));
+      toast('تسجّلت معطياتك');
+    } catch (err) { toast(err.message, true); }
+  });
+}
+
 function viewAccount(el) {
   const u = state.user;
   el.innerHTML = `
@@ -5920,6 +5943,7 @@ function viewAccount(el) {
       ${u.super_admin ? `<section class="g-link" id="sw-link"><h3>🔁 حسابي كمعلّم</h3>
         <p class="muted small">إن كنت تدرّس أيضًا: اربط حسابك بحساب المعلّم الخاص بك، ثمّ بدّل بينهما بزرّ 🔁 في الأعلى. ملاحظاتك وتقييماتك كمعلّم تُكتب باسم المعلّم لا باسم الإدارة.</p>
         <div class="row"><select id="sw-teacher"><option value="">— دون ربط —</option></select><button type="button" class="btn small" id="sw-save">حفظ</button></div></section>` : ''}
+      ${u.role === 'teacher' ? '<section class="g-link" id="me-prof"><h3>معطياتي</h3><p class="muted small">جاري التحميل…</p></section>' : ''}
       <h3>تغيير كلمة السر</h3>
       <form id="pw-form">
         <label>كلمة السر الحالية<input name="current" type="password" dir="ltr" required></label>
@@ -5927,6 +5951,7 @@ function viewAccount(el) {
         <button class="btn">تغيير</button>
       </form>
     </div>`;
+  if ($('#me-prof')) meProfileForm($('#me-prof'));
   if ($('#sw-teacher')) {
     api('GET', '/api/users?role=teacher').then(({ users }) => {
       $('#sw-teacher').insertAdjacentHTML('beforeend', users.map((t) => `<option value="${t.id}" ${t.id === u.switch_to?.id ? 'selected' : ''}>${esc(t.full_name)}</option>`).join(''));

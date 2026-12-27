@@ -3117,3 +3117,15 @@ test('team profile: identity details for a teacher or a worker, only with the sa
   await admin('PUT', `/api/users/${v.id}/permissions`, { perms: { school: true } });
   assert.strictEqual((await (await login('tp-sec', 'secret1'))('GET', `/api/team/user/${t.id}`)).status, 403);
 });
+
+test('teacher fills in their own details, but not the hire date', async () => {
+  const admin = await login('admin', 'admin123');
+  await admin('POST', '/api/users', { role: 'teacher', username: 'self-t', full_name: 'مدرّس', password: 'secret1' });
+  const t = await login('self-t', 'secret1');
+  const r = await t('PUT', '/api/me/profile', { cin: '11223344', birth_date: '1995-03-04', hire_date: '2000-01-01', full_name: 'اسم آخر' });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.body.profile.cin, '11223344');
+  assert.strictEqual(r.body.profile.hire_date, '');
+  assert.strictEqual(r.body.profile.full_name, 'مدرّس');
+  assert.strictEqual((await admin('GET', `/api/team/user/${r.body.profile.id}`)).body.profile.birth_date, '1995-03-04');
+});
