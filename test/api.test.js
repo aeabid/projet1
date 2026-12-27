@@ -3101,3 +3101,19 @@ test('forms: the admin builds a form, anyone answers it at /f/<slug>, answers ar
   const parent = await login('wali.trabelsi', '123456').catch(() => null);
   if (parent) assert.strictEqual((await parent('GET', '/api/forms')).status, 403);
 });
+
+test('team profile: identity details for a teacher or a worker, only with the salaries permission', async () => {
+  const admin = await login('admin', 'admin123');
+  const t = (await admin('POST', '/api/users', { role: 'teacher', username: 'tp-t', full_name: 'مدرّس', password: 'secret1' })).body.user;
+  const r = await admin('PUT', `/api/team/user/${t.id}`, { cin: '01234567', birth_date: '1990-01-02', hire_date: '2025-09-01', email: 'x@y.tn' });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.body.profile.cin, '01234567');
+  assert.strictEqual((await admin('GET', `/api/team/user/${t.id}`)).body.profile.hire_date, '2025-09-01');
+  assert.strictEqual((await admin('PUT', `/api/team/user/${t.id}`, { birth_date: '02/01/1990' })).status, 400);
+  const s = (await admin('POST', '/api/staff', { full_name: 'عامل', role: 'عامل نظافة', monthly_salary: 300, activity: 'general' })).body;
+  const sid = (s.staff || s.member || s).id;
+  if (sid) assert.strictEqual((await admin('PUT', `/api/team/staff/${sid}`, { cin: '07654321' })).body.profile.cin, '07654321');
+  const v = (await admin('POST', '/api/users', { role: 'admin', username: 'tp-sec', full_name: 'س', password: 'secret1' })).body.user;
+  await admin('PUT', `/api/users/${v.id}/permissions`, { perms: { school: true } });
+  assert.strictEqual((await (await login('tp-sec', 'secret1'))('GET', `/api/team/user/${t.id}`)).status, 403);
+});

@@ -3480,9 +3480,9 @@ async function viewTeamAll(el) {
         u.pay_per_child ? `${fmtMoney(u.pay_per_child)} / طفل` : '',
       ].filter(Boolean).join(' · ');
       const what = [...(u.subjects || []).map((x) => x.name), ...(u.program_classes ? [`${u.program_classes} قسم تربوي`] : [])].join('، ');
-      return { name: u.full_name, phone: u.phone, kinds, pay, what, seen: lastSeen(u), pending: u.approved === false, link: !u.program_staff ? `#/payroll/${u.id}` : '#/program/pay' };
+      return { pk: 'user', id: u.id, name: u.full_name, phone: u.phone, kinds, pay, what, seen: lastSeen(u), pending: u.approved === false, link: !u.program_staff ? `#/payroll/${u.id}` : '#/program/pay' };
     }),
-    ...staff.map((x) => ({ name: x.full_name, phone: x.phone, kinds: ['staff'], pay: x.monthly_salary ? `${fmtMoney(x.monthly_salary)} / شهر` : '', what: x.role || '',
+    ...staff.map((x) => ({ pk: 'staff', id: x.id, name: x.full_name, phone: x.phone, kinds: ['staff'], pay: x.monthly_salary ? `${fmtMoney(x.monthly_salary)} / شهر` : '', what: x.role || '',
       seen: x.user_id ? lastSeen({ last_seen: x.last_seen }) : '<span class="muted">بلا حساب</span>', link: '#/salaries' })),
   ].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   const count = (k) => rows.filter((r) => r.kinds.includes(k)).length;
@@ -3493,7 +3493,7 @@ async function viewTeamAll(el) {
       <div class="kpis">${Object.entries(KIND).map(([k, [l, h]]) => `<a class="kpi" href="${h}"><b>${count(k)}</b><span>${l}</span></a>`).join('')}</div>
       ${list.length ? `<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>يخدم في</th><th>المواد / الأقسام / الدور</th><th>الهاتف</th><th>الأجرة</th><th>آخر دخول</th><th></th></tr></thead>
         <tbody>${list.map((r) => `<tr>
-          <td><b>${esc(r.name)}</b>${r.pending ? ' <span class="badge average">ينتظر الموافقة</span>' : ''}</td>
+          <td>${can('salaries') ? `<button type="button" class="tm-name" data-pk="${r.pk}" data-id="${r.id}" title="الملف: بطاقة التعريف والمعطيات">${esc(r.name)}</button>` : `<b>${esc(r.name)}</b>`}${r.pending ? ' <span class="badge average">ينتظر الموافقة</span>' : ''}</td>
           <td>${r.kinds.map((k) => `<a class="pill" href="${KIND[k][1]}">${KIND[k][0]}</a>`).join(' ')}</td>
           <td class="small">${esc(r.what) || '<span class="muted">—</span>'}</td>
           <td><span class="phone-line"><span dir="ltr">${esc(r.phone || '—')}</span>${waButton(r.phone)}</span></td>
@@ -3501,9 +3501,48 @@ async function viewTeamAll(el) {
           <td class="nowrap">${r.seen}</td>
           <td>${can('salaries') ? `<a class="btn ghost small" href="${r.link}">💸 الخلاص</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="card muted">لا أحد بهذا الاسم.</div>'}`;
+    $('#tm-body').querySelectorAll('[data-pk]').forEach((b) => b.addEventListener('click', () => teamProfile(b.dataset.pk, b.dataset.id, (p) => {
+      const r = rows.find((x) => x.pk === b.dataset.pk && String(x.id) === b.dataset.id);
+      if (r) { r.name = p.full_name; r.phone = p.phone; draw(); }
+    })));
   };
   $('#tm-q').addEventListener('input', draw);
   draw();
+}
+
+// 🪪 ملف شخص من الفريق: عرض المعطيات (بطاقة التعريف، الاتّصال، تاريخ الانتداب) مع التعديل
+async function teamProfile(kind, id, onSave) {
+  let p;
+  try { ({ profile: p } = await api('GET', `/api/team/${kind}/${id}`)); } catch (err) { return toast(err.message, true); }
+  const row = (l, v, ltr = false) => `<div class="tp-row"><span>${l}</span><b ${ltr ? 'dir="ltr"' : ''}>${v ? esc(v) : '<i class="muted">—</i>'}</b></div>`;
+  const pay = [p.hourly_rate != null && kind === 'user' && p.role === 'مدرّس دعم' ? `${fmtMoney(p.hourly_rate)} / ساعة` : '', p.monthly_salary ? `${fmtMoney(p.monthly_salary)} / شهر` : '', p.pay_per_child ? `${fmtMoney(p.pay_per_child)} / طفل` : ''].filter(Boolean).join(' · ');
+  const view = () => `<div class="tp-card">
+      <header>${avatar({ full_name: p.full_name }, 'md')}<div><h3>${esc(p.full_name)}</h3><small>${esc(p.role || '')}${p.username ? ` · <span dir="ltr">${esc(p.username)}</span>` : ''}</small></div></header>
+      ${row('بطاقة التعريف (CIN)', p.cin, true)}${row('الهاتف', p.phone, true)}${row('البريد', p.email, true)}${row('العنوان', p.address)}
+      ${row('تاريخ الولادة', p.birth_date ? fmtDate(p.birth_date) : '')}${row('تاريخ الانتداب', p.hire_date ? fmtDate(p.hire_date) : '')}${row('الأجرة', pay)}
+      ${p.profile_note ? `<p class="tp-note">${esc(p.profile_note)}</p>` : ''}
+      ${p.phone ? `<p>${waButton(p.phone)}</p>` : ''}
+    </div>`;
+  // زرّ الاستمارة = «تعديل المعطيات»: يسكّر الملف ويحلّ استمارة التعديل
+  openModal('الملف', view(), async () => setTimeout(edit, 0));
+  $('#modal-form button[type=submit]').textContent = 'تعديل المعطيات';
+  const edit = () => {
+    openModal(`تعديل: ${p.full_name}`, `
+      <label>الاسم واللقب<input name="full_name" value="${esc(p.full_name)}" required maxlength="120"></label>
+      <div class="row"><label>بطاقة التعريف (CIN)<input name="cin" value="${esc(p.cin)}" dir="ltr" inputmode="numeric" maxlength="20"></label>
+        <label>الهاتف<input name="phone" value="${esc(p.phone)}" dir="ltr" maxlength="60"></label></div>
+      <div class="row"><label>البريد<input name="email" type="email" value="${esc(p.email)}" dir="ltr" maxlength="60"></label>
+        <label>تاريخ الولادة<input name="birth_date" type="date" value="${esc(p.birth_date)}"></label></div>
+      <div class="row"><label>العنوان<input name="address" value="${esc(p.address)}" maxlength="300"></label>
+        <label>تاريخ الانتداب<input name="hire_date" type="date" value="${esc(p.hire_date)}"></label></div>
+      <label>ملاحظات<textarea name="profile_note" rows="2" maxlength="1000">${esc(p.profile_note)}</textarea></label>`,
+      async (f) => {
+        const { profile } = await api('PUT', `/api/team/${kind}/${id}`, f);
+        toast('تسجّلت المعطيات');
+        onSave?.(profile);
+        setTimeout(() => teamProfile(kind, id, onSave), 0);
+      });
+  };
 }
 
 async function viewUsers(el, role, scope = null) {

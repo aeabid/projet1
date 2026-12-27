@@ -3749,3 +3749,13 @@ a.ml-row:hover { background: #faf7fd; }
 @media (max-width: 860px) { .fb-wrap { grid-template-columns: minmax(0, 1fr); } .fb-preview { position: static; } }
 .debt-who .debt-name { font-weight: 800; font-size: 1.05rem; color: #2a1145; text-decoration: none; }
 .debt-who .debt-name:hover { color: #794B99; text-decoration: underline; }
+/* 🪪 ملف شخص من الفريق */
+.tm-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #4A1F73; cursor: pointer; text-align: start; }
+.tm-name:hover { color: #794B99; text-decoration: underline; }
+.tp-card { display: grid; gap: .1rem; }
+.tp-card header { display: flex; gap: .7rem; align-items: center; margin-bottom: .5rem; }
+.tp-card h3 { margin: 0; color: #2a1145; }
+.tp-card header small { color: #6b6276; }
+.tp-row { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #f0eaf6; }
+.tp-row span { color: #6b6276; } .tp-row b { text-align: end; overflow-wrap: anywhere; }
+.tp-note { background: #f8f5fb; border-radius: 12px; padding: .6rem .8rem; white-space: pre-line; margin: .5rem 0 0; }

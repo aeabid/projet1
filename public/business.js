@@ -2166,14 +2166,16 @@ async function partnerAccounts(box) {
   let d;
   try { d = await api('GET', '/api/partners'); } catch { return; }
   if (!box.isConnected || !d.partners?.length) return;
-  const pays = (name, from) => d.payments.filter((x) => x.partner === name && x.paid_on >= `${from}-01`);
+  // كل ما تدفع للشريك من أوّل الشركة (القديم قبل بداية الحساب الحالي يطلع بعلامة)
+  const pays = (name) => d.payments.filter((x) => x.partner === name);
   box.innerHTML = `<section class="td-card"><div class="td-card-h"><h2>الشركاء: الأقساط والباقي</h2>${navAllowed('#/partners') ? '<a href="#/partners" class="td-more">التفاصيل</a>' : ''}</div>
     <div class="pa-grid">${d.summary.map((s) => {
-      const list = pays(s.name, s.from);
+      const list = pays(s.name);
+      const total = list.reduce((t, x) => t + x.amount, 0);
       return `<article class="pa-card"><header><b>${esc(s.name)}</b><small>${s.share}%</small></header>
         <div class="pa-nums"><div><small>نصيبو</small><b>${fmtMoney(s.due)}</b></div><div><small>الأقساط</small><b>${fmtMoney(s.paid)}</b></div>
           <div><small>${s.balance >= 0 ? 'باقيلو' : 'عليه'}</small><b class="${s.balance >= 0 ? 'pos' : 'neg'}">${fmtMoney(Math.abs(s.balance))}</b></div></div>
-        ${list.length ? `<details><summary>${list.length} ${list.length === 1 ? 'قسط' : 'أقساط'}</summary><ul class="ps-fixed">${list.slice().reverse().map((x) => `<li><span>${fmtDate(x.paid_on)}${x.note ? ` · ${esc(x.note)}` : ''}</span><b>${fmtMoney(x.amount)}</b>${x.offset ? '<em>معاليم أبنائه</em>' : '<em></em>'}</li>`).join('')}</ul></details>` : '<p class="muted small">ما خذا حتى قسط بعد.</p>'}
+        ${list.length ? `<details open><summary>كل ما خذاه من الأوّل: ${list.length} ${list.length === 1 ? 'دفعة' : 'دفعات'} · ${fmtMoney(total)}</summary><ul class="ps-fixed">${list.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on)).map((x) => `<li><span>${fmtDate(x.paid_on)}${x.note ? ` · ${esc(x.note)}` : ''}</span><b>${fmtMoney(x.amount)}</b>${x.offset ? '<em>معاليم أبنائه</em>' : x.paid_on < `${s.from}-01` ? `<em>قبل ${esc(monthLabel(s.from))}</em>` : '<em></em>'}</li>`).join('')}</ul></details>` : '<p class="muted small">ما خذا حتى دفعة بعد.</p>'}
       </article>`;
     }).join('')}</div></section>`;
 }
@@ -2299,10 +2301,10 @@ async function viewPartners(el) {
         : ''
     }
     ${d.partners.some((p) => p.parent_id) ? `<p class="card muted small">${d.partners.filter((p) => p.parent_id).map((p) => esc(p.name)).join('، ')} وليّ في المركز أيضًا: عند خلاص أبنائه اختر طريقة الدفع «🤝 خصم من نصيب الشريك»، فيُطرح المبلغ من نصيبه وحده (لا يدخل الصندوق).</p>` : ''}
-    <section class="card"><h3>الأقساط المدفوعة للشركاء <span class="muted small">منذ ${esc(monthLabel(d.partners[0]?.from || ''))}</span></h3>${
-      d.payments.filter((p) => p.paid_on >= `${d.partners[0]?.from || '0000-00'}-01`).length
+    <section class="card" id="pt-all-pays"><h3>كل ما تدفع للشركاء من أوّل الشركة <span class="muted small">${d.payments.length} دفعة · ${fmtMoney(d.payments.reduce((t, p) => t + p.amount, 0))}</span></h3>${
+      d.payments.length
         ? `<ul class="levels">${d.payments
-            .filter((p) => p.paid_on >= `${d.partners[0]?.from || '0000-00'}-01`)
+            .slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on))
             .map(
               (p) => `<li><span>${fmtDate(p.paid_on)} — <b>${esc(p.partner)}</b>${p.note ? ` <span class="muted small">${esc(p.note)}</span>` : ''}</span>
                 <span><b>${fmtMoney(p.amount)}</b>${p.offset ? ' <span class="badge">خصم معلوم</span>' : state.user.super_admin ? ` <button class="link danger small" data-del="${p.id}">حذف</button>` : ''}</span></li>`
