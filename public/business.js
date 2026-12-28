@@ -433,6 +433,35 @@ function unpaidNote(acc) {
     : '';
 }
 
+// ---------- توزيع مصروف على أشهر (فاتورة كل 2/3/6 أشهر) ----------
+const addMonth = (m, k) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function spreadFields(entry) {
+  const n = entry?.spread_months || 1;
+  return `<fieldset class="sp-box"><legend>الفاتورة تغطّي</legend>
+    <div class="sp-seg">${[[1, 'شهر الدفع'], [2, 'شهرين'], [3, '3 أشهر'], [6, '6 أشهر'], [12, 'عام']].map(([k, l]) => `<label><input type="radio" name="spread_months" value="${k}" ${k === n ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <div class="sp-more" ${n > 1 ? '' : 'hidden'}><label>من شهر<input type="month" name="spread_from" value="${esc(entry?.spread_from || '')}"></label><p class="sp-hint muted small"></p></div></fieldset>`;
+}
+function wireSpread(f) {
+  const box = f.querySelector('.sp-box');
+  if (!box) return;
+  const from = f.querySelector('[name=spread_from]');
+  let touched = !!from.value;
+  from.addEventListener('input', () => (touched = true));
+  const upd = () => {
+    const n = Number(f.querySelector('[name=spread_months]:checked')?.value || 1);
+    box.querySelector('.sp-more').hidden = n <= 1;
+    // الفاتورة عادةً تتخلّص بعد الاستهلاك: الأشهر اللي تغطّيها تنتهي في شهر الدفع
+    if (n > 1 && !touched) from.value = addMonth((f.querySelector('[name=date]')?.value || today()).slice(0, 7), -(n - 1));
+    const amt = Number(String(f.querySelector('[name=amount]')?.value || '').replace(',', '.')) || 0;
+    box.querySelector('.sp-hint').innerHTML = n > 1 && from.value
+      ? `من ${esc(monthLabel(from.value))} حتى ${esc(monthLabel(addMonth(from.value, n - 1)))}${amt ? ` · كل شهر يتحمّل <b>${fmtMoney(Math.round((amt / n) * 1000) / 1000)}</b>` : ''}. الصندوق يشوفها مرّة وحدة نهار الدفع.`
+      : '';
+  };
+  f.querySelectorAll('[name=spread_months], [name=amount], [name=date], [name=spread_from]').forEach((x) => x.addEventListener('input', upd));
+  f.querySelectorAll('[name=spread_months]').forEach((x) => x.addEventListener('change', upd));
+  upd();
+}
+
 // ---------- المداخيل والمصاريف ----------
 const PAID_FROM_LABELS = { cash: 'الصندوق (نقدًا)', bank: 'بنك الشركة', owner: 'من مبلغ سحبه صاحب المشروع' };
 async function ledgerForm(entry, direction, onDone, preset = {}) {
@@ -458,6 +487,7 @@ async function ledgerForm(entry, direction, onDone, preset = {}) {
        <label>التاريخ<input type="date" name="date" value="${esc(entry?.date || today())}"></label>
      </div>
      <label>البيان<input name="description" value="${esc(entry?.description || '')}" placeholder="مثال: كراء المقر لشهر أكتوبر"></label>
+     ${dir === 'expense' ? spreadFields(entry) : ''}
      <label>${dir === 'income' ? 'دخل إلى' : 'دُفع من'}<select name="paid_from">${Object.entries(dir === 'income' ? { cash: 'الصندوق (نقدًا)', bank: 'بنك الشركة' } : PAID_FROM_LABELS)
        .map(([k, v]) => `<option value="${k}" ${(entry?.paid_from || preset.paid_from || 'cash') === k ? 'selected' : ''}>${v}</option>`)
        .join('')}</select></label>`,
@@ -468,6 +498,7 @@ async function ledgerForm(entry, direction, onDone, preset = {}) {
       onDone();
     }
   );
+  wireSpread($('#modal-form'));
   const sync = () => ($('#lf-course').hidden = $('#lf-activity').value !== 'courses');
   $('#lf-activity').addEventListener('change', sync);
   sync();
@@ -516,7 +547,7 @@ async function viewLedger(el) {
                 <td>${fmtDate(e.date)}</td>
                 <td>${ACTIVITY_ICONS[e.activity]} ${esc(meta.activities[e.activity])}${e.course_name ? `<div class="muted small">${esc(e.course_name)}</div>` : ''}</td>
                 <td>${esc(meta.categories[e.direction][e.category] || e.category)}${e.direction === 'expense' ? `<div><span class="badge ${e.fixed_id ? 'pack' : ''}">${e.fixed_id ? '📌 قارّ' : '⚡ عارض'}</span></div>` : ''}</td>
-                <td>${esc(e.description || '')}</td>
+                <td>${esc(e.description || '')}${e.spread_months > 1 ? ` <span class="badge" title="تتوزّع في الربح على ${e.spread_months} أشهر">مقسومة على ${e.spread_months} أشهر</span>` : ''}</td>
                 <td><b class="${e.direction === 'income' ? 'in' : 'out'}">${e.direction === 'income' ? '+' : '−'} ${fmtMoney(e.amount)}</b></td>
                 <td class="row-actions"><button class="link" data-edit="${e.id}">تعديل</button>
                   <button class="link danger" data-del="${e.id}">حذف</button></td>
@@ -3025,6 +3056,7 @@ async function openOp(type = null) {
 </div>
       <select name="category_more" class="op-more" aria-label="صنف آخر"><option value="">أو اختر صنفًا آخر…</option>${Object.entries(cats).filter(([k]) => !quick.includes(k) && k !== 'salary').map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
       <label>البيان<input name="description" placeholder="مثال: فاتورة الكهرباء لشهر ديسمبر"></label>
+      ${spreadFields()}
       <div class="op-2"><label>النشاط<select name="activity">${Object.entries(meta.activities).filter(([k]) => k !== 'courses').map(([k, v]) => `<option value="${k}" ${k === 'general' ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
         <label>التاريخ<input type="date" name="date" value="${today()}"></label></div>
       <p class="op-sec">دُفع من</p>
@@ -3032,6 +3064,7 @@ async function openOp(type = null) {
       <button class="op-go op-out">تسجيل المصروف</button></form>`;
     const f = $('#op-f');
     f.amount.focus();
+    wireSpread(f);
     f.category_more.addEventListener('change', () => f.category_more.value && f.querySelectorAll('[name=category]').forEach((r) => (r.checked = false)));
     f.querySelectorAll('[name=category]').forEach((r) => r.addEventListener('change', () => (f.category_more.value = '')));
     f.addEventListener('submit', async (e) => {
@@ -3040,7 +3073,7 @@ async function openOp(type = null) {
       const btn = f.querySelector('.op-go');
       btn.disabled = true;
       try {
-        await api('POST', '/api/ledger', { direction: 'expense', activity: d.activity, category: d.category_more || d.category, amount: d.amount, date: d.date, description: d.description, paid_from: d.paid_from });
+        await api('POST', '/api/ledger', { direction: 'expense', activity: d.activity, category: d.category_more || d.category, amount: d.amount, date: d.date, description: d.description, paid_from: d.paid_from, spread_months: d.spread_months, spread_from: d.spread_from });
         done(`سُجّل المصروف: ${fmtMoney(Number(String(d.amount).replace(',', '.')))}`);
       } catch (err) {
         toast(err.message, true);

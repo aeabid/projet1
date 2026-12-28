@@ -3773,3 +3773,20 @@ a.ml-row:hover { background: #faf7fd; }
 .pt-asp span { display: flex; flex-direction: column; } .pt-asp small { color: #5b4a6e; font-size: .82rem; }
 .pt-asp svg { width: 18px; height: 18px; flex: none; }
 .pt-asnote { margin: 0 0 .8rem; padding: .5rem .9rem; border-radius: 12px; background: #fff8e8; border: 1px solid #F5B83D; color: #5a3b00; font-size: .85rem; }
+.sp-box { border: 1.5px solid #e4dcef; border-radius: 14px; padding: .5rem .8rem .7rem; margin: .4rem 0; }
+.sp-box legend { padding: 0 .4rem; font-size: .85rem; color: #4A1F73; font-weight: 600; }
+.sp-seg { display: flex; flex-wrap: wrap; gap: .35rem; }
+.sp-seg label { margin: 0; } .sp-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.sp-seg span { display: inline-block; padding: .35rem .75rem; border-radius: 999px; border: 1.5px solid #AC93C5; color: #4A1F73; font-size: .85rem; cursor: pointer; }
+.sp-seg input:checked + span { background: #794B99; border-color: #794B99; color: #fff; }
+.sp-seg input:focus-visible + span { outline: 2px solid #F5B83D; outline-offset: 2px; }
+.sp-more { margin-top: .5rem; } .sp-hint { margin: .3rem 0 0; }
+/* بطاقة الشهر: رقم واحد كبير + رقمين، والتفاصيل مطوية */
+.ml-top { border-radius: 18px; padding: .9rem 1rem; background: linear-gradient(135deg, #4A1F73, #794B99); color: #fff; display: grid; gap: .15rem; }
+.ml-top small { font-size: .85rem; opacity: .9; } .ml-top b { font-size: 1.9rem; line-height: 1.2; }
+.ml-top.neg b { color: #ffd2c8; }
+.ml-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
+.ml-pair > div { background: #f8f5fb; border-radius: 14px; padding: .6rem .8rem; display: grid; }
+.ml-pair small { font-size: .8rem; color: #5b4a6e; } .ml-pair b { font-size: 1.1rem; } .ml-pair b.due { color: #a8321f; }
+.ml-det { margin-top: .5rem; } .ml-det summary { cursor: pointer; color: #794B99; font-weight: 600; font-size: .9rem; padding: .3rem 0; }
+.td-more-line { display: block; text-align: center; padding: .5rem; color: #794B99; font-weight: 600; text-decoration: none; font-size: .9rem; }

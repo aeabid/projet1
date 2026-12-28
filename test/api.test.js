@@ -3129,3 +3129,16 @@ test('teacher fills in their own details, but not the hire date', async () => {
   assert.strictEqual(r.body.profile.full_name, 'مدرّس');
   assert.strictEqual((await admin('GET', `/api/team/user/${r.body.profile.id}`)).body.profile.birth_date, '1995-03-04');
 });
+
+test('an expense spread over 3 months counts a third in each month of the profit', async () => {
+  const admin = await login('admin', 'admin123');
+  const r = await admin('POST', '/api/ledger', { direction: 'expense', activity: 'general', category: 'utilities', amount: '300', date: '2027-03-10', description: 'STEG', spread_months: 3, spread_from: '2027-01' });
+  assert.strictEqual(r.status, 201);
+  const g = (await admin('GET', '/api/finance/general?month=2027-02')).body;
+  assert.strictEqual(g.categories.find((c) => c.category === 'utilities')?.total, 100);
+  const s = (await admin('GET', '/api/finance/summary?month=2027-03')).body;
+  const util = s.activities.find((a) => a.key === 'general').expense_lines.find((l) => /ماء/.test(l.label));
+  assert.strictEqual(util.amount, 100);
+  const bad = await admin('POST', '/api/ledger', { direction: 'expense', activity: 'general', category: 'utilities', amount: '300', spread_months: 3 });
+  assert.strictEqual(bad.status, 400);
+});

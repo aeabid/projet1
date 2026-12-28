@@ -178,24 +178,20 @@ async function monthLeftCard(box) {
   try { f = await api('GET', '/api/board/forecast'); } catch { box.innerHTML = ''; return; }
   if (!box.isConnected) return;
   const left = (f.salaries_left || 0) + (f.fixed_left || 0) + (f.arrears_left || 0);
-  const row = (label, v, href, sub = '') => {
+  const SHORT = { support: 'مدرّسو الدعم', program: 'مؤطّرو التربوي', admin: 'الإدارة والعملة' };
+  const row = (label, v, href) => {
     const tag = href && navAllowed(href) ? 'a' : 'div';
-    return `<${tag} class="ml-row"${tag === 'a' ? ` href="${href}"` : ''}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b class="${v > 0 ? 'due' : 'ok'}">${v > 0 ? fmtMoney(v) : 'خالص'}</b></${tag}>`;
+    return `<${tag} class="ml-row"${tag === 'a' ? ` href="${href}"` : ''}><span>${label}</span><b class="${v > 0 ? 'due' : 'ok'}">${v > 0 ? fmtMoney(v) : 'خالص'}</b></${tag}>`;
   };
+  const loss = f.net_expected < 0;
   box.innerHTML = `<section class="td-card ml-card">
-    <div class="td-card-h"><h2>${esc(monthLabel(f.month))}: قدّاش باقي؟</h2><small class="muted">يتحدّث مع كل خلاص</small></div>
-    <div class="ml-grid">
-      <div class="ml-list">
-        ${(f.salaries || []).map((g) => row(`أجور ${esc(g.label)}`, g.left, '#/salaries', g.expected ? `من ${fmtMoney(g.expected)}` : '')).join('')}
-        ${f.arrears_left ? row('متخلّد المدرّسين من الأشهر اللي فاتت', f.arrears_left, '#/salaries') : ''}
-        ${row('المصاريف القارّة', f.fixed_left, '#/fixed', (f.fixed_items || []).slice(0, 3).map((x) => esc(x.name)).join('، '))}
-        <div class="ml-row total"><span>الجملة الباقية للخلاص</span><b>${fmtMoney(left)}</b></div>
-      </div>
-      <div class="ml-res">
-        <div><small>الصافي توّا</small><b class="${f.net_now < 0 ? 'neg' : 'pos'}">${f.net_now < 0 ? '− ' : ''}${fmtMoney(Math.abs(f.net_now))}</b><i>داخل ${fmtMoney(f.income)} · خارج ${fmtMoney(f.expense)}</i></div>
-        <div class="big"><small>${f.net_expected < 0 ? 'الخسارة المنتظرة آخر الشهر' : 'الربح المنتظر آخر الشهر'}</small><b class="${f.net_expected < 0 ? 'neg' : 'pos'}">${fmtMoney(Math.abs(f.net_expected))}</b><i>الصافي توّا − اللي باقي نخلّصوه</i></div>
-      </div>
-    </div></section>`;
+    <div class="ml-top ${loss ? 'neg' : 'pos'}"><small>${esc(monthLabel(f.month))} · ${loss ? 'خسارة منتظرة' : 'ربح منتظر'}</small><b>${fmtMoney(Math.abs(f.net_expected))}</b></div>
+    <div class="ml-pair"><div><small>الصافي توّا</small><b>${fmtMoney(f.net_now)}</b></div><div><small>باقي نخلّصو</small><b class="${left > 0 ? 'due' : ''}">${left > 0 ? fmtMoney(left) : 'خالص'}</b></div></div>
+    ${left > 0 ? `<details class="ml-det"><summary>شنوّة باقي؟</summary><div class="ml-list">
+      ${(f.salaries || []).filter((g) => g.left > 0).map((g) => row(SHORT[g.key] || esc(g.label), g.left, '#/salaries')).join('')}
+      ${f.arrears_left ? row('أجور متأخرة', f.arrears_left, '#/salaries') : ''}
+      ${f.fixed_left ? row('المصاريف القارّة', f.fixed_left, '#/fixed') : ''}</div></details>` : ''}
+  </section>`;
 }
 
 async function viewHome(el) {
@@ -203,7 +199,7 @@ async function viewHome(el) {
   if (!can('school') && can('partners')) return viewPartnerSummary(el);
   const canMoney = can('cash') || can('stats') || can('expenses');
   el.innerHTML = `
-    ${todayHead('هذا المطلوب منك اليوم في المركز.')}
+    ${todayHead('')}
     <div class="td-stats" id="td-stats">${canMoney ? '<div class="td-stat sk"></div>'.repeat(4) : ''}</div>
     ${can('stats') ? '<div id="td-month"></div>' : ''}
     <div class="td-grid">
@@ -228,22 +224,24 @@ async function viewHome(el) {
     const sessions = (ta?.sessions?.length || 0) + (ta?.staff || []).reduce((a, s) => a + s.slots.length, 0);
     const absentT = (ta?.sessions || []).filter((x) => x.absent).length + (ta?.staff || []).filter((x) => x.absent).length;
     $('#td-stats').innerHTML = [
-      t?.finance && tdStat('#/cash', fmtMoney(inc), 'دخل اليوم', 'good', `${t.finance.income.length} عملية`),
-      t?.finance && tdStat('#/cash', fmtMoney(out), 'خرج اليوم', 'bad', `${t.finance.expense.length} عملية`),
-      ta && tdStat('#/schedule', sessions, 'حصّة اليوم', '', ta.pause ? `⏸ ${esc(ta.pause)}` : absentT ? `${absentT} غياب في الفريق` : 'الفريق حاضر'),
-      t && tdStat('#/attendance', (t.absences || []).length, 'غياب تلاميذ اليوم', (t.absences || []).length ? 'warn' : '', `${(t.notes || []).length} ملاحظة جديدة`),
+      t?.finance && tdStat('#/cash', fmtMoney(inc), 'دخل اليوم', 'good'),
+      t?.finance && tdStat('#/cash', fmtMoney(out), 'خرج اليوم', 'bad'),
+      ta && tdStat('#/schedule', sessions, 'حصّة اليوم', absentT ? 'warn' : '', absentT ? `${absentT} غياب في الفريق` : ''),
+      t && tdStat('#/attendance', (t.absences || []).length, 'غياب اليوم', (t.absences || []).length ? 'warn' : ''),
     ].filter(Boolean).join('');
   });
   // ما يحتاج تدخّلك: من التنبيهات (العاجل أوّلًا)
   if (can('school')) api('GET', '/api/alerts').then(({ alerts }) => {
     if (!$('#td-alerts')) return;
     const rank = { urgent: 0, warning: 1, info: 2 };
-    const list = alerts.filter((a) => a.level !== 'info').sort((a, b) => rank[a.level] - rank[b.level]).slice(0, 6);
+    const list = alerts.filter((a) => a.level !== 'info').sort((a, b) => rank[a.level] - rank[b.level]);
+    const more = list.length - 3;
+    list.splice(3);
     $('#td-alerts').innerHTML = list.length
       ? `<ul class="td-list">${list.map((a) => `<li><a href="${a.link || '#/alerts'}" class="td-item ${a.level}">
           <span class="td-ic">${tdIcon(a.level === 'urgent' ? 'alert' : 'clock')}</span>
-          <span class="td-tx"><b>${esc(stripEmoji(a.text))}</b>${a.items?.length ? `<small>${esc(a.items.slice(0, 2).join(' · '))}${a.items.length > 2 ? ` +${a.items.length - 2}` : ''}</small>` : ''}</span>
-          <span class="td-go">${tdIcon('arrow')}</span></a></li>`).join('')}</ul>`
+          <span class="td-tx"><b>${esc(stripEmoji(a.text).replace(/\s*[:：]\s*[\d.,\s]+د\.ت.*$/, '').replace(/\s*\(.*\)\s*$/, ''))}</b></span>
+          <span class="td-go">${tdIcon('arrow')}</span></a></li>`).join('')}</ul>${more > 0 && navAllowed('#/alerts') ? `<a class="td-more-line" href="#/alerts">+ ${more} أخرى</a>` : ''}`
       : `<div class="td-zero"><span>${tdIcon('check')}</span><b>كل شيء تحت السيطرة</b><small>لا شيء عاجل اليوم.</small></div>`;
   }).catch(() => $('#td-alerts') && ($('#td-alerts').innerHTML = '<p class="muted small">تعذّر التحميل.</p>'));
   // نقل المعطيات إلى Supabase (يظهر فقط إن كانت قاعدة Supabase فارغة والقديمة فيها معطيات)
