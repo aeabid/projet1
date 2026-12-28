@@ -15,6 +15,11 @@
 
 # حجز الغرف لشخص من خارج فيد: education.feed.tn/rooms
 [[redirects]]
+  from = "/stage"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/f/*"
   to = "/index.html"
   status = 200

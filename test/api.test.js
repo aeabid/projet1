@@ -3142,3 +3142,35 @@ test('an expense spread over 3 months counts a third in each month of the profit
   const bad = await admin('POST', '/api/ledger', { direction: 'expense', activity: 'general', category: 'utilities', amount: '300', spread_months: 3 });
   assert.strictEqual(bad.status, 400);
 });
+
+test('internships: company offer via public link, approved by admin, parent applies for own child only, admin matches', async () => {
+  const admin = await login('admin', 'admin123');
+  const anon = (method, url, body) => call(method, url, body);
+  const meta = await anon('GET', '/api/public/stage');
+  const field = meta.body.fields[1];
+  assert.strictEqual((await anon('POST', '/api/public/stage', { company: 'Atelier', field, contact_phone: '20 111 222' })).status, 201);
+  assert.strictEqual((await anon('POST', '/api/public/stage', { company: 'X', field: 'nope', contact_phone: '20111222' })).status, 400);
+  const all1 = (await admin('GET', '/api/stage')).body;
+  const offer = all1.offers.find((o) => o.company === 'Atelier');
+  assert.strictEqual(offer.status, 'pending');
+  // parent: a pending offer is not visible, and contact details never are
+  const pid = (await admin('POST', '/api/users', { role: 'parent', username: 'stage-p', full_name: 'وليّ', password: 'secret1' })).body.user.id;
+  const st = (await admin('POST', '/api/students', { full_name: 'تلميذ تربّص', level: '8', parent_id: pid })).body.student;
+  const other = (await admin('POST', '/api/students', { full_name: 'تلميذ آخر', level: '8' })).body.student;
+  const p = await login('stage-p', 'secret1');
+  assert.strictEqual((await p('GET', '/api/stage/parent')).body.offers.length, 0);
+  await admin('PUT', `/api/stage/offers/${offer.id}`, { status: 'open' });
+  const pv = (await p('GET', '/api/stage/parent')).body;
+  assert.strictEqual(pv.offers.length, 1);
+  assert.strictEqual(pv.offers[0].contact_phone, undefined);
+  assert.strictEqual((await p('POST', '/api/stage/applications', { student_id: other.id, fields: [field], goals: 'x', consent: true })).status, 400);
+  assert.strictEqual((await p('POST', '/api/stage/applications', { student_id: st.id, fields: [field], goals: 'x' })).status, 400);
+  const ap = await p('POST', '/api/stage/applications', { student_id: st.id, fields: [field], goals: 'يحبّ يتعلّم', consent: true, wish_offer_id: offer.id });
+  assert.strictEqual(ap.status, 201);
+  assert.strictEqual((await p('POST', '/api/stage/applications', { student_id: st.id, fields: [field], goals: 'x', consent: true })).status, 400);
+  assert.strictEqual((await admin('PUT', `/api/stage/applications/${ap.body.id}`, { status: 'proposed' })).status, 400);
+  assert.strictEqual((await admin('PUT', `/api/stage/applications/${ap.body.id}`, { status: 'accepted', offer_id: offer.id })).status, 200);
+  const mine = (await p('GET', '/api/stage/parent')).body.applications[0];
+  assert.strictEqual(mine.status, 'accepted');
+  assert.strictEqual(mine.offer_company, 'Atelier');
+});

@@ -623,6 +623,7 @@ const routes = [
   [/^#\/overview$/, (el) => viewOverview(el)],
   [/^#\/register-teacher$/, (el) => viewRegisterTeacher(el)],
   [/^#\/account$/, viewAccount],
+  [/^#\/internships$/, (el) => viewInternships(el)],
   [/^#\/dashboard$/, viewDashboard],
 ];
 
@@ -647,17 +648,20 @@ async function router() {
   const short = location.pathname.match(/^\/(vote|exam)\/(\d+)\/?$/);
   // 🏨 حجز الغرف لشخص من خارج فيد: education.feed.tn/rooms
   const pubRooms = /^\/rooms\/?$/.test(location.pathname);
+  // 🧭 عرض تربّص من صاحب مشروع: education.feed.tn/stage
+  const pubStage = /^\/stage\/?$/.test(location.pathname);
   const vote = short?.[1] === 'vote' ? [null, short[2]] : hash.match(/^#\/vote\/(\d+)$/);
   // 📝 امتحان للعموم: نفس الشيء (صفحة عامة دون حساب)
   const pubExam = short?.[1] === 'exam' ? [null, short[2]] : hash.match(/^#\/exam\/(\d+)$/);
-  document.body.classList.toggle('vote-mode', !!(vote || pubExam || pubRooms || pubForm));
-  if (vote || pubExam || pubRooms || pubForm) {
+  document.body.classList.toggle('vote-mode', !!(vote || pubExam || pubRooms || pubForm || pubStage));
+  if (vote || pubExam || pubRooms || pubForm || pubStage) {
     if ($('#modal').open) $('#modal').close();
     $('#topbar').hidden = true;
     $('#tabbar').hidden = true;
     $('#vmenu').hidden = true;
     document.body.classList.remove('shell');
-    if (pubForm) await viewPublicForm($('#view'), pubForm[1]);
+    if (pubStage) await viewPublicStage($('#view'));
+    else if (pubForm) await viewPublicForm($('#view'), pubForm[1]);
     else if (pubRooms) await viewPublicStay($('#view'));
     else if (vote) await viewVote($('#view'), vote[1]);
     else await viewPublicExam($('#view'), pubExam[1]);
@@ -724,7 +728,7 @@ const HASH_PERM = {
   '#/board': 'stats', '#/finance': 'stats', '#/general': 'stats', '#/dashboard': 'school', '#/program/board': 'school',
   '#/payroll': 'salaries', '#/program/pay': 'salaries', '#/salaries': 'salaries', '#/staff': 'salaries',
   '#/fees': 'fees', '#/accounting': 'accounting', '#/cash': 'cash', '#/ledger': 'expenses',
-  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/forms': 'school', '#/partners': 'partners', '#/summary': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
+  '#/arena': 'school', '#/polls': 'school', '#/exams': 'school', '#/stay': 'school', '#/forms': 'school', '#/internships': 'school', '#/partners': 'partners', '#/summary': 'partners', '#/permissions': 'super', '#/admins': 'super', '#/center-debts': 'expenses',
   '#/people': 'school', '#/absences': 'school', '#/team': 'school', '#/schedule': 'school', '#/students/skills': 'school', '#/parents': 'school', '#/parent-requests': 'school', '#/students': 'school', '#/program': 'school',
   '#/attendance': 'school', '#/messages': 'school', '#/broadcast': 'school', '#/whatsapp': 'school', '#/courses': 'school',
   '#/support/teachers': 'accounts', '#/program/staff': 'accounts', '#/debts': 'expenses',
@@ -804,7 +808,7 @@ const HUBS = {
     { key: 'content', icon: '🎒', label: 'أنشطة الأقسام', subs: [['#/tasks', 'تمارين وأنشطة (الدعم)'], ['#/program/posts', 'أنشطة ورسائل (التربوي)']] },
   ],
   courses: [
-    { key: 'all', icon: '🏕️', label: 'الدورات والأنشطة', subs: [['#/courses', 'الدورات والأنشطة'], ['#/stay', 'الملتقيات العائلية']] },
+    { key: 'all', icon: '🏕️', label: 'الدورات والأنشطة', subs: [['#/courses', 'الدورات والأنشطة'], ['#/stay', 'الملتقيات العائلية'], ['#/internships', 'التربّصات']] },
   ],
   money: [
     { key: 'today', icon: '🏠', label: 'اليوم', subs: [['#/money', 'ملخّص المالية']] },
@@ -900,6 +904,7 @@ const NAV = {
     ['#/timetable', 'جدول الأوقات'],
     ['#/messages', 'الرسائل'],
     ['#/stay', 'الملتقى العائلي'],
+    ['#/internships', 'التربّصات'],
     ['#/account', 'حسابي'],
   ],
 };
@@ -968,7 +973,7 @@ const LINK_ICONS = {
   '#/home': 'home', '#/courses': 'flag', '#/students': 'users', '#/timetable': 'calendar', '#/program/timetable': 'calendar',
   '#/attendance': 'check', '#/program/attendance': 'check', '#/program/classes': 'grid', '#/messages': 'chat', '#/my-pay': 'wallet', '#/program/pay': 'wallet',
   '#/account': 'user', '#/tasks': 'clipboard', '#/evaluations': 'clipboard', '#/overview': 'chart', '#/program/posts': 'star',
-  '#/todo': 'clipboard', '#/program': 'spark', '#/group-message': 'chat', '#/board': 'chart', '#/stay': 'bed', '#/h/board': 'chart', '#/h/courses': 'flag',
+  '#/todo': 'clipboard', '#/program': 'spark', '#/group-message': 'chat', '#/board': 'chart', '#/stay': 'bed', '#/internships': 'flag', '#/h/board': 'chart', '#/h/courses': 'flag',
 };
 // شريط التنقل السفلي في الهاتف: 4 وجهات حسب الدور + «المزيد»
 const TABS = {
