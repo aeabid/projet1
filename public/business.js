@@ -2181,7 +2181,7 @@ async function partnerAccounts(box) {
     }).join('')}</div></section>`;
 }
 // 📅 نصيب الشريك شهر بشهر من الأوّل: الربح، نصيبو، اللي تسلّمو، والباقي (السجلّ القديم ثمّ الحساب الحالي)
-function partnerMonths(d, s) {
+function partnerMonths(d, s, open = false) {
   const rows = [];
   if (d.partners[0]?.name === s.name)
     for (const h of d.history) rows.push({ month: h.month, net: h.net, share: h.share, paid: Number(h.paid) || 0, balance: Number(h.balance) || 0, old: true });
@@ -2195,7 +2195,9 @@ function partnerMonths(d, s) {
   }
   if (!rows.length) return '';
   const total = rows.reduce((t, r) => t + (r.share || 0), 0);
-  return `<details class="pa-months"><summary>نصيبو شهر بشهر (${rows.length} شهر · ${fmtMoney(total)})</summary>
+  const paid = rows.reduce((t, r) => t + (r.paid || 0), 0);
+  return `<details class="pa-months"${open ? ' open' : ''}><summary>نصيب ${esc(s.name)} شهر بشهر من الأوّل (${rows.length} شهر)</summary>
+    <div class="pa-tot"><span>نصيبو الجملي <b>${fmtMoney(total)}</b></span><span>تسلّم <b>${fmtMoney(paid)}</b></span><span>الباقي <b>${fmtMoney(rows[rows.length - 1].balance)}</b></span></div>
     <div class="table-wrap"><table class="fin"><thead><tr><th>الشهر</th><th>ربح المركز</th><th>نصيبو</th><th>تسلّم</th><th>الباقي</th></tr></thead><tbody>
       ${rows.reverse().map((r) => `<tr class="${r.old ? 'old' : ''}"><td><b>${esc(monthLabel(r.month))}</b></td>
         <td class="${r.net < 0 ? 'out' : ''}">${r.net == null ? '—' : fmtMoney(r.net)}</td><td class="${r.share < 0 ? 'out' : ''}">${r.share == null ? '—' : fmtMoney(r.share)}</td>
@@ -2204,7 +2206,7 @@ function partnerMonths(d, s) {
 }
 
 async function viewPartnerSummary(el) {
-  el.innerHTML = `<div class="page-head"><div><h2>الملخّص العام</h2><p class="muted">مداخيل ومصاريف كل نشاط، الأعداد، الأجور والمصاريف القارّة للشهر.</p></div>
+  el.innerHTML = `${can('school') ? '<p class="pt-asnote">هاذي نفس الصفحة اللي يشوفها الشريك في حسابو.</p>' : ''}<div class="page-head"><div><h2>الملخّص العام</h2><p class="muted">مداخيل ومصاريف كل نشاط، الأعداد، الأجور والمصاريف القارّة للشهر.</p></div>
     <div class="actions">${monthPicker('ps-month')}</div></div><div id="ps-body"><div class="td-stats">${'<div class="td-stat sk"></div>'.repeat(3)}</div></div>`;
   const draw = async () => {
     const mo = $('#ps-month').value;
@@ -2279,6 +2281,7 @@ async function viewPartners(el) {
   };
   const fc = d.forecast;
   el.innerHTML = `
+    ${can('school') ? `<a class="pt-asp" href="#/summary">${tdIcon('arrow')}<span><b>شوف كيف يشوفها الشريك</b><small>الشريك يدخل لـ«الملخّص العام» و«الشركاء والمرابيح» برك، بنفس الأرقام اللي هنا.</small></span></a>` : ''}
     <div class="page-head"><div><h2>الشركاء والمرابيح</h2>
       <p class="muted">كل شريك يشارك في الربح والخسارة متاع كل شهر، وكل قسط تعطيه ينقص من الباقي ليه.
         <button type="button" class="link small" id="pt-how">كيفاش يتحسب؟</button></p></div>
@@ -2290,6 +2293,9 @@ async function viewPartners(el) {
         <p class="muted small">بعد ما نحسبو الأجور الباقية ${fmtMoney(fc.salaries_left)}${fc.fixed_left ? ` والمصاريف القارّة ${fmtMoney(fc.fixed_left)}` : ''}${fc.arrears_left ? ` ومستحقات قديمة ${fmtMoney(fc.arrears_left)}` : ''}.
           ${Object.entries(fc.shares).map(([n, v]) => `${esc(n)}: ${sign(v)}`).join(' · ')}</p></section>` : ''}
     </div>
+    <section class="card pt-months"><h3>نصيب الشريك شهر بشهر من أوّل الشركة</h3>
+      <p class="muted small">كل شهر: ربح المركز، نصيب الشريك منو، قدّاش تسلّم، والباقي ليه بعد الشهر هذاكا. نفس الجدول يشوفو الشريك في حسابو.</p>
+      ${d.summary.map((x) => partnerMonths(d, x, true)).join('')}</section>
     <section class="card"><h3>المرابيح شهر بشهر</h3>
       <div class="table-wrap"><table class="fin">
         <thead><tr><th>الشهر</th><th>المداخيل</th><th>المصاريف</th><th>المرابيح</th>${names.map((n) => `<th>${esc(n)}</th>`).join('')}</tr></thead>

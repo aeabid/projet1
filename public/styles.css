@@ -3766,3 +3766,10 @@ a.ml-row:hover { background: #faf7fd; }
 .pa-months summary { cursor: pointer; color: #794B99; font-size: .85rem; font-weight: 600; }
 .pa-months table { font-size: .82rem; } .pa-months td, .pa-months th { white-space: nowrap; }
 .pa-months tr.old td { color: #6b6276; }
+.pa-tot { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .5rem 0; font-size: .85rem; color: #4A1F73; }
+.pt-months .pa-months { margin-top: .8rem; } .pt-months .pa-months table { font-size: .9rem; }
+.pt-months .table-wrap { max-height: 520px; overflow: auto; }
+.pt-asp { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 18px; background: #f4eefa; border: 1.5px solid #AC93C5; color: #4A1F73; text-decoration: none; }
+.pt-asp span { display: flex; flex-direction: column; } .pt-asp small { color: #5b4a6e; font-size: .82rem; }
+.pt-asp svg { width: 18px; height: 18px; flex: none; }
+.pt-asnote { margin: 0 0 .8rem; padding: .5rem .9rem; border-radius: 12px; background: #fff8e8; border: 1px solid #F5B83D; color: #5a3b00; font-size: .85rem; }
