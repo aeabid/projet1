@@ -2167,7 +2167,7 @@ async function partnerAccounts(box) {
   try { d = await api('GET', '/api/partners'); } catch { return; }
   if (!box.isConnected || !d.partners?.length) return;
   // كل ما تدفع للشريك من أوّل الشركة (القديم قبل بداية الحساب الحالي يطلع بعلامة)
-  const pays = (name) => d.payments.filter((x) => x.partner === name);
+  const pays = (name) => (d.all_payments || d.payments).filter((x) => x.partner === name);
   box.innerHTML = `<section class="td-card"><div class="td-card-h"><h2>الشركاء: الأقساط والباقي</h2>${navAllowed('#/partners') ? '<a href="#/partners" class="td-more">التفاصيل</a>' : ''}</div>
     <div class="pa-grid">${d.summary.map((s) => {
       const list = pays(s.name);
@@ -2301,13 +2301,13 @@ async function viewPartners(el) {
         : ''
     }
     ${d.partners.some((p) => p.parent_id) ? `<p class="card muted small">${d.partners.filter((p) => p.parent_id).map((p) => esc(p.name)).join('، ')} وليّ في المركز أيضًا: عند خلاص أبنائه اختر طريقة الدفع «🤝 خصم من نصيب الشريك»، فيُطرح المبلغ من نصيبه وحده (لا يدخل الصندوق).</p>` : ''}
-    <section class="card" id="pt-all-pays"><h3>كل ما تدفع للشركاء من أوّل الشركة <span class="muted small">${d.payments.length} دفعة · ${fmtMoney(d.payments.reduce((t, p) => t + p.amount, 0))}</span></h3>${
-      d.payments.length
-        ? `<ul class="levels">${d.payments
+    <section class="card" id="pt-all-pays"><h3>كل ما تدفع للشركاء من أوّل الشركة <span class="muted small">${(d.all_payments || d.payments).length} دفعة · ${fmtMoney((d.all_payments || d.payments).reduce((t, p) => t + p.amount, 0))}</span></h3>${
+      (d.all_payments || d.payments).length
+        ? `<ul class="levels">${(d.all_payments || d.payments)
             .slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on))
             .map(
               (p) => `<li><span>${fmtDate(p.paid_on)} — <b>${esc(p.partner)}</b>${p.note ? ` <span class="muted small">${esc(p.note)}</span>` : ''}</span>
-                <span><b>${fmtMoney(p.amount)}</b>${p.offset ? ' <span class="badge">خصم معلوم</span>' : state.user.super_admin ? ` <button class="link danger small" data-del="${p.id}">حذف</button>` : ''}</span></li>`
+                <span><b>${fmtMoney(p.amount)}</b>${p.offset ? ' <span class="badge">خصم معلوم</span>' : p.history ? ' <span class="badge">السجلّ القديم</span>' : state.user.super_admin ? ` <button class="link danger small" data-del="${p.id}">حذف</button>` : ''}</span></li>`
             )
             .join('')}</ul>`
         : '<p class="muted">ما فمّا حتى قسط بعد.</p>'
