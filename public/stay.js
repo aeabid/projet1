@@ -32,7 +32,7 @@ const stayMoney = (b, unit) => {
   return `<div class="st-money ${done ? 'done' : ''}"><span>💰 المبلغ الجملي: <b>${stayNum(b.total)}</b></span><span>✅ مدفوع: <b>${stayNum(b.paid)}</b></span>
     <span class="${done ? 'ok' : 'rest'}">${done ? '🎉 خالص' : `⏳ الباقي: <b>${stayNum(b.remaining)}</b>`}</span></div>`;
 };
-const stayNum = (n) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+const stayNum = (n) => `\u2066${fmtNum(n)}\u2069`;
 // 🧾 تفصيل الحساب: الإقامة + كل سعر إضافي (الخرجة، وجبة…) ثمّ المجموع
 const stayBill = (b, nights, admin = false) => {
   if (b.total == null) return '';

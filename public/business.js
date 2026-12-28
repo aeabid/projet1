@@ -2176,8 +2176,31 @@ async function partnerAccounts(box) {
         <div class="pa-nums"><div><small>نصيبو</small><b>${fmtMoney(s.due)}</b></div><div><small>الأقساط</small><b>${fmtMoney(s.paid)}</b></div>
           <div><small>${s.balance >= 0 ? 'باقيلو' : 'عليه'}</small><b class="${s.balance >= 0 ? 'pos' : 'neg'}">${fmtMoney(Math.abs(s.balance))}</b></div></div>
         ${list.length ? `<details open><summary>كل ما خذاه من الأوّل: ${list.length} ${list.length === 1 ? 'دفعة' : 'دفعات'} · ${fmtMoney(total)}</summary><ul class="ps-fixed">${list.slice().sort((a, b) => b.paid_on.localeCompare(a.paid_on)).map((x) => `<li><span>${fmtDate(x.paid_on)}${x.note ? ` · ${esc(x.note)}` : ''}</span><b>${fmtMoney(x.amount)}</b>${x.offset ? '<em>معاليم أبنائه</em>' : x.paid_on < `${s.from}-01` ? `<em>قبل ${esc(monthLabel(s.from))}</em>` : '<em></em>'}</li>`).join('')}</ul></details>` : '<p class="muted small">ما خذا حتى دفعة بعد.</p>'}
+        ${partnerMonths(d, s)}
       </article>`;
     }).join('')}</div></section>`;
+}
+// 📅 نصيب الشريك شهر بشهر من الأوّل: الربح، نصيبو، اللي تسلّمو، والباقي (السجلّ القديم ثمّ الحساب الحالي)
+function partnerMonths(d, s) {
+  const rows = [];
+  if (d.partners[0]?.name === s.name)
+    for (const h of d.history) rows.push({ month: h.month, net: h.net, share: h.share, paid: Number(h.paid) || 0, balance: Number(h.balance) || 0, old: true });
+  let bal = Number(s.opening) || 0;
+  const paysIn = (m) => d.payments.filter((x) => x.partner === s.name && x.paid_on.slice(0, 7) === m && x.paid_on >= `${s.from}-01`).reduce((t, x) => t + x.amount, 0);
+  for (const m of [...d.months].sort((a, b) => a.month.localeCompare(b.month))) {
+    const share = m.shares[s.name] ?? 0;
+    const paid = paysIn(m.month);
+    bal = Math.round((bal + share - paid) * 1000) / 1000;
+    rows.push({ month: m.month, net: m.net, share, paid, balance: bal });
+  }
+  if (!rows.length) return '';
+  const total = rows.reduce((t, r) => t + (r.share || 0), 0);
+  return `<details class="pa-months"><summary>نصيبو شهر بشهر (${rows.length} شهر · ${fmtMoney(total)})</summary>
+    <div class="table-wrap"><table class="fin"><thead><tr><th>الشهر</th><th>ربح المركز</th><th>نصيبو</th><th>تسلّم</th><th>الباقي</th></tr></thead><tbody>
+      ${rows.reverse().map((r) => `<tr class="${r.old ? 'old' : ''}"><td><b>${esc(monthLabel(r.month))}</b></td>
+        <td class="${r.net < 0 ? 'out' : ''}">${r.net == null ? '—' : fmtMoney(r.net)}</td><td class="${r.share < 0 ? 'out' : ''}">${r.share == null ? '—' : fmtMoney(r.share)}</td>
+        <td>${r.paid ? fmtMoney(r.paid) : '—'}</td><td><b>${fmtMoney(r.balance)}</b></td></tr>`).join('')}
+    </tbody></table></div></details>`;
 }
 
 async function viewPartnerSummary(el) {

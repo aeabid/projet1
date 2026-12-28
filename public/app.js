@@ -45,9 +45,14 @@ function monthLabel(m) {
   return `${MONTHS_AR[Number(mo) - 1]} ${y}`;
 }
 
+// الأرقام بالدينار التونسي: بلا فاصل كان الرقم صحيح، وإلا ثلاثة أرقام بعد الفاصل (المليمات): 95,500
+function fmtNum(n) {
+  const x = Math.round(Number(n) * 1000) / 1000;
+  return x.toLocaleString('fr-FR', Number.isInteger(x) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+}
 function fmtMoney(n) {
   if (n === null || n === undefined) return '—';
-  return `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 3 })}\u00A0د.ت`;
+  return `\u2066${fmtNum(n)}\u2069\u00A0د.ت`;
 }
 
 function avatar(st, cls = '') {
